@@ -1,5 +1,10 @@
-import { IAction, IModuleState } from "../interfaces";
-import { IOType } from "../enums";
+import {
+  // interfaces
+  IAction,
+  IModuleState,
+  // enums
+  IOType
+} from "../declarations";
 
 export const createGain = (dispatch: (action: IAction) => void, context: AudioContext, node = context.createGain()): IModuleState => {
   return {
