@@ -8,11 +8,11 @@ import { Connector } from './connector';
 const { v4 } = require('uuid');
 
 const scaleGain = (normalizedValue: number): number => {
-	return Math.min(100, Math.max(0, normalizedValue * 100));
+	return Math.min(1, Math.max(0, normalizedValue));
 }
 
 const displayGain = (currentValue: number) => {
-	return Math.round(currentValue * 100) / 100;
+	return Math.round(currentValue * 1000) / 1000;
 }
 
 export const Gain: React.FunctionComponent<IModuleProps> = props => {
@@ -68,11 +68,7 @@ export const Gain: React.FunctionComponent<IModuleProps> = props => {
 				scale={scaleGain}
 				display={displayGain}
 				onChange={handleChangeGain}
-				type={'CV_IN'}
-				end={{
-					moduleKey: props.moduleKey,
-					connectorId: gainId
-				}} />
+				type={'CV_IN'} />
 			<Connector
 				type="SIGNAL_OUT"
 				name="output"
