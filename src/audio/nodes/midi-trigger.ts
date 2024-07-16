@@ -69,14 +69,10 @@ export class MidiTriggerNode {
 
 		if (oldInput) {
 			oldInput.removeListener('noteon', this.onTrigger);
-			oldInput.removeListener('start', this.onStart);
-			oldInput.removeListener('stop', this.onStop);
 		}
 
 		if (this.input) {
 			this.input.addListener('noteon', this.onTrigger);
-			this.input.addListener('start', this.onStart);
-			this.input.addListener('stop', this.onStop);
 		}
 	};
 
@@ -100,13 +96,5 @@ export class MidiTriggerNode {
 		if (this._note === 'all' || this._note === e.note.number) {
 			this.node().port.postMessage('tick');
 		}
-	};
-
-	onStart = () => {
-		this.node().port.postMessage('start');
-	};
-
-	onStop = () => {
-		this.node().port.postMessage('stop');
 	};
 }
