@@ -1,11 +1,9 @@
 import { useCallback, useContext, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
-import { Link } from 'wouter';
 import { usePathname, useSearch } from 'wouter/use-browser-location';
 
 import { AuthContext } from '../../../api/auth/context';
 import { clearAuthParams, keepAfterAuth } from '../auth-after';
-import { t } from '../../../lang';
 import { AuthForm } from './auth-form';
 
 export type AuthModalMode = 'login';
@@ -114,11 +112,6 @@ export const AuthModal = () => {
 				<AuthForm
 					onAuthenticated={finish}
 				/>
-				<p className="auth-switch">
-					<Link id="auth-switch" to="/login" replace>
-						{t('auth.signInPageLink')}
-					</Link>
-				</p>
 			</section>
 		</div>
 	);

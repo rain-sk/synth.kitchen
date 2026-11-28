@@ -15,10 +15,6 @@ export const en = {
 		midiUnplugged: 'midi device unplugged',
 		upgraded: 'patch upgraded to this version',
 	},
-	auth: {
-		noAccount: 'no account for that email',
-		signInPageLink: 'open the sign in page',
-	},
 	patch: {
 		untitled: 'untitled',
 		savedAt: 'saved {time}',
