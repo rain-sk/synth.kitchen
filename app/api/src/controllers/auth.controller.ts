@@ -52,10 +52,12 @@ export class AuthController {
       return;
     }
 
+    let loginCodeId: string | undefined;
     let echoCode: string | undefined;
     try {
       const result = await CodeService.requestCode(email);
       if (result && typeof result === "object") {
+        loginCodeId = result.loginCodeId;
         echoCode = result.echoCode;
       }
     } catch (e) {
@@ -65,6 +67,7 @@ export class AuthController {
     const response: CodeRequestResponse = {
       success: true,
       message: "If that email is valid, a sign-in code has been sent.",
+      ...(loginCodeId ? { loginCodeId } : {}),
     };
     res.status(200).json(echoCode ? { ...response, code: echoCode } : response);
   };
@@ -72,6 +75,8 @@ export class AuthController {
   static verifyCode = async (req, res) => {
     const email = req.body.email;
     const code = req.body.code;
+    const loginCodeId =
+      typeof req.body.loginCodeId === "string" ? req.body.loginCodeId : undefined;
 
     if (!email || typeof email !== "string" || !code || typeof code !== "string") {
       res.status(400).send("");
@@ -79,7 +84,7 @@ export class AuthController {
     }
 
     try {
-      const result = await CodeService.verifyCode(email, code);
+      const result = await CodeService.verifyCode(email, code, loginCodeId);
       if ("jwt" in result) {
         res.status(200).json({ jwt: result.jwt });
         return;

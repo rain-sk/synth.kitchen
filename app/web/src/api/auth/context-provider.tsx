@@ -14,6 +14,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 	const { user, loading } = useUser(jwt);
 
 	const requestCodeRef = useRef(false);
+	const loginCodeIdRef = useRef<string | undefined>(undefined);
 	const requestCode = useCallback(
 		async (email: string, captchaToken?: string) => {
 			if (requestCodeRef.current) {
@@ -34,7 +35,9 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 				});
 
 				if (response.status === 200) {
-					return (await response.json()) as CodeRequestResponse;
+					const data = (await response.json()) as CodeRequestResponse;
+					loginCodeIdRef.current = data.loginCodeId;
+					return data;
 				}
 				const body = (await response.json().catch(() => undefined)) as
 					| { error?: string }
@@ -58,7 +61,11 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 						'Content-Type': 'application/json',
 					},
 					method: 'post',
-					body: JSON.stringify({ email, code }),
+					body: JSON.stringify({
+						email,
+						code,
+						...(loginCodeIdRef.current ? { loginCodeId: loginCodeIdRef.current } : {}),
+					}),
 				});
 
 				if (response.status === 200) {

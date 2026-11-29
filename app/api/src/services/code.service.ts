@@ -9,6 +9,7 @@ import { appOrigin } from "../env";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_LENGTH = 6;
+const REQUEST_CODE_MIN_LATENCY_MS = 1000;
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -20,8 +21,12 @@ const generateCode = () =>
 
 const testEchoEnabled = () => process.env.TEST_CODE_ECHO === "1";
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export class CodeService {
-  static requestCode = async (email: string): Promise<{ echoCode?: string } | void> => {
+  static requestCode = async (
+    email: string,
+  ): Promise<{ loginCodeId?: string; echoCode?: string } | void> => {
     const user = await UserService.createUser(normalizeEmail(email));
     if (!user) {
       return;
@@ -45,35 +50,41 @@ export class CodeService {
       });
       await repo.save(emailCode);
 
-      await sendCodeEmail(user.email, {
-        code,
-        appOrigin,
-      });
-      return testEchoEnabled() ? { echoCode: code } : undefined;
+      await Promise.all([
+        sendCodeEmail(user.email, { code, appOrigin }),
+        wait(REQUEST_CODE_MIN_LATENCY_MS),
+      ]);
+      return {
+        loginCodeId: emailCode.id,
+        ...(testEchoEnabled() ? { echoCode: code } : {}),
+      };
     } catch (e) {
       console.error(e);
+      return;
     }
   };
 
-  static verifyCode = async (email: string, code: string): Promise<{ jwt: string } | { error: string }> => {
-    let user: User | undefined;
-    try {
-      user = await UserService.getUser({ email: normalizeEmail(email) });
-    } catch (e) {
-      console.error(e);
-    }
-    if (!user) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      return { error: "Something went wrong, try again." };
-    }
-
+  static verifyCode = async (
+    email: string,
+    code: string,
+    loginCodeId?: string,
+  ): Promise<{ jwt: string } | { error: string }> => {
     const repo = AppDataSource.getRepository(EmailCode);
+
     let emailCode: EmailCode | undefined;
     try {
-      emailCode = await repo.findOne({
-        where: { user: { id: user.id } },
-        order: { createdAt: "DESC" },
-      });
+      emailCode = loginCodeId
+        ? await repo.findOne({ where: { id: loginCodeId } })
+        : undefined;
+      if (!emailCode) {
+        const user = await UserService.getUser({ email: normalizeEmail(email) });
+        if (user) {
+          emailCode = await repo.findOne({
+            where: { user: { id: user.id } },
+            order: { createdAt: "DESC" },
+          });
+        }
+      }
     } catch (e) {
       console.error(e);
     }
@@ -82,11 +93,24 @@ export class CodeService {
       return { error: "Something went wrong, try again." };
     }
 
-    const valid =
-      hashCode(code, user.id) === emailCode.codeHash;
+    const userId = emailCode.user?.id;
+    if (!userId) {
+      return { error: "Something went wrong, try again." };
+    }
+
+    const user = await UserService.getUser({ id: userId });
+    if (!user) {
+      return { error: "Something went wrong, try again." };
+    }
+
+    if (normalizeEmail(user.email) !== normalizeEmail(email)) {
+      return { error: "Something went wrong, try again." };
+    }
+
+    const valid = hashCode(code, user.id) === emailCode.codeHash;
 
     if (!valid) {
-      await repo.delete(emailCode.id);
+      await repo.delete(emailCode.id).catch((e) => console.error(e));
       return { error: "Something went wrong, try again." };
     }
 
