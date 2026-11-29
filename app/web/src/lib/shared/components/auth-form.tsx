@@ -106,6 +106,18 @@ export const AuthForm: React.FC<{
 		setError(null);
 	}, []);
 
+	const codeSent = step === 'code';
+
+	const handleSubmit = useCallback(
+		(e: FormEvent<HTMLFormElement>) => {
+			if (codeSent) {
+				return handleVerifyCode(e);
+			}
+			return handleSendCode(e);
+		},
+		[codeSent, handleSendCode, handleVerifyCode],
+	);
+
 	return (
 		<>
 			{error !== null && (
@@ -117,48 +129,48 @@ export const AuthForm: React.FC<{
 				</section>
 			)}
 
-			{step === 'email' ? (
-				<form className="auth-form" onSubmit={handleSendCode}>
+			<form className="auth-form" onSubmit={handleSubmit}>
 					<label htmlFor="email">email address</label>
 					<input
 						id="email"
 						type="email"
 						value={email}
 						onChange={handleChangeEmail}
+						disabled={codeSent}
 					/>
-					{capEndpoint && (
+					{capEndpoint && !codeSent && (
 						<cap-widget
 							ref={captchaRef}
 							data-cap-api-endpoint={capEndpoint}
 						/>
 					)}
+					{codeSent && (
+						<>
+							<p id="code-sent">
+								We sent a 6-digit code to {email.trim()}. It expires in 10 minutes.
+							</p>
+							<label htmlFor="code">code</label>
+							<input
+								id="code"
+								type="text"
+								autoFocus
+								inputMode="numeric"
+								autoComplete="one-time-code"
+								value={code}
+								onChange={handleChangeCode}
+								maxLength={6}
+							/>
+						</>
+					)}
 					<button id="submit" disabled={formSubmitted}>
-						send sign-in code
+						{codeSent ? 'sign in' : 'request a login code'}
 					</button>
+					{codeSent && (
+						<button id="change-email" type="button" onClick={goBackToEmail}>
+							use a different email
+						</button>
+					)}
 				</form>
-			) : (
-				<form className="auth-form" onSubmit={handleVerifyCode}>
-					<p id="code-sent">
-						We sent a 6-digit code to {email.trim()}. It expires in 10 minutes.
-					</p>
-					<label htmlFor="code">code</label>
-					<input
-						id="code"
-						type="text"
-						inputMode="numeric"
-						autoComplete="one-time-code"
-						value={code}
-						onChange={handleChangeCode}
-						maxLength={6}
-					/>
-					<button id="submit" disabled={formSubmitted}>
-						sign in
-					</button>
-					<button id="change-email" type="button" onClick={goBackToEmail}>
-						use a different email
-					</button>
-				</form>
-			)}
 		</>
 	);
 };
