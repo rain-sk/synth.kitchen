@@ -74,7 +74,7 @@ export class CodeService {
     let emailCode: EmailCode | undefined;
     try {
       emailCode = loginCodeId
-        ? await repo.findOne({ where: { id: loginCodeId } })
+        ? await repo.findOne({ where: { id: loginCodeId }, relations: ["user"] })
         : undefined;
       if (!emailCode) {
         const user = await UserService.getUser({ email: normalizeEmail(email) });
@@ -82,6 +82,7 @@ export class CodeService {
           emailCode = await repo.findOne({
             where: { user: { id: user.id } },
             order: { createdAt: "DESC" },
+            relations: ["user"],
           });
         }
       }
