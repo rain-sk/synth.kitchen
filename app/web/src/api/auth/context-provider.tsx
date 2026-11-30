@@ -53,7 +53,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 	);
 
 	const verifyCode = useCallback(
-		async (email: string, code: string) => {
+		async (code: string) => {
 			try {
 				const response = await fetch(`${apiBase}/auth/verify-code`, {
 					headers: {
@@ -62,7 +62,6 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 					},
 					method: 'post',
 					body: JSON.stringify({
-						email,
 						code,
 						...(loginCodeIdRef.current ? { loginCodeId: loginCodeIdRef.current } : {}),
 					}),

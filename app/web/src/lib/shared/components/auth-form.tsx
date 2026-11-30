@@ -69,7 +69,7 @@ export const AuthForm: React.FC<{
 			setError(null);
 			setFormSubmitted(true);
 			try {
-				const response = await verifyCode(email.trim(), code.trim());
+				const response = await verifyCode(code.trim());
 				if (response && 'jwt' in response) {
 					onAuthenticated?.();
 					return;
@@ -84,7 +84,7 @@ export const AuthForm: React.FC<{
 				setFormSubmitted(false);
 			}
 		},
-		[email, code, verifyCode, onAuthenticated],
+		[code, verifyCode, onAuthenticated],
 	);
 
 	const errorsRef = useRef<HTMLElement | null>(null);

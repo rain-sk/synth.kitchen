@@ -73,18 +73,17 @@ export class AuthController {
   };
 
   static verifyCode = async (req, res) => {
-    const email = req.body.email;
     const code = req.body.code;
     const loginCodeId =
       typeof req.body.loginCodeId === "string" ? req.body.loginCodeId : undefined;
 
-    if (!email || typeof email !== "string" || !code || typeof code !== "string") {
+    if (!loginCodeId || !code || typeof code !== "string") {
       res.status(400).send("");
       return;
     }
 
     try {
-      const result = await CodeService.verifyCode(email, code, loginCodeId);
+      const result = await CodeService.verifyCode(loginCodeId, code);
       if ("jwt" in result) {
         res.status(200).json({ jwt: result.jwt });
         return;

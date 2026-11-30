@@ -13,7 +13,6 @@ type AuthContextValue = {
 		captchaToken?: string,
 	) => Promise<CodeRequestResponse | void>;
 	verifyCode: (
-		email: string,
 		code: string,
 	) => Promise<VerifyCodeResponse | void>;
 	logout: () => void;

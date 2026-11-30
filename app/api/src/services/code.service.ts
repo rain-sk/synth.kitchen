@@ -19,7 +19,7 @@ const hashCode = (code: string, userId: string) =>
 const generateCode = () =>
   String(randomInt(0, 1_000_000)).padStart(CODE_LENGTH, "0");
 
-const testEchoEnabled = () => process.env.TEST_CODE_ECHO === "1";
+const testEchoEnabled = () => process.env.TEST_CODE_ECHO === "1" && process.env.NODE_ENV !== "production";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -65,27 +65,21 @@ export class CodeService {
   };
 
   static verifyCode = async (
-    email: string,
+    loginCodeId: string,
     code: string,
-    loginCodeId?: string,
   ): Promise<{ jwt: string } | { error: string }> => {
     const repo = AppDataSource.getRepository(EmailCode);
 
+    if (!loginCodeId || typeof loginCodeId !== "string") {
+      return { error: "Something went wrong, try again." };
+    }
+
     let emailCode: EmailCode | undefined;
     try {
-      emailCode = loginCodeId
-        ? await repo.findOne({ where: { id: loginCodeId }, relations: ["user"] })
-        : undefined;
-      if (!emailCode) {
-        const user = await UserService.getUser({ email: normalizeEmail(email) });
-        if (user) {
-          emailCode = await repo.findOne({
-            where: { user: { id: user.id } },
-            order: { createdAt: "DESC" },
-            relations: ["user"],
-          });
-        }
-      }
+      emailCode = await repo.findOne({
+        where: { id: loginCodeId },
+        relations: ["user"],
+      });
     } catch (e) {
       console.error(e);
     }
@@ -101,10 +95,6 @@ export class CodeService {
 
     const user = await UserService.getUser({ id: userId });
     if (!user) {
-      return { error: "Something went wrong, try again." };
-    }
-
-    if (normalizeEmail(user.email) !== normalizeEmail(email)) {
       return { error: "Something went wrong, try again." };
     }
 
