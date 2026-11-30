@@ -17,12 +17,14 @@ const apiSignIn = (email: string): Cypress.Chainable<string> => {
     })
     .then((res) => {
       const code = res.body?.code;
+      const loginCodeId = res.body?.loginCodeId;
       expect(res.status, `request-code ${JSON.stringify(res.body)}`).to.equal(200);
       expect(code, "e2e test echo of the code (TEST_CODE_ECHO=1)").to.be.a("string").and.not.empty;
+      expect(loginCodeId, "loginCodeId round-trip").to.be.a("string").and.not.empty;
       return cy.request({
         method: "POST",
         url: api("/auth/verify-code"),
-        body: { email, code },
+        body: { code, loginCodeId },
         failOnStatusCode: false,
       });
     })
