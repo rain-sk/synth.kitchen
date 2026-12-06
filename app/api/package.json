@@ -52,8 +52,9 @@
     "proxy-addr": "2.0.8",
     "underscore": "1.13.8",
     "qs": "6.16.1",
-    "minimatch": "9.0.9",
+    "minimatch": "11.0.10",
     "path-to-regexp": "8.4.2",
-    "body-parser": "2.4.0"
+    "body-parser": "2.4.0",
+    "glob": "14.0.7"
   }
 }
