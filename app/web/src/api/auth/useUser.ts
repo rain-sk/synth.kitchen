@@ -11,6 +11,7 @@ export const useUser = (jwt?: string) => {
 
 	const blockingRef = useRef(false);
 	useEffect(() => {
+		let cancelled = false;
 		(async () => {
 			if (jwt && !user && !blockingRef.current) {
 				try {
@@ -25,16 +26,29 @@ export const useUser = (jwt?: string) => {
 					})
 						.then((res) => res.json())
 						.then((response) => response.user as UserInfoAuthenticated);
-					setUser(user);
+					if (!cancelled) {
+						setUser(user);
+					}
 				} catch (_) {
-					setUser(undefined);
+					if (!cancelled) {
+						setUser(undefined);
+					}
 				} finally {
 					blockingRef.current = false;
 					setLoading(blockingRef.current);
 				}
 			}
 		})();
+		return () => {
+			cancelled = true;
+		};
 	}, [jwt, user]);
+
+	useEffect(() => {
+		if (jwt === undefined) {
+			setUser(undefined);
+		}
+	}, [jwt]);
 
 	const timeoutRef = useRef<any>(undefined);
 	useEffect(() => {

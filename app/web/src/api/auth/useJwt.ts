@@ -11,9 +11,7 @@ export const useJwt = () => {
 
 	const logout = useCallback(() => {
 		removeJwt();
-		setTimeout(() => {
-			navigate('/login');
-		}, 1000);
+		navigate('/login');
 	}, [removeJwt]);
 
 	const sync = useCallback(async () => {

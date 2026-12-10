@@ -47,6 +47,29 @@
       (cy as any).delete(testEmail);
     });
 
+    it("lands on the login page after logout", () => {
+      cy.visit("/login");
+      cy.intercept("POST", "/api/auth/request-code").as("rc");
+      cy.get("#email").focus().type(testEmail);
+      cy.get("#submit").click();
+      cy.wait("@rc").its("response.body.code").then((code: string) => {
+        cy.get("#code").focus().type(code);
+        cy.get("#submit").click();
+      });
+      cy.url().should("include", "/dashboard");
+
+      cy.get('nav a[href="/logout"]').click();
+      cy.url().should("include", "/login");
+      cy.get("#email", { timeout: 15000 }).should("be.visible");
+      cy.getAllLocalStorage().then((result) => {
+        const store = result[Cypress.config("baseUrl") as string] ?? {};
+        expect(store, `localStorage at ${Cypress.config("baseUrl")}`).to.not.have.key(
+          "jwt",
+        );
+      });
+      (cy as any).delete(testEmail);
+    });
+
     it("invalidates the code on a wrong guess", () => {
       cy.visit("/login");
       cy.intercept("POST", "/api/auth/request-code").as("rc");
