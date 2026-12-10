@@ -23,7 +23,7 @@ export const captchaSecret = process.env.CAPTCHA_SECRET || "";
 export const transactionalEmail =
   process.env.TRANSACTIONAL_EMAIL || "api@synth.kitchen";
 export const bcryptCost = parseInt(process.env.BCRYPT_COST || "12");
-export const jwtSecret = process.env.JWT_SECRET || "Hello World!";
+export const jwtSecret = process.env.JWT_SECRET;
 
 const errors: string[] = [];
 if (!pgHost) {
@@ -46,6 +46,9 @@ if (!smtpUsername) {
 }
 if (!smtpPassword) {
   errors.push("Missing parameter: SMTP_PASSWORD");
+}
+if (!jwtSecret) {
+  errors.push("Missing parameter: JWT_SECRET");
 }
 if (errors.length > 0) {
   process.exitCode = 1;
