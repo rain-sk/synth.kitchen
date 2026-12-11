@@ -56,6 +56,14 @@ export const loadConnections: React.Reducer<IPatchState, ILoadConnections> = (
 			} catch (e) {
 				console.warn(e);
 			}
+		} else if (
+			!(output.moduleId in state.modules) ||
+			!(input.moduleId in state.modules)
+		) {
+			console.warn(
+				'loadConnections: dropping connection to unknown module',
+				key,
+			);
 		} else if (!newState.connectionsToLoad) {
 			newState.connectionsToLoad = {
 				version: CONNECTIONS_STATE_VERSIONS[0],

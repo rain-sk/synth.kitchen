@@ -55,14 +55,10 @@ const sync = (
 
 	// Delete outgoing connections
 	{
-		const connectionsToDelete = currentConnectionKeys.filter((key) => {
-			const [output, input] = state.connections.state[key];
-			return (
-				output.moduleId in stateToLoad.modules &&
-				input.moduleId in stateToLoad.modules &&
-				!new Set(incomingConnectionKeys).has(key)
-			);
-		});
+		const incomingSet = new Set(incomingConnectionKeys);
+		const connectionsToDelete = currentConnectionKeys.filter(
+			(key) => !incomingSet.has(key),
+		);
 		if (connectionsToDelete.length > 0) {
 			state = cloneAndApply(
 				state,
