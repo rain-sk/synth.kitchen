@@ -90,6 +90,50 @@ const sanitizeSavedPatchState = (state) => {
 const sanitizePatches = (patches) =>
   Array.isArray(patches) ? patches.map((p) => sanitizePatch(p)) : patches;
 
+const validatePatchState = (
+  state: any,
+  context: { userId: string; patchId?: string },
+): void => {
+  if (
+    !state ||
+    typeof state !== "object" ||
+    !state.modules ||
+    typeof state.modules !== "object"
+  ) {
+    console.error("patch save rejected: invalid state shape", context);
+    throw new Error("invalid patch state");
+  }
+
+  const connections = state.connections?.state;
+  if (!connections || typeof connections !== "object") {
+    return;
+  }
+
+  const dangling: string[] = [];
+  for (const [key, endpoints] of Object.entries(connections)) {
+    const [output, input] = endpoints as [
+      { moduleId?: string } | undefined,
+      { moduleId?: string } | undefined,
+    ];
+    if (
+      !output?.moduleId ||
+      !input?.moduleId ||
+      !Object.prototype.hasOwnProperty.call(state.modules, output.moduleId) ||
+      !Object.prototype.hasOwnProperty.call(state.modules, input.moduleId)
+    ) {
+      dangling.push(key);
+      delete connections[key];
+    }
+  }
+
+  if (dangling.length > 0) {
+    console.error(
+      `patch save validation: dropped ${dangling.length} dangling connection(s)`,
+      { ...context, keys: dangling },
+    );
+  }
+};
+
 export class PatchService {
   static patchExists = async (query: PatchQuery): Promise<boolean> => {
     const [where, params] = getPatchParams(query);
@@ -217,6 +261,8 @@ export class PatchService {
       patch.state.state = upgradePatchState(patch.state.state);
     }
 
+    validatePatchState(patch.state.state, { userId });
+
     const state = AppDataSource.getRepository(SavedPatchState).create({
       state: { ...patch.state.state, name: patch.name },
     });
@@ -231,6 +277,8 @@ export class PatchService {
     patch.state = state;
     await AppDataSource.getRepository(Patch).save(patch);
     await AppDataSource.getRepository(SavedPatchState).save(state);
+
+    console.log("patch created", { userId, patchId: patch.id });
 
     return (await this.getPatch({ id: patch.id })) as Patch;
   };
@@ -269,6 +317,11 @@ export class PatchService {
         newState.state = upgradePatchState(newState.state);
       }
 
+      validatePatchState(newState.state, {
+        userId,
+        patchId: existingPatch.id,
+      });
+
       newState.id = randomId();
       newState.ancestor = existingState;
       newState.patch = existingPatch;
@@ -277,6 +330,8 @@ export class PatchService {
     }
 
     await patchRepository.save(Object.assign(existingPatch, patchData));
+
+    console.log("patch updated", { userId, patchId: existingPatch.id });
 
     const patch = await this.getPatch({ id: existingPatch.id });
     return Array.isArray(patch) ? patch[0] : patch;
