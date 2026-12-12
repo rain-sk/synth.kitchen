@@ -1,10 +1,9 @@
 import { PatchState } from 'synth.kitchen-shared';
 import { cloneAndApply, IPatchState } from '../types/patch';
 import { IPushToHistory } from '../actions/history';
-import { connectionKey, connectorKey, disconnectSet } from '../connection';
+import { disconnectSet } from '../connection';
 import { updateModuleState } from './update-module-state';
 import { connect } from './connection';
-import { patchActions } from '../actions';
 
 export const blockHistory = (state: IPatchState) => {
 	return cloneAndApply(state, { blockHistory: true });
@@ -71,40 +70,17 @@ const sync = (
 		}
 	}
 
-	// Connect what we can
-	const loadedConnections = new Set<string>();
 	{
-		const connectionsToLoadNow = incomingConnectionKeys
-			.map((key) => stateToLoad.connections.state[key])
-			.filter(
-				([output, input]) =>
-					output.moduleId in state.modules &&
-					input.moduleId in state.modules &&
-					connectorKey(output) in state.connectors &&
-					connectorKey(input) in state.connectors,
-			);
-		for (const [output, input] of connectionsToLoadNow) {
-			const key = connectionKey(output, input);
-			state = connect(state, { payload: [output, input], type: 'Connect' });
-			if (key in state.connections.state) {
-				loadedConnections.add(key);
+		for (const key of incomingConnectionKeys) {
+			const [output, input] = stateToLoad.connections.state[key];
+			if (
+				!(output.moduleId in stateToLoad.modules) ||
+				!(input.moduleId in stateToLoad.modules)
+			) {
+				continue;
 			}
+			state = connect(state, { payload: [output, input], type: 'Connect' });
 		}
-	}
-
-	// Defer the rest via the async actions queue
-	{
-		stateToLoad.asyncActionQueue = state.asyncActionQueue.slice();
-		stateToLoad.asyncActionQueue.push(patchActions.blockHistoryAction());
-		incomingConnectionKeys
-			.filter((key) => !loadedConnections.has(key))
-			.map((key) => stateToLoad.connections.state[key])
-			.forEach(([output, input]) => {
-				stateToLoad.asyncActionQueue?.push(
-					patchActions.connectAction(output, input),
-				);
-			});
-		stateToLoad.asyncActionQueue.push(patchActions.unblockHistoryAction());
 	}
 
 	// Sync module states

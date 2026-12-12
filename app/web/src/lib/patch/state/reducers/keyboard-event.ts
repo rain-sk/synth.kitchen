@@ -9,11 +9,14 @@ import {
 } from 'synth.kitchen-shared';
 
 import { patchActions } from '../actions';
+import { addModule } from './add-module';
+import { connect } from './connection';
 import { IAddModule } from '../actions/add-module';
 import { IConnect } from '../actions/connection';
 import { IKeyboardEvent, KeyboardEventType } from '../actions/keyboard-event';
 import { connectorInfo, disconnectSet, moduleConnectors } from '../connection';
-import { redo, undo } from './history';
+import { blockHistory, pushToHistory, redo, undo } from './history';
+import { selectModules } from './select-modules';
 import {
 	cloneAndApply,
 	cloneAndApplyWithHistory,
@@ -176,17 +179,14 @@ export const keyboardEvent: React.Reducer<IPatchState, IKeyboardEvent> = (
 			state = cloneAndApply(state, { activeConnectorKey: undefined });
 		}
 
-		const newState: Partial<IPatchState> = disconnectSet(
+		const disconnected = disconnectSet(
 			state.connections,
 			state.connectors,
 			state.selectedConnections,
 		);
-		newState.asyncActionQueue = state.asyncActionQueue.slice();
-		newState.selectedConnections = new Set();
 
 		const newModuleIds = new Set<string>();
-		const newModules: IAddModule[] = [];
-		const newConnections: IConnect[] = [];
+		const insert: (IAddModule | IConnect)[] = [];
 
 		for (const connectionKey of state.selectedConnections) {
 			const [output, input] = state.connections.state[connectionKey];
@@ -210,30 +210,36 @@ export const keyboardEvent: React.Reducer<IPatchState, IKeyboardEvent> = (
 			} as Output;
 
 			newModuleIds.add(moduleId);
-			newModules.push(
+			insert.push(
 				patchActions.addModuleAction(quickKeyMap[key], newModulePosition, {
 					id: moduleId,
 				}),
-			);
-			newConnections.push(
 				patchActions.connectAction(output, moduleInput),
 				patchActions.connectAction(moduleOutput, input),
 			);
 		}
 
 		if (newModuleIds.size === 0) {
-			return cloneAndApplyWithHistory(state, newState);
+			return cloneAndApplyWithHistory(state, {
+				...disconnected,
+				selectedConnections: new Set(),
+			});
 		}
 
-		newState.asyncActionQueue.push(
-			patchActions.blockHistoryAction(),
-			...newModules,
-			...newConnections,
-			patchActions.selectModulesAction(newModuleIds),
-			patchActions.pushToHistoryAction(true),
-		);
+		let next = cloneAndApply(state, {
+			...disconnected,
+			selectedConnections: new Set(),
+		});
+		next = blockHistory(next);
+		for (const action of insert) {
+			next =
+				action.type === 'AddModule'
+					? addModule(next, action)
+					: connect(next, action);
+		}
+		next = selectModules(next, patchActions.selectModulesAction(newModuleIds));
 
-		return cloneAndApply(state, newState);
+		return pushToHistory(next, patchActions.pushToHistoryAction(true));
 	} else if (
 		key === Key.Z &&
 		type === KeyboardEventType.KEY_DOWN &&
