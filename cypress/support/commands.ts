@@ -141,8 +141,8 @@ Cypress.Commands.add("waitSettled" as any, (selector: string, timeout = 8000) =>
   let lastKey = "";
   const poll = (): Cypress.Chainable<void> =>
     cy.wait(60).then(() =>
-      cy.document().then((doc) => {
-      const els = Array.from(doc.querySelectorAll(selector)) as HTMLElement[];
+      cy.get(selector, { timeout: 1000, log: false }).then(($els) => {
+      const els = $els.toArray() as HTMLElement[];
       const rects = els.map((el) => el.getBoundingClientRect());
       const key = rects
         .map((r) =>
