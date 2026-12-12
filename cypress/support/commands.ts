@@ -136,6 +136,44 @@ Cypress.Commands.add("deletePatchByApi" as any, (id: string, jwt: string) => {
   });
 });
 
+Cypress.Commands.add("waitSettled" as any, (selector: string, timeout = 8000) => {
+  const start = Date.now();
+  let lastKey = "";
+  const poll = (): Cypress.Chainable<void> =>
+    cy.wait(60).then(() =>
+      cy.document().then((doc) => {
+      const els = Array.from(doc.querySelectorAll(selector)) as HTMLElement[];
+      const rects = els.map((el) => el.getBoundingClientRect());
+      const key = rects
+        .map((r) =>
+          [
+            Math.round(r.left),
+            Math.round(r.top),
+            Math.round(r.width),
+            Math.round(r.height),
+          ].join(","),
+        )
+        .join("|");
+      const settled =
+        els.length > 0 &&
+        key === lastKey &&
+        key !== "" &&
+        rects.every((r) => r.width > 0 && r.height > 0);
+      if (settled) {
+        return;
+      }
+      lastKey = key;
+      if (Date.now() - start > timeout) {
+        throw new Error(
+          `waitSettled: geometry for "${selector}" did not settle within ${timeout}ms`,
+        );
+      }
+      return poll();
+      })
+    );
+  return poll();
+});
+
 Cypress.Commands.add("visitEditor" as any, (path: string = "/patch/new", extra: object = {}) => {
   cy.visit(path, {
     ...extra,

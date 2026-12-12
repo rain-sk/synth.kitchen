@@ -41,6 +41,7 @@ describe("patch: adding modules", () => {
   });
 
   it("does not open the palette when clicking a module", () => {
+    (cy as any).waitSettled("#0");
     cy.get("#0")
       .then(($module) => {
         const box = $module[0].getBoundingClientRect();

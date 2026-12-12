@@ -42,6 +42,7 @@ context("patch: overview minimap", () => {
 		cy.get("#patch").click(140, 160);
 		cy.get("#add-module").select("OSCILLATOR");
 		cy.get("#module-canvas > div").should("have.length", 2);
+		(cy as any).waitSettled("#module-canvas .module");
 
 		cy.get("#overview").click();
 		cy.wait(1500);
