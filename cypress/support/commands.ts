@@ -158,7 +158,8 @@ Cypress.Commands.add("waitSettled" as any, (selector: string, timeout = 8000) =>
         els.length > 0 &&
         key === lastKey &&
         key !== "" &&
-        rects.every((r) => r.width > 0 && r.height > 0);
+        rects.every((r) => r.width > 0 && r.height > 0) &&
+        els.every((el) => el.style.left !== "" && el.style.top !== "");
       if (settled) {
         return;
       }
