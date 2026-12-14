@@ -273,17 +273,48 @@ export const ModuleWrapper: React.FC<
 			if (singleSelected) {
 				const scrollTop = main?.scrollTop ?? 0;
 				const scrollLeft = main?.scrollLeft ?? 0;
+				const rect = container.getBoundingClientRect();
+				console.log('[insert-scroll] mount', {
+					id: module.id,
+					type: module.type,
+					position,
+					inline: [container.style.left, container.style.top],
+					offset: [container.offsetLeft, container.offsetTop],
+					rectTop: Math.round(rect.top),
+					rectLeft: Math.round(rect.left),
+					scrollTop,
+					scrollLeft,
+					scrollHeight: main.scrollHeight,
+					clientHeight: main.clientHeight,
+				});
 				container.focus();
+				console.log('[insert-scroll] after-focus', {
+					scrollTop: main.scrollTop,
+				});
 				main?.scrollTo({
 					left: scrollLeft,
 					top: scrollTop,
 					behavior: 'instant',
+				});
+				console.log('[insert-scroll] after-restore', {
+					scrollTop: main.scrollTop,
 				});
 				container.scrollIntoView({
 					block: 'center',
 					inline: 'center',
 					behavior: 'smooth',
 				});
+				window.setTimeout(() => {
+					const settled = container.getBoundingClientRect();
+					console.log('[insert-scroll] settled', {
+						id: module.id,
+						scrollTop: main.scrollTop,
+						scrollHeight: main.scrollHeight,
+						offset: [container.offsetLeft, container.offsetTop],
+						inline: [container.style.left, container.style.top],
+						rectTop: Math.round(settled.top),
+					});
+				}, 600);
 			}
 		}
 	}, [container]);

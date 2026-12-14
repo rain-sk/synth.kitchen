@@ -112,6 +112,16 @@ export const ModuleCanvasBackdrop: React.FC<
 				if (expandBottom) {
 					spacer.current.style.height = `calc(${spacerRect.height}px + 100vh)`;
 				}
+				if (expandRight || expandBottom) {
+					console.log('[insert-scroll] spacer-expand', {
+						expandRight,
+						expandBottom,
+						gapBottom: Math.round(spacerRect.bottom - mainRect.bottom),
+						spacerHeight: Math.round(spacerRect.height),
+						scrollTop: Math.round(containerRef.current.scrollTop),
+						scrollHeight: containerRef.current.scrollHeight,
+					});
+				}
 				if (expandLeft) {
 					// console.log({ expandLeft });
 				}
