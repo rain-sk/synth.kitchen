@@ -34,12 +34,20 @@ export class MidiCcNode {
 		}
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
+		WebMidi.removeListener('connected', this.onConnected);
+		WebMidi.removeListener('disconnected', this.onDisconnected);
 		this.disconnectFromInput();
 		this._node.parameters
 			.get('active')
 			?.setValueAtTime(0, audioContext.currentTime);
-		(this as any)._node = null;
+		this._node.disconnect();
 	};
 
 	output = (): IAudioNode<IAudioContext> => this._node;
@@ -118,6 +126,9 @@ export class MidiCcNode {
 	};
 
 	connectToInput = () => {
+		if (this._disposed) {
+			return;
+		}
 		if (this.inputChannel) {
 			this._listener = this.inputChannel.addListener(
 				'controlchange',

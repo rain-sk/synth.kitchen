@@ -75,6 +75,7 @@ export const OutputModule: React.FC<{ module: Module<ModuleType.OUTPUT> }> = ({
 	const oscRef = useRef<Oscilloscope>(undefined);
 	useEffect(() => {
 		const clear = () => {
+			oscRef.current?.pause();
 			oscRef.current = undefined;
 		};
 		if (oscContainer && !oscRef.current) {

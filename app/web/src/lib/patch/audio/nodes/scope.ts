@@ -33,8 +33,16 @@ export class ScopeNode {
 		}
 	};
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
+		this.oscilloscope?.pause();
 		this.oscilloscope = undefined;
+		this.gain.disconnect();
 	};
 
 	input = (): IAudioNode<IAudioContext> => this.gain;

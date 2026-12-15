@@ -23,12 +23,20 @@ export class MidiClockNode {
 		}
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
+		WebMidi.removeListener('connected', this.onConnected);
+		WebMidi.removeListener('disconnected', this.onDisconnected);
 		this.disconnectFromInput();
 		this._node.parameters
 			.get('active')
 			?.setValueAtTime(0, audioContext.currentTime);
-		(this as any)._node = null;
+		this._node.disconnect();
 	};
 
 	node = (): IAudioWorkletNode<IAudioContext> => this._node;
@@ -63,6 +71,9 @@ export class MidiClockNode {
 	};
 
 	connectToInput = () => {
+		if (this._disposed) {
+			return;
+		}
 		if (this.input) {
 			this._listener = this.input.addListener('clock', this.onClock);
 		}
