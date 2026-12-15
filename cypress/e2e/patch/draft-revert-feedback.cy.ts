@@ -19,7 +19,7 @@ describe("patch: draft revert feedback", () => {
 		cy.get("#0", { timeout: 15000 }).should("exist");
 	});
 
-	it("keeps the revert affordance until the patch is actually back", () => {
+	it("keeps the way back actionable until the patch is actually reverted", () => {
 		let origin: [number, number];
 		position().then((p) => {
 			origin = p;
@@ -30,7 +30,7 @@ describe("patch: draft revert feedback", () => {
 
 		const ticks: {
 			t: number;
-			btn: boolean;
+			btn: "gone" | "disabled" | "enabled";
 			pos: string;
 			settled: boolean;
 		}[] = [];
@@ -45,9 +45,10 @@ describe("patch: draft revert feedback", () => {
 		const poll = (n: number): Cypress.Chainable<void> => {
 			if (settleTime >= 0 || n > 320) return cy.then(() => undefined);
 			return cy
-				.then(() => {
-					const btn = document.querySelector("#draft-reset");
-					const el = document.getElementById("0");
+				.document()
+				.then((doc: Document) => {
+					const btn = doc.querySelector("#draft-reset");
+					const el = doc.getElementById("0");
 					const left = el?.style.left ?? "";
 					const top = el?.style.top ?? "";
 					const now = Date.now() - t0;
@@ -62,27 +63,31 @@ describe("patch: draft revert feedback", () => {
 					}
 					ticks.push({
 						t: now,
-						btn: btn !== null,
+						btn: !btn
+							? "gone"
+							: (btn as HTMLButtonElement).disabled
+								? "disabled"
+								: "enabled",
 						pos: left ? `${left},${top}` : "none",
 						settled,
 					});
-					return new Promise<void>((resolve) =>
-						setTimeout(resolve, 25),
-					);
+					return new Promise<void>((resolve) => setTimeout(resolve, 25));
 				})
 				.then(() => poll(n + 1));
 		};
 		poll(0);
 
 		cy.then(() => {
-			const violations = ticks.filter((k) => !k.btn && !k.settled);
+			const violations = ticks.filter(
+				(k) => !k.settled && k.t >= 50 && k.btn !== "enabled",
+			);
 			const summary = `ticks=${ticks.length} settle=${settleTime}ms violations=${violations.length}${
 				violations.length
-					? ` first=+${violations[0].t}ms last=+${violations[
+					? ` first=+${violations[0].t}ms(${violations[0].btn},${violations[0].pos}) last=+${violations[
 							violations.length - 1
-						].t}ms window=${violations[violations.length - 1].t - violations[0].t}ms`
+						].t}ms`
 					: ""
-			} origin=${JSON.stringify(origin)} settledPos=${
+			} origin=${JSON.stringify(origin)} lastPos=${
 				ticks.length ? ticks[ticks.length - 1].pos : "n/a"
 			}`;
 			expect(
