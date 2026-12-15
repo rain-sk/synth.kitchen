@@ -10,7 +10,7 @@ export const KeyHandler: React.FC = () => {
 	const onKeyDown = useCallback(
 		(e: KeyboardEvent) => {
 			const key = e.key.toLowerCase();
-			if ((key === Key.A || key === Key.Z) && (e.ctrlKey || e.metaKey)) {
+			if (key === Key.A && (e.ctrlKey || e.metaKey)) {
 				if (
 					!document.activeElement ||
 					document.activeElement.nodeName !== 'INPUT'
@@ -19,6 +19,13 @@ export const KeyHandler: React.FC = () => {
 
 					dispatch(patchActions.keyDownAction(key));
 				}
+				return;
+			}
+
+			if (key === Key.Z && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault();
+
+				dispatch(patchActions.keyDownAction(key));
 				return;
 			}
 

@@ -165,4 +165,18 @@ describe("patch: undo / redo", () => {
       cable().should("have.length", 1);
     });
   });
+
+  it("routes undo/redo to the patch while a parameter input is focused", () => {
+    addOscillator();
+
+    cy.get("#0 input").focus().should("have.focus");
+
+    cy.get("#0 input").type("{ctrl}z");
+
+    cy.get("#module-canvas > div").should("have.length", 1);
+
+    cy.get("#0 input").type("{ctrl}{shift}z");
+
+    cy.get("#module-canvas > div").should("have.length", 2);
+  });
 });
