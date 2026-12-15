@@ -207,7 +207,7 @@ const Cables: React.FC<{
 		(
 			document.getElementById(outputKey) ??
 			document.getElementById('module-canvas')
-		)?.focus();
+		)?.focus({ preventScroll: true });
 	}, [connections.state]);
 
 	return (

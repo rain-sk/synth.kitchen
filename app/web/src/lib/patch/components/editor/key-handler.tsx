@@ -42,7 +42,7 @@ export const KeyHandler: React.FC = () => {
 				const active = document.activeElement as Element | null;
 
 				if (canvas && active?.closest('[data-connection-key], .connector')) {
-					canvas.focus();
+					canvas.focus({ preventScroll: true });
 				}
 			}
 		},
