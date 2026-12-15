@@ -17,6 +17,16 @@ describe("patch: draft revert feedback", () => {
 		cy.clearAllLocalStorage();
 		cy.visitEditor("/patch/new?blank=1");
 		cy.get("#0", { timeout: 15000 }).should("exist");
+		cy.window().then((win) => {
+			const w = win as unknown as {
+				__rejections: string[];
+				addEventListener: Window["addEventListener"];
+			};
+			w.__rejections = [];
+			w.addEventListener("unhandledrejection", (e: PromiseRejectionEvent) => {
+				w.__rejections.push(String(e.reason));
+			});
+		});
 	});
 
 	it("keeps the way back actionable until the patch is actually reverted", () => {
@@ -95,6 +105,17 @@ describe("patch: draft revert feedback", () => {
 				`revert must eventually apply — ${summary}`,
 			).to.be.greaterThan(0);
 			expect(violations, summary).to.have.length(0);
+			cy.window().then((win) => {
+				const rejections = (
+					win as unknown as { __rejections: string[] }
+				).__rejections;
+				expect(
+					rejections,
+					`no unhandled rejections across load+revert (task 374): ${rejections.join(
+						" | ",
+					)}`,
+				).to.have.length(0);
+			});
 		});
 	});
 });
