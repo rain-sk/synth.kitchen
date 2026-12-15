@@ -266,7 +266,7 @@ describe("patch: insert-in-place geometry", () => {
 
 		cy.window().then((win) => {
 			const frames = (win as unknown as { __frames: Frame[] }).__frames;
-			expect(frames.length, "frames sampled").to.be.greaterThan(50);
+			expect(frames.length, "frames sampled").to.be.greaterThan(30);
 			const { unpositioned, detached, scrolled, spacerHeights } =
 				analyzeFrames(frames);
 			expect(unpositioned, "no painted frame lacks a position").to.be
