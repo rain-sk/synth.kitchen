@@ -45,7 +45,42 @@ context("patch: overview minimap", () => {
 		(cy as any).waitSettled("#module-canvas .module");
 
 		cy.get("#overview").click();
-		cy.wait(1500);
+		cy.get("#scrub-outline").should("be.visible");
+
+		cy.window().then((win) => {
+			const snap = () => {
+				const outline = win.document.getElementById("scrub-outline");
+				const scrub = win.document.getElementById("scrub-area");
+				const o = outline.getBoundingClientRect();
+				const s = scrub.getBoundingClientRect();
+				return [
+					o.x,
+					o.y,
+					o.width,
+					o.height,
+					s.width,
+					s.height,
+					win.getComputedStyle(scrub).backgroundImage,
+				].join("|");
+			};
+			return new win.Promise((resolve) => {
+				let last = "";
+				let stable = 0;
+				const deadline = Date.now() + 8000;
+				const tick = () => {
+					const now = snap();
+					const imageReady = !now.endsWith("|none") && now.includes("data:");
+					stable = imageReady && now === last ? stable + 1 : 0;
+					last = now;
+					if (stable >= 3 || Date.now() > deadline) {
+						resolve(now);
+						return;
+					}
+					win.requestAnimationFrame(tick);
+				};
+				tick();
+			});
+		});
 
 		cy.window().then((win) => {
 			const main = win.document.getElementById("patch") as HTMLElement;
