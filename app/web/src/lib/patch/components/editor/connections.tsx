@@ -203,16 +203,11 @@ const Cables: React.FC<{
 		focusedCable.current = undefined;
 
 		const outputKey = key.split('|')[0];
-		const target =
+
+		(
 			document.getElementById(outputKey) ??
-			document.getElementById('module-canvas');
-
-		console.log('[insert-scroll] cable-gone-focus', {
-			cableKey: key,
-			target: target?.id ?? null,
-		});
-
-		target?.focus();
+			document.getElementById('module-canvas')
+		)?.focus();
 	}, [connections.state]);
 
 	return (

@@ -239,13 +239,7 @@ export const keyboardEvent: React.Reducer<IPatchState, IKeyboardEvent> = (
 		}
 		next = selectModules(next, patchActions.selectModulesAction(newModuleIds));
 
-		console.log('[insert-scroll] quick-key insert', {
-		key,
-		cables: state.selectedConnections.size,
-		newModules: [...newModuleIds],
-	});
-
-	return pushToHistory(next, patchActions.pushToHistoryAction(true));
+		return pushToHistory(next, patchActions.pushToHistoryAction(true));
 	} else if (
 		key === Key.Z &&
 		type === KeyboardEventType.KEY_DOWN &&
