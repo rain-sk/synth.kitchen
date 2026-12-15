@@ -53,7 +53,7 @@ export const Nav: React.FC = () => {
 						<Link to="/patch/random">Random</Link>
 					</li>
 					<li>
-						<a id="blank" href="/patch/new">
+						<a id="blank" href="/patch/new?blank=1">
 							Blank
 						</a>
 					</li>

@@ -70,6 +70,15 @@ export const useDraft = ({
 		if (slug && slug !== NEW_PATCH && !state.id) return;
 		resolved.current = true;
 
+		const params = new URLSearchParams(window.location.search);
+		if (params.has('blank')) {
+			clearDraft(state.id);
+			params.delete('blank');
+			const url = new URL(window.location.href);
+			url.search = params.toString();
+			window.history.replaceState(window.history.state, '', url.toString());
+		}
+
 		const found = readDraft(state.id);
 
 		if (!found) {
