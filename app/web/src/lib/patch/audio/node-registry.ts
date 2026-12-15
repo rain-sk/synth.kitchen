@@ -24,17 +24,19 @@ const disconnect = (entry: NodeEntry): void => {
 
 export const nodeRegistry = {
 	getOrBuild<NodeType extends Object>(
-		cacheKey: string,
-		epoch: number,
 		moduleId: string,
+		epoch: number,
 		nodeFactory: () => NodeType,
 	): NodeType {
-		const existing = nodes.get(cacheKey);
+		const existing = nodes.get(moduleId);
 		if (existing) {
-			return existing.node as NodeType;
+			if (existing.epoch === epoch) {
+				return existing.node as NodeType;
+			}
+			this.destroy(moduleId);
 		}
 		const node = nodeFactory();
-		nodes.set(cacheKey, { node, epoch, moduleId });
+		nodes.set(moduleId, { node, epoch, moduleId });
 		return node;
 	},
 

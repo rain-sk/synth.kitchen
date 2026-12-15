@@ -16,9 +16,8 @@ export const useNode = <NodeType extends Object, ModuleType extends Type>(
 ) => {
 	const { current: id } = useRef(module.id);
 	const { loadEpoch } = useContext(PatchContext);
-	const cacheKey = `${loadEpoch}:${id}`;
 	const node = useMemo(
-		() => nodeRegistry.getOrBuild(cacheKey, loadEpoch, id, nodeFactory),
+		() => nodeRegistry.getOrBuild(id, loadEpoch, nodeFactory),
 		[],
 	);
 
