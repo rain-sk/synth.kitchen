@@ -7,6 +7,7 @@ import { IPatchAction } from '../../state/actions';
 import { ModuleCanvasBackdrop } from './module-canvas-backdrop';
 import { KeyHandler } from './key-handler';
 import { ConnectionsWrapper } from './connections';
+import { useNodeRegistrySync } from './utils/use-node-registry-sync';
 import { Toolbar } from '../toolbar';
 
 export const ModuleCanvas: React.FC<{
@@ -14,6 +15,7 @@ export const ModuleCanvas: React.FC<{
 	dispatch: React.Dispatch<IPatchAction>;
 	minimal: boolean;
 }> = ({ state, dispatch, minimal }) => {
+	useNodeRegistrySync(state);
 	const connectionsCount = Object.keys(state.connections.state).length;
 	const modulesCount = Object.keys(state.modules).length;
 
