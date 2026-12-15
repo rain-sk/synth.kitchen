@@ -1,7 +1,10 @@
 import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Module, ModuleState, ModuleType as Type } from 'synth.kitchen-shared';
 
-import { getModuleBuilder, ModuleBuilders } from './node-builders';
+import {
+	getModuleGraphBuilder,
+	ModuleGraphBuilders,
+} from './module-graph-builders';
 import { nodeRegistry } from '../../audio/node-registry';
 import { PatchContext } from '../../contexts/patch';
 import { patchActions } from '../../state/actions';
@@ -10,7 +13,7 @@ import { useRefBackedState } from '../../../shared/utils';
 export const useNode = <K extends Type>(module: Module<K>) => {
 	const { current: id } = useRef(module.id);
 	const { loadEpoch } = useContext(PatchContext);
-	const builder = getModuleBuilder(module.type);
+	const builder = getModuleGraphBuilder(module.type);
 	const node = useMemo(
 		() => nodeRegistry.getOrBuild(id, loadEpoch, builder.build),
 		[],
@@ -29,7 +32,7 @@ export const useNode = <K extends Type>(module: Module<K>) => {
 	}, [dispatch, module.id, state]);
 
 	return {
-		node: node as ReturnType<ModuleBuilders[K]['build']>,
+		node: node as ReturnType<ModuleGraphBuilders[K]['build']>,
 		state: state as ModuleState[K],
 		setState: setState as (state: ModuleState[K]) => void,
 	};

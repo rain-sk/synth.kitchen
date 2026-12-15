@@ -7,7 +7,11 @@ import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
-import { effectiveDetune, nodeDetune, nodeTranspose } from './node-builders';
+import {
+	effectiveDetune,
+	nodeDetune,
+	nodeTranspose,
+} from './module-graph-builders';
 
 export const OscillatorModule: React.FC<{
 	module: Module<ModuleType.OSCILLATOR>;

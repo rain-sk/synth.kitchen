@@ -46,7 +46,7 @@ import { SequencerNode } from '../../audio/nodes/sequencer';
 import { ShiftNode } from '../../audio/nodes/shift';
 import { VcaNode } from '../../audio/nodes/vca';
 
-export interface ModuleBuilder<G extends Object, S> {
+export interface ModuleGraphBuilder<G extends Object, S> {
 	build: () => G;
 	init: (graph: G, state?: S) => S;
 }
@@ -488,53 +488,53 @@ const initVca = (vca: VcaNode, state?: ModuleState['VCA']) => {
 	}
 };
 
-export type ModuleBuilders = {
-	[ModuleType.CLOCK]: ModuleBuilder<ClockNode, ModuleState['CLOCK']>;
-	[ModuleType.COMPRESSOR]: ModuleBuilder<
+export type ModuleGraphBuilders = {
+	[ModuleType.CLOCK]: ModuleGraphBuilder<ClockNode, ModuleState['CLOCK']>;
+	[ModuleType.COMPRESSOR]: ModuleGraphBuilder<
 		IDynamicsCompressorNode<IAudioContext>,
 		ModuleState['COMPRESSOR']
 	>;
-	[ModuleType.DELAY]: ModuleBuilder<
+	[ModuleType.DELAY]: ModuleGraphBuilder<
 		IDelayNode<IAudioContext>,
 		ModuleState['DELAY']
 	>;
-	[ModuleType.ENVELOPE]: ModuleBuilder<EnvelopeNode, ModuleState['ENVELOPE']>;
-	[ModuleType.FILTER]: ModuleBuilder<FilterNode, ModuleState['FILTER']>;
-	[ModuleType.GAIN]: ModuleBuilder<
+	[ModuleType.ENVELOPE]: ModuleGraphBuilder<EnvelopeNode, ModuleState['ENVELOPE']>;
+	[ModuleType.FILTER]: ModuleGraphBuilder<FilterNode, ModuleState['FILTER']>;
+	[ModuleType.GAIN]: ModuleGraphBuilder<
 		IGainNode<IAudioContext>,
 		ModuleState['GAIN']
 	>;
-	[ModuleType.GATE]: ModuleBuilder<GateNode, ModuleState['GATE']>;
-	[ModuleType.LIMITER]: ModuleBuilder<LimiterNode, ModuleState['LIMITER']>;
-	[ModuleType.MIDI_CC]: ModuleBuilder<MidiCcNode, ModuleState['MIDI_CC']>;
-	[ModuleType.MIDI_CLOCK]: ModuleBuilder<
+	[ModuleType.GATE]: ModuleGraphBuilder<GateNode, ModuleState['GATE']>;
+	[ModuleType.LIMITER]: ModuleGraphBuilder<LimiterNode, ModuleState['LIMITER']>;
+	[ModuleType.MIDI_CC]: ModuleGraphBuilder<MidiCcNode, ModuleState['MIDI_CC']>;
+	[ModuleType.MIDI_CLOCK]: ModuleGraphBuilder<
 		MidiClockNode,
 		ModuleState['MIDI_CLOCK']
 	>;
-	[ModuleType.MIDI_TRIGGER]: ModuleBuilder<
+	[ModuleType.MIDI_TRIGGER]: ModuleGraphBuilder<
 		MidiTriggerNode,
 		ModuleState['MIDI_TRIGGER']
 	>;
-	[ModuleType.NOISE]: ModuleBuilder<NoiseNode, ModuleState['NOISE']>;
-	[ModuleType.OSCILLATOR]: ModuleBuilder<
+	[ModuleType.NOISE]: ModuleGraphBuilder<NoiseNode, ModuleState['NOISE']>;
+	[ModuleType.OSCILLATOR]: ModuleGraphBuilder<
 		OscillatorNode,
 		ModuleState['OSCILLATOR']
 	>;
-	[ModuleType.OUTPUT]: ModuleBuilder<OutputNode, ModuleState['OUTPUT']>;
-	[ModuleType.PAN]: ModuleBuilder<
+	[ModuleType.OUTPUT]: ModuleGraphBuilder<OutputNode, ModuleState['OUTPUT']>;
+	[ModuleType.PAN]: ModuleGraphBuilder<
 		IStereoPannerNode<IAudioContext>,
 		ModuleState['PAN']
 	>;
-	[ModuleType.SCOPE]: ModuleBuilder<ScopeNode, ModuleState['SCOPE']>;
-	[ModuleType.SEQUENCER]: ModuleBuilder<
+	[ModuleType.SCOPE]: ModuleGraphBuilder<ScopeNode, ModuleState['SCOPE']>;
+	[ModuleType.SEQUENCER]: ModuleGraphBuilder<
 		SequencerNode,
 		ModuleState['SEQUENCER']
 	>;
-	[ModuleType.SHIFT]: ModuleBuilder<ShiftNode, ModuleState['SHIFT']>;
-	[ModuleType.VCA]: ModuleBuilder<VcaNode, ModuleState['VCA']>;
+	[ModuleType.SHIFT]: ModuleGraphBuilder<ShiftNode, ModuleState['SHIFT']>;
+	[ModuleType.VCA]: ModuleGraphBuilder<VcaNode, ModuleState['VCA']>;
 };
 
-const builtInBuilders: ModuleBuilders = {
+const builtInBuilders: ModuleGraphBuilders = {
 	[ModuleType.CLOCK]: { build: () => new ClockNode(), init: initClock },
 	[ModuleType.COMPRESSOR]: {
 		build: () => audioContext.current.createDynamicsCompressor(),
@@ -580,21 +580,21 @@ const builtInBuilders: ModuleBuilders = {
 	[ModuleType.VCA]: { build: () => new VcaNode(), init: initVca },
 };
 
-const dynamicBuilders = new Map<string, ModuleBuilder<Object, any>>();
+const dynamicBuilders = new Map<string, ModuleGraphBuilder<Object, any>>();
 
-export const registerModuleBuilder = (
+export const registerModuleGraphBuilder = (
 	type: string,
-	builder: ModuleBuilder<Object, any>,
+	builder: ModuleGraphBuilder<Object, any>,
 ) => {
 	dynamicBuilders.set(type, builder);
 };
 
-export const getModuleBuilder = (type: string) => {
+export const getModuleGraphBuilder = (type: string) => {
 	const builder =
 		(
 			builtInBuilders as unknown as Record<
 				string,
-				ModuleBuilder<Object, any>
+				ModuleGraphBuilder<Object, any>
 			>
 		)[type] ?? dynamicBuilders.get(type);
 	if (!builder) {
