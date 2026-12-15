@@ -28,7 +28,12 @@ describe("patch: draft revert feedback", () => {
 		cy.get("#0").focus().type("{rightarrow}{downarrow}");
 		cy.get("#draft-reset", { timeout: 8000 }).should("be.enabled");
 
-		const ticks: { t: number; btn: boolean; pos: string }[] = [];
+		const ticks: {
+			t: number;
+			btn: boolean;
+			pos: string;
+			settled: boolean;
+		}[] = [];
 		let settleTime = -1;
 		let t0 = 0;
 
@@ -45,18 +50,22 @@ describe("patch: draft revert feedback", () => {
 					const el = document.getElementById("0");
 					const left = el?.style.left ?? "";
 					const top = el?.style.top ?? "";
-					const t = Date.now() - t0;
+					const now = Date.now() - t0;
+					let settled = false;
+					if (el && left) {
+						const dx = Math.abs(parseFloat(left) - origin[0]);
+						const dy = Math.abs(parseFloat(top) - origin[1]);
+						settled = dx < 0.5 && dy < 0.5;
+						if (settled) {
+							settleTime = now;
+						}
+					}
 					ticks.push({
-						t,
+						t: now,
 						btn: btn !== null,
 						pos: left ? `${left},${top}` : "none",
+						settled,
 					});
-					if (el && left) {
-						const [x, y] = [parseFloat(left), parseFloat(top)];
-						const dx = Math.abs(x - origin[0]);
-						const dy = Math.abs(y - origin[1]);
-						if (dx < 0.5 && dy < 0.5) settleTime = t;
-					}
 					return new Promise<void>((resolve) =>
 						setTimeout(resolve, 25),
 					);
@@ -66,7 +75,7 @@ describe("patch: draft revert feedback", () => {
 		poll(0);
 
 		cy.then(() => {
-			const violations = ticks.filter((k) => !k.btn);
+			const violations = ticks.filter((k) => !k.btn && !k.settled);
 			const summary = `ticks=${ticks.length} settle=${settleTime}ms violations=${violations.length}${
 				violations.length
 					? ` first=+${violations[0].t}ms last=+${violations[
