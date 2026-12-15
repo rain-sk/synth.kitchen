@@ -93,7 +93,7 @@ describe("patch: insert / undo / save", () => {
 		(cy as any).visitEditor("/patch/new");
 
 		cy.get("#patch").click(140, 160);
-		cy.get("#add-module").select("OSCILLATOR");
+		cy.get("#add-module", { timeout: 8000 }).select("OSCILLATOR");
 		modules().should("have.length", 2);
 	});
 

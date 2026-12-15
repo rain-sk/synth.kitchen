@@ -1,4 +1,3 @@
-
 context("patch: overview minimap", () => {
 	beforeEach(() => {
 		(cy as any).visitEditor("/patch/new");
@@ -47,60 +46,58 @@ context("patch: overview minimap", () => {
 		cy.get("#overview").click();
 		cy.get("#scrub-outline").should("be.visible");
 
-		cy.window().then((win) => {
-			const snap = () => {
-				const outline = win.document.getElementById("scrub-outline");
-				const scrub = win.document.getElementById("scrub-area");
-				const o = outline.getBoundingClientRect();
-				const s = scrub.getBoundingClientRect();
-				return [
-					o.x,
-					o.y,
-					o.width,
-					o.height,
-					s.width,
-					s.height,
-					win.getComputedStyle(scrub).backgroundImage,
-				].join("|");
-			};
-			return new win.Promise((resolve) => {
-				let last = "";
-				let stable = 0;
-				const deadline = Date.now() + 8000;
-				const tick = () => {
-					const now = snap();
-					const imageReady = !now.endsWith("|none") && now.includes("data:");
-					stable = imageReady && now === last ? stable + 1 : 0;
-					last = now;
-					if (stable >= 3 || Date.now() > deadline) {
-						resolve(now);
-						return;
-					}
-					win.requestAnimationFrame(tick);
+		const settle = () =>
+			cy.window().then((win) => {
+				const snap = () => {
+					const outline = win.document.getElementById("scrub-outline");
+					const scrub = win.document.getElementById("scrub-area");
+					const o = outline.getBoundingClientRect();
+					const s = scrub.getBoundingClientRect();
+					return [
+						o.x,
+						o.y,
+						o.width,
+						o.height,
+						s.width,
+						s.height,
+						win.getComputedStyle(scrub).backgroundImage,
+					].join("|");
 				};
-				tick();
+				return new win.Promise((resolve) => {
+					let last = "";
+					let stable = 0;
+					const deadline = Date.now() + 8000;
+					const tick = () => {
+						const now = snap();
+						const imageReady = !now.endsWith("|none") && now.includes("data:");
+						stable = imageReady && now === last ? stable + 1 : 0;
+						last = now;
+						if (stable >= 3 || Date.now() > deadline) {
+							resolve(now);
+							return;
+						}
+						win.requestAnimationFrame(tick);
+					};
+					tick();
+				});
 			});
-		});
 
-		cy.window().then((win) => {
-			const main = win.document.getElementById("patch") as HTMLElement;
-			const scrub = win.document.getElementById("scrub-area") as HTMLElement;
-			const outline = win.document.getElementById(
-				"scrub-outline",
-			) as HTMLElement;
-			const url = (
-				win.getComputedStyle(scrub).backgroundImage || ""
-			)
-				.replace(/^url\(["']?/, "")
-				.replace(/["']?\)$/, "");
+		const readImage = () =>
+			cy.window().then((win) => {
+				const scrub = win.document.getElementById("scrub-area") as HTMLElement;
+				const url = (win.getComputedStyle(scrub).backgroundImage || "")
+					.replace(/^url\(["']?/, "")
+					.replace(/["']?\)$/, "");
 
-			return new win.Promise((resolve) => {
-				const img = new win.Image();
-				img.onload = () => resolve({ win, img });
-				img.onerror = () => resolve({ win, img });
-				img.src = url;
+				return new win.Promise((resolve) => {
+					const img = new win.Image();
+					img.onload = () => resolve({ win, img });
+					img.onerror = () => resolve({ win, img });
+					img.src = url;
+				});
 			});
-		}).then(({ win, img }: any) => {
+
+		const assertFraming = ({ win, img }: any) => {
 			const main = win.document.getElementById("patch") as HTMLElement;
 			const scrub = win.document.getElementById("scrub-area") as HTMLElement;
 			const outline = win.document.getElementById(
@@ -108,52 +105,66 @@ context("patch: overview minimap", () => {
 			) as HTMLElement;
 			const s = scrub.getBoundingClientRect();
 			const o = outline.getBoundingClientRect();
-			const mr = main.getBoundingClientRect();
 
-			const scale = Math.min(
-				scrub.clientWidth / img.naturalWidth,
-				scrub.clientHeight / img.naturalHeight,
-			);
-			const offsetX = (scrub.clientWidth - img.naturalWidth * scale) / 2;
-			const offsetY = (scrub.clientHeight - img.naturalHeight * scale) / 2;
+			const worldW = img.naturalWidth;
+			const worldH = img.naturalHeight;
+			const scale = Math.min(scrub.clientWidth / worldW, scrub.clientHeight / worldH);
+			const offsetX = (scrub.clientWidth - worldW * scale) / 2;
+			const offsetY = (scrub.clientHeight - worldH * scale) / 2;
+
+			const clamp0 = (v: number, m: number) => Math.max(0, Math.min(v, m));
+			const viewLeft = clamp0(main.scrollLeft, worldW);
+			const viewTop = clamp0(main.scrollTop, worldH);
+			const viewRight = clamp0(main.scrollLeft + main.clientWidth, worldW);
+			const viewBottom = clamp0(main.scrollTop + main.clientHeight, worldH);
+
+			const wantLeft = clamp0(offsetX + viewLeft * scale, scrub.clientWidth);
+			const wantTop = clamp0(offsetY + viewTop * scale, scrub.clientHeight);
+			const wantRight = clamp0(offsetX + viewRight * scale, scrub.clientWidth);
+			const wantBottom = clamp0(offsetY + viewBottom * scale, scrub.clientHeight);
 
 			const modules = Array.from(
 				win.document.querySelectorAll("#module-canvas .module"),
 			) as HTMLElement[];
 
-			const visible = modules.filter((m) => {
-				const r = m.getBoundingClientRect();
-				return (
-					r.right > mr.left &&
-					r.left < mr.right &&
-					r.bottom > mr.top &&
-					r.top < mr.bottom
-				);
-			});
+			const inWindow = modules.filter(
+				(m) =>
+					m.offsetLeft < viewRight &&
+					m.offsetLeft + m.offsetWidth > viewLeft &&
+					m.offsetTop < viewBottom &&
+					m.offsetTop + m.offsetHeight > viewTop,
+			);
 
-			expect(visible.length, "at least one module is visible").to.be.greaterThan(0);
+			try {
+				expect(inWindow.length, "at least one module in the framed window").to.be.greaterThan(0);
+				expect(o.left - s.left, "outline left").to.be.closeTo(wantLeft, 3);
+				expect(o.top - s.top, "outline top").to.be.closeTo(wantTop, 3);
+				expect(o.right - s.left, "outline right").to.be.closeTo(wantRight, 3);
+				expect(o.bottom - s.top, "outline bottom").to.be.closeTo(wantBottom, 3);
+			} catch (e) {
+				throw new Error(
+					`${(e as Error).message} | state=${JSON.stringify({
+						scroll: [main.scrollLeft, main.scrollTop],
+						world: [main.scrollWidth, main.scrollHeight],
+						viewport: [main.clientWidth, main.clientHeight],
+						image: [worldW, worldH],
+						scale,
+						want: [wantLeft, wantTop, wantRight, wantBottom],
+						got: [o.left - s.left, o.top - s.top, o.right - s.left, o.bottom - s.top],
+						modules: modules.map((m) => [
+							m.id,
+							m.offsetLeft,
+							m.offsetTop,
+							m.offsetWidth,
+							m.offsetHeight,
+						]),
+					})}`,
+				);
+			}
+		};
 
-			visible.forEach((m) => {
-				const left = offsetX + m.offsetLeft * scale;
-				const top = offsetY + m.offsetTop * scale;
-				const right = left + m.offsetWidth * scale;
-				const bottom = top + m.offsetHeight * scale;
-
-				expect(left, `${m.id} left inside outline`).to.be.at.least(
-					o.left - s.left - 2,
-				);
-				expect(top, `${m.id} top inside outline`).to.be.at.least(
-					o.top - s.top - 2,
-				);
-				expect(right, `${m.id} right inside outline`).to.be.at.most(
-					o.right - s.left + 2,
-				);
-				expect(bottom, `${m.id} bottom inside outline`).to.be.at.most(
-					o.bottom - s.top + 2,
-				);
-			});
-		});
+		settle()
+			.then(readImage)
+			.then(assertFraming);
 	});
-
 });
-

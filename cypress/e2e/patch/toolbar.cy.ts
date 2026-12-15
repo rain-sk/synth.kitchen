@@ -16,7 +16,7 @@ describe("patch: toolbar", () => {
   });
 
   it("renames the patch from the toolbar", () => {
-    cy.get("#patch-name").should("exist").focus().type("testbed");
+    cy.get("#patch-name").should("exist").click().type("testbed", { delay: 50 });
 
     cy.get("#patch-name").should("have.value", "testbed");
     cy.title().should("include", "patch/testbed");
