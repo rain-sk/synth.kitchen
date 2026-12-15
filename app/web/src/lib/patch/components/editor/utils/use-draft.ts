@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { patchActions } from '../../../state/actions';
 import { IPatchState } from '../../../state/types/patch';
 import { ISerializedPatch } from '../../../state/types/serialized-patch';
-import { resetAudioContext } from '../../../audio';
 import { t } from '../../../../../lang';
 import { useToasts } from '../../../../shared/components/toasts';
 import {
@@ -166,12 +165,8 @@ export const useDraft = ({
 		dismiss(`draft:${key}`);
 		if (timer.current) clearTimeout(timer.current);
 
-		const load = async () => {
-			try {
-				await resetAudioContext();
-			} catch {}
-
-			if (state.id) {
+		if (state.id) {
+			void (async () => {
 				const patch = await getPatch({ id: state.id });
 				if (patch) {
 					dispatch(
@@ -183,14 +178,13 @@ export const useDraft = ({
 						}),
 					);
 				}
-			} else {
-				baselinePatch.current = baselinePatch.current ?? blankPatchToLoad();
-				dispatch(patchActions.loadPatchAction(baselinePatch.current));
-			}
+				resolved.current = false;
+			})();
+		} else {
+			baselinePatch.current = baselinePatch.current ?? blankPatchToLoad();
+			dispatch(patchActions.loadPatchAction(baselinePatch.current));
 			resolved.current = false;
-		};
-
-		void load();
+		}
 	}, [dismiss, dispatch, getPatch, key, state.id]);
 
 	const markSaved = useCallback(() => {
