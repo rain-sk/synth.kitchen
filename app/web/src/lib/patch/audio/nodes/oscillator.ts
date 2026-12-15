@@ -24,16 +24,19 @@ export class OscillatorNode {
 		this._oscillator.start();
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
 		this._tranposeGain.disconnect(this._oscillator.detune);
 		this._transposeInput.disconnect(this._tranposeGain);
-
 		this._oscillator.stop();
 		this._transposeInput.stop();
-
-		(this as any)._oscillator = null;
-		(this as any)._transposeInput = null;
-		(this as any)._tranposeGain = null;
+		this._oscillator.disconnect();
+		this._gain.disconnect();
 	};
 
 	get waveform(): 'sine' | 'triangle' | 'square' | 'sawtooth' {

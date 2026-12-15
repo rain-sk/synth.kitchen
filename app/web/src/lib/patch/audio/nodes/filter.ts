@@ -21,15 +21,17 @@ export class FilterNode {
 		this._transposeInput.start();
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
 		this._tranposeGain.disconnect(this._filter.detune);
 		this._transposeInput.disconnect(this._tranposeGain);
-
 		this._transposeInput.stop();
-
-		(this as any)._oscillator = null;
-		(this as any)._transposeInput = null;
-		(this as any)._tranposeGain = null;
+		this._filter.disconnect();
 	};
 
 	get type():

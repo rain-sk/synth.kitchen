@@ -21,9 +21,15 @@ export class OutputNode {
 		this._delay.current.connect(audioContext.current.destination);
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
-		this._input.disconnect(this._gain);
-		this._gain.disconnect(this._limiter.input());
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
+		this._input.disconnect();
+		this._gain.disconnect();
 		this._limiter.output().disconnect(this._delay.current);
 		this._limiter.disconnect();
 	};

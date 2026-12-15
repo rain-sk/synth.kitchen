@@ -19,12 +19,17 @@ export class VcaNode {
 		this._adsrPeak.connect(this._signalGain.gain);
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
-		setTimeout(() => {
-			this._adsr.node().disconnect(this._adsrPeak);
-			this._adsrPeak.disconnect(this._signalGain.gain);
-			this._adsr.disconnect();
-		}, 10);
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
+		this._adsr.node().disconnect(this._adsrPeak);
+		this._adsrPeak.disconnect(this._signalGain.gain);
+		this._adsr.disconnect();
+		this._signalGain.disconnect();
 	};
 
 	sync = (): IAudioWorkletNode<IAudioContext> => this._adsr.node();
