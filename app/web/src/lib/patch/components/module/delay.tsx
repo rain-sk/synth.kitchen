@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { IAudioContext, IDelayNode } from 'standardized-audio-context';
-import {
-	DELAY_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 
@@ -13,32 +7,10 @@ import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
 
-const delayStateFromNode = (
-	node: IDelayNode<IAudioContext>,
-): ModuleState['DELAY'] => ({
-	version: DELAY_STATE_VERSIONS[0],
-	delayTime: node.delayTime.value,
-});
-
-const initDelay = (
-	delay: IDelayNode<IAudioContext>,
-	state?: ModuleState['DELAY'],
-) => {
-	if (state) {
-		delay.delayTime.setValueAtTime(state.delayTime, audioContext.currentTime);
-		return state;
-	} else {
-		return delayStateFromNode(delay);
-	}
-};
-
 export const DelayModule: React.FC<{ module: Module<ModuleType.DELAY> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<
-		IDelayNode<IAudioContext>,
-		ModuleType.DELAY
-	>(module, initDelay, () => audioContext.current.createDelay(179.99999999999));
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state !== undefined;
 

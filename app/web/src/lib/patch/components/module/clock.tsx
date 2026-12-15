@@ -1,43 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import { audioContext } from '../../audio';
-import { ClockNode } from '../../audio/nodes/clock';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
-import {
-	CLOCK_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-
-const clockStateFromNode = (clock: ClockNode): ModuleState['CLOCK'] => ({
-	version: CLOCK_STATE_VERSIONS[0],
-	tempo: clock.tempo.value,
-});
-
-const initClock = (
-	clock: ClockNode,
-	state?: ModuleState['CLOCK'],
-): ModuleState['CLOCK'] => {
-	if (state) {
-		clock.tempo.setValueAtTime(state.tempo, audioContext.currentTime);
-		return state;
-	} else {
-		return clockStateFromNode(clock);
-	}
-};
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 export const ClockModule: React.FC<{ module: Module<ModuleType.CLOCK> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<ClockNode, ModuleType.CLOCK>(
-		module,
-		initClock,
-		() => new ClockNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const commitTempoChange = useCallback(
 		(tempo: number) => {

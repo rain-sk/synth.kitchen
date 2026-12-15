@@ -1,60 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	IAudioContext,
-	IDynamicsCompressorNode,
-} from 'standardized-audio-context';
 
 import { audioContext } from '../../audio';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
-import {
-	CLOCK_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-
-const compressorStateFromNode = (
-	node: IDynamicsCompressorNode<IAudioContext>,
-): ModuleState['COMPRESSOR'] => ({
-	version: CLOCK_STATE_VERSIONS[0],
-	attack: parseFloat(Number(node.attack.value).toPrecision(8)),
-	knee: node.knee.value,
-	ratio: node.ratio.value,
-	release: node.release.value,
-	threshold: node.threshold.value,
-});
-
-const initCompressor = (
-	compressor: IDynamicsCompressorNode<IAudioContext>,
-	state?: ModuleState['COMPRESSOR'],
-) => {
-	if (state) {
-		compressor.attack.setValueAtTime(state.attack, audioContext.currentTime);
-		compressor.knee.setValueAtTime(state.knee, audioContext.currentTime);
-		compressor.ratio.setValueAtTime(state.ratio, audioContext.currentTime);
-		compressor.release.setValueAtTime(state.release, audioContext.currentTime);
-		compressor.threshold.setValueAtTime(
-			state.threshold,
-			audioContext.currentTime,
-		);
-		return state;
-	} else {
-		return compressorStateFromNode(compressor);
-	}
-};
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 export const CompressorModule: React.FC<{
 	module: Module<ModuleType.COMPRESSOR>;
 }> = ({ module }) => {
-	const { node, state, setState } = useNode<
-		IDynamicsCompressorNode<IAudioContext>,
-		ModuleType.COMPRESSOR
-	>(module, initCompressor, () =>
-		audioContext.current.createDynamicsCompressor(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state !== undefined;
 

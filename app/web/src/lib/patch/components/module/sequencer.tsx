@@ -1,78 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import { audioContext } from '../../audio';
-import { SequencerNode } from '../../audio/nodes/sequencer';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	SEQUENCER_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
-
-const sequencerStateFromNode = (
-	sequencer: SequencerNode,
-): ModuleState['SEQUENCER'] => ({
-	version: SEQUENCER_STATE_VERSIONS[0],
-	steps: sequencer.steps.value,
-	slide: sequencer.slide.value,
-	step0: sequencer.step0.value,
-	step1: sequencer.step1.value,
-	step2: sequencer.step2.value,
-	step3: sequencer.step3.value,
-	step4: sequencer.step4.value,
-	step5: sequencer.step5.value,
-	step6: sequencer.step6.value,
-	step7: sequencer.step7.value,
-	step8: sequencer.step8.value,
-	step9: sequencer.step9.value,
-	step10: sequencer.step10.value,
-	step11: sequencer.step11.value,
-	step12: sequencer.step12.value,
-	step13: sequencer.step13.value,
-	step14: sequencer.step14.value,
-	step15: sequencer.step15.value,
-});
-
-const initSequencer = (
-	sequencer: SequencerNode,
-	state?: ModuleState['SEQUENCER'],
-) => {
-	if (state) {
-		sequencer.steps.setValueAtTime(state.steps, audioContext.currentTime);
-		sequencer.slide.setValueAtTime(state.slide ?? 0, audioContext.currentTime);
-		sequencer.step0.setValueAtTime(state.step0, audioContext.currentTime);
-		sequencer.step1.setValueAtTime(state.step1, audioContext.currentTime);
-		sequencer.step2.setValueAtTime(state.step2, audioContext.currentTime);
-		sequencer.step3.setValueAtTime(state.step3, audioContext.currentTime);
-		sequencer.step4.setValueAtTime(state.step4, audioContext.currentTime);
-		sequencer.step5.setValueAtTime(state.step5, audioContext.currentTime);
-		sequencer.step6.setValueAtTime(state.step6, audioContext.currentTime);
-		sequencer.step7.setValueAtTime(state.step7, audioContext.currentTime);
-		sequencer.step8.setValueAtTime(state.step8, audioContext.currentTime);
-		sequencer.step9.setValueAtTime(state.step9, audioContext.currentTime);
-		sequencer.step10.setValueAtTime(state.step10, audioContext.currentTime);
-		sequencer.step11.setValueAtTime(state.step11, audioContext.currentTime);
-		sequencer.step12.setValueAtTime(state.step12, audioContext.currentTime);
-		sequencer.step13.setValueAtTime(state.step13, audioContext.currentTime);
-		sequencer.step14.setValueAtTime(state.step14, audioContext.currentTime);
-		sequencer.step15.setValueAtTime(state.step15, audioContext.currentTime);
-		return state;
-	} else {
-		return sequencerStateFromNode(sequencer);
-	}
-};
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 export const SequencerModule: React.FC<{
 	module: Module<ModuleType.SEQUENCER>;
 }> = ({ module }) => {
-	const { node, state, setState } = useNode<
-		SequencerNode,
-		ModuleType.SEQUENCER
-	>(module, initSequencer, () => new SequencerNode());
+	const { node, state, setState } = useNode(module);
 
 	const commitStepsChange = useCallback(
 		(steps: number) => {

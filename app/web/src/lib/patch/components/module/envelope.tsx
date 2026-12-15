@@ -1,55 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	ENVELOPE_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 
-import { EnvelopeNode } from '../../audio/nodes/envelope';
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
 
-const envelopeStateFromNode = (
-	node: EnvelopeNode,
-): ModuleState['ENVELOPE'] => ({
-	version: ENVELOPE_STATE_VERSIONS[0],
-	hold: Math.round(node.hold.value * 10000) / 10000,
-	attack: Math.round(node.attack.value * 100) / 100,
-	decay: Math.round(node.decay.value * 100) / 100,
-	sustain: Math.round(node.sustain.value * 100) / 100,
-	release: Math.round(node.release.value * 100) / 100,
-	peak: Math.round(node.peak.value * 100) / 100,
-});
-
-const initEnvelope = (
-	envelope: EnvelopeNode,
-	state?: ModuleState['ENVELOPE'],
-) => {
-	if (state) {
-		envelope.hold.setValueAtTime(state.hold, audioContext.currentTime);
-		envelope.attack.setValueAtTime(state.attack, audioContext.currentTime);
-		envelope.decay.setValueAtTime(state.decay, audioContext.currentTime);
-		envelope.sustain.setValueAtTime(state.sustain, audioContext.currentTime);
-		envelope.release.setValueAtTime(state.release, audioContext.currentTime);
-		envelope.peak.setValueAtTime(state.peak, audioContext.currentTime);
-		return state;
-	} else {
-		return envelopeStateFromNode(envelope);
-	}
-};
-
 export const EnvelopeModule: React.FC<{
 	module: Module<ModuleType.ENVELOPE>;
 }> = ({ module }) => {
-	const { node, state, setState } = useNode<EnvelopeNode, ModuleType.ENVELOPE>(
-		module,
-		initEnvelope,
-		() => new EnvelopeNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

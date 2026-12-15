@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { IAudioParam, TBiquadFilterType } from 'standardized-audio-context';
-import {
-	FILTER_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 
@@ -13,39 +8,11 @@ import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
-import { FilterNode } from '../../audio/nodes/filter';
-
-const filterStateFromNode = (filter: FilterNode): ModuleState['FILTER'] => ({
-	version: FILTER_STATE_VERSIONS[0],
-	transpose: filter.transpose.value,
-	frequency: filter.frequency.value,
-	detune: filter.detune.value,
-	Q: filter.Q.value,
-	gain: filter.gain.value,
-	type: filter.type,
-});
-
-const initFilter = (filter: FilterNode, state?: ModuleState['FILTER']) => {
-	if (state) {
-		filter.frequency.setValueAtTime(state.frequency, audioContext.currentTime);
-		filter.detune.setValueAtTime(state.detune, audioContext.currentTime);
-		filter.Q.setValueAtTime(state.Q, audioContext.currentTime);
-		filter.gain.setValueAtTime(state.gain, audioContext.currentTime);
-		filter.type = state.type;
-		return state;
-	} else {
-		return filterStateFromNode(filter);
-	}
-};
 
 export const FilterModule: React.FC<{ module: Module<ModuleType.FILTER> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<FilterNode, ModuleType.FILTER>(
-		module,
-		initFilter,
-		() => new FilterNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state !== undefined;
 

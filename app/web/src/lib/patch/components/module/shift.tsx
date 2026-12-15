@@ -1,46 +1,15 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	SHIFT_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
-
-import { ShiftNode } from '../../audio/nodes/shift';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
 
-const shiftStateFromNode = (shift: ShiftNode): ModuleState['SHIFT'] => ({
-	version: SHIFT_STATE_VERSIONS[0],
-	inputMin: shift.inputMin.value,
-	inputMax: shift.inputMax.value,
-	outputMin: shift.outputMin.value,
-	outputMax: shift.outputMax.value,
-});
-
-const initShift = (shift: ShiftNode, state?: ModuleState['SHIFT']) => {
-	if (state) {
-		shift.inputMin.setValueAtTime(state.inputMin, audioContext.currentTime);
-		shift.inputMax.setValueAtTime(state.inputMax, audioContext.currentTime);
-		shift.outputMin.setValueAtTime(state.outputMin, audioContext.currentTime);
-		shift.outputMax.setValueAtTime(state.outputMax, audioContext.currentTime);
-		return state;
-	} else {
-		return shiftStateFromNode(shift);
-	}
-};
-
 export const ShiftModule: React.FC<{ module: Module<ModuleType.SHIFT> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<ShiftNode, ModuleType.SHIFT>(
-		module,
-		initShift,
-		() => new ShiftNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state !== undefined;
 

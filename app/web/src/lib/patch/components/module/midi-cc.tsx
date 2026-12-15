@@ -1,12 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef } from 'react';
-import {
-	MIDI_CC_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-
-import { MidiCcNode } from '../../audio/nodes/midi-cc';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { MidiContext } from '../../contexts/midi';
@@ -14,46 +7,13 @@ import { NumberParameter } from '../module-ui/number-parameter';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
 import { audioContext } from '../../audio';
-import { WebMidi } from 'webmidi';
-
-const midiCcStateFromNode = (node: MidiCcNode): ModuleState['MIDI_CC'] => ({
-	version: MIDI_CC_STATE_VERSIONS[0],
-	input: node.inputName,
-	cc: node.cc,
-	channel: node.channel,
-	max: node.max?.value ?? 1,
-	min: node.min?.value ?? 0,
-});
-
-const initMidiCc = (cc: MidiCcNode, state?: ModuleState['MIDI_CC']) => {
-	if (state) {
-		try {
-			cc.setConfig({
-				cc: state.cc,
-				channel: state.channel,
-				inputName: state.input ? state.input : WebMidi.inputs[0].name,
-			});
-			cc.max?.setValueAtTime(state.max, audioContext.currentTime);
-			cc.min?.setValueAtTime(state.min, audioContext.currentTime);
-		} catch (e) {
-			console.error(e);
-		}
-		return state;
-	} else {
-		return midiCcStateFromNode(cc);
-	}
-};
 
 export const MidiCcModule: React.FC<{
 	module: Module<ModuleType.MIDI_CC>;
 }> = ({ module }) => {
 	const { inputs } = useContext(MidiContext);
 
-	const { node, state, setState } = useNode<MidiCcNode, ModuleType.MIDI_CC>(
-		module,
-		initMidiCc,
-		() => new MidiCcNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

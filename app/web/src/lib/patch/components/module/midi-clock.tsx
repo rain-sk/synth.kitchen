@@ -1,50 +1,16 @@
 import React, { useCallback, useContext, useEffect, useRef } from 'react';
 
-import { MidiClockNode } from '../../audio/nodes/midi-clock';
-
 import { IoConnectors } from '../module-ui/io-connectors';
 import { MidiContext } from '../../contexts/midi';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
-import {
-	MIDI_CLOCK_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-import { WebMidi } from 'webmidi';
-
-const clockStateFromNode = (
-	clock: MidiClockNode,
-): ModuleState['MIDI_CLOCK'] => ({
-	version: MIDI_CLOCK_STATE_VERSIONS[0],
-	input: clock.inputName,
-});
-
-const initMidiClock = (
-	clock: MidiClockNode,
-	state?: ModuleState['MIDI_CLOCK'],
-) => {
-	if (state) {
-		try {
-			clock.setInput(state.input ? state.input : WebMidi.inputs[0]?.name ?? '');
-		} catch (e) {
-			console.error(e);
-		}
-		return state;
-	} else {
-		return clockStateFromNode(clock);
-	}
-};
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 export const MidiClockModule: React.FC<{
 	module: Module<ModuleType.MIDI_CLOCK>;
 }> = ({ module }) => {
 	const { inputs } = useContext(MidiContext);
-	const { node, state, setState } = useNode<
-		MidiClockNode,
-		ModuleType.MIDI_CLOCK
-	>(module, initMidiClock, () => new MidiClockNode());
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

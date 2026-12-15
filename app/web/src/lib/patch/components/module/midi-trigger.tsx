@@ -1,18 +1,10 @@
 import React, { useCallback, useContext, useEffect, useRef } from 'react';
-import {
-	MIDI_TRIGGER_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-
-import { MidiTriggerNode } from '../../audio/nodes/midi-trigger';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { MidiContext } from '../../contexts/midi';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
-import { WebMidi } from 'webmidi';
 
 const noteOptions = (() => {
 	const options = ['all'];
@@ -22,42 +14,12 @@ const noteOptions = (() => {
 	return options;
 })();
 
-const midiTriggerStateFromNode = (
-	clock: MidiTriggerNode,
-): ModuleState['MIDI_TRIGGER'] => ({
-	version: MIDI_TRIGGER_STATE_VERSIONS[0],
-	input: clock.inputName,
-	note: clock.note,
-});
-
-const initMidiTrigger = (
-	trigger: MidiTriggerNode,
-	state?: ModuleState['MIDI_TRIGGER'],
-) => {
-	if (state) {
-		try {
-			trigger.setInput(
-				state.input ? state.input : WebMidi.inputs[0]?.name ?? '',
-			);
-			trigger.setNote(state.note);
-		} catch (e) {
-			console.error(e);
-		}
-		return state;
-	} else {
-		return midiTriggerStateFromNode(trigger);
-	}
-};
-
 export const MidiTriggerModule: React.FC<{
 	module: Module<ModuleType.MIDI_TRIGGER>;
 }> = ({ module }) => {
 	const { inputs } = useContext(MidiContext);
 
-	const { node, state, setState } = useNode<
-		MidiTriggerNode,
-		ModuleType.MIDI_TRIGGER
-	>(module, initMidiTrigger, () => new MidiTriggerNode());
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

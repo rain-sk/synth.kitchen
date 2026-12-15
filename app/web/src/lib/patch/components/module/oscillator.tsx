@@ -1,10 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	OSCILLATOR_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 
@@ -12,66 +7,12 @@ import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { RadioParameter } from '../module-ui/radio-parameter';
 import { useNode } from './use-node';
-import { OscillatorNode } from '../../audio/nodes/oscillator';
-
-const nodeTranspose = (detune: number) => {
-	const sign = detune > 0 ? 1 : -1;
-	return sign * Math.floor(Math.abs(detune) / 100);
-};
-
-const nodeDetune = (detune: number) => {
-	const sign = detune > 0 ? 1 : -1;
-	return sign * (Math.abs(detune) % 100);
-};
-
-const effectiveDetune = (transpose: number, detune: number) =>
-	transpose * 100 + detune;
-
-const oscillatorStateFromNode = (
-	node: OscillatorNode,
-): ModuleState['OSCILLATOR'] => ({
-	version: OSCILLATOR_STATE_VERSIONS[0],
-	frequency: node.frequency.value,
-	transpose: node.transpose.value,
-	detune: node.detune.value,
-	level: node.level.value,
-	waveform: node.waveform,
-});
-
-const initOscillator = (
-	oscillator: OscillatorNode,
-	state?: ModuleState['OSCILLATOR'],
-) => {
-	if (!oscillator) {
-		throw Error('uninitialized ref');
-	}
-
-	if (state) {
-		const computedDetune = effectiveDetune(state.transpose, state.detune);
-		const transpose = nodeTranspose(computedDetune);
-		const detune = nodeDetune(computedDetune);
-		oscillator.transpose.setValueAtTime(transpose, audioContext.currentTime);
-		oscillator.detune.setValueAtTime(detune, audioContext.currentTime);
-		oscillator.frequency.setValueAtTime(
-			state.frequency,
-			audioContext.currentTime,
-		);
-		oscillator.level.setValueAtTime(state.level, audioContext.currentTime);
-		oscillator.waveform = state.waveform;
-	} else {
-		state = oscillatorStateFromNode(oscillator);
-	}
-
-	return state;
-};
+import { effectiveDetune, nodeDetune, nodeTranspose } from './node-builders';
 
 export const OscillatorModule: React.FC<{
 	module: Module<ModuleType.OSCILLATOR>;
 }> = ({ module }) => {
-	const { node, state, setState } = useNode<
-		OscillatorNode,
-		ModuleType.OSCILLATOR
-	>(module, initOscillator, () => new OscillatorNode());
+	const { node, state, setState } = useNode(module);
 
 	const commitWaveformChange = useCallback(
 		(waveform: any) => {

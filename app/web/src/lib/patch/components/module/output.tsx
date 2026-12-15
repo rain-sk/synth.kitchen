@@ -1,13 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	OUTPUT_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
-import { OutputNode } from '../../audio/nodes/output';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
@@ -15,28 +9,10 @@ import { Oscilloscope } from '../module-ui/webaudio-oscilloscope';
 import { useNode } from './use-node';
 import { useRefBackedState } from '../../../shared/utils';
 
-const outputStateFromNode = (node: OutputNode): ModuleState['OUTPUT'] => ({
-	version: OUTPUT_STATE_VERSIONS[0],
-	gain: node.gain.value,
-});
-
-const initOutput = (output: OutputNode, state?: ModuleState['OUTPUT']) => {
-	if (state) {
-		output.gain.setValueAtTime(state.gain, audioContext.currentTime);
-		return state;
-	} else {
-		return outputStateFromNode(output);
-	}
-};
-
 export const OutputModule: React.FC<{ module: Module<ModuleType.OUTPUT> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<OutputNode, ModuleType.OUTPUT>(
-		module,
-		initOutput,
-		() => new OutputNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

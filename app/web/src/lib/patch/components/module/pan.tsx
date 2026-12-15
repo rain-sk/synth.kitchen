@@ -1,44 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { IAudioContext, IStereoPannerNode } from 'standardized-audio-context';
 
 import { audioContext } from '../../audio';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	PAN_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
-
-const panStateFromNode = (
-	node: IStereoPannerNode<IAudioContext>,
-): ModuleState['PAN'] => ({
-	version: PAN_STATE_VERSIONS[0],
-	pan: node.pan.value,
-});
-
-const initPan = (
-	pan: IStereoPannerNode<IAudioContext>,
-	state?: ModuleState['PAN'],
-) => {
-	if (state) {
-		pan.pan.setValueAtTime(state.pan, audioContext.currentTime);
-		return state;
-	} else {
-		return panStateFromNode(pan);
-	}
-};
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 export const PanModule: React.FC<{ module: Module<ModuleType.PAN> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<
-		IStereoPannerNode<IAudioContext>,
-		ModuleType.PAN
-	>(module, initPan, () => audioContext.current.createStereoPanner());
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

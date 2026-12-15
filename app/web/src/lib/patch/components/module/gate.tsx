@@ -1,40 +1,15 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	GATE_STATE_VERSIONS,
-	Module,
-	ModuleState,
-	ModuleType,
-} from 'synth.kitchen-shared';
-
-import { GateNode } from '../../audio/nodes/gate';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
 
-const gateStateFromNode = (gate: GateNode): ModuleState['GATE'] => ({
-	version: GATE_STATE_VERSIONS[0],
-	gate: gate.gate.value,
-});
-
-const initGate = (gate: GateNode, state?: ModuleState['GATE']) => {
-	if (state) {
-		gate.gate.setValueAtTime(state.gate, audioContext.currentTime);
-		return state;
-	} else {
-		return gateStateFromNode(gate);
-	}
-};
-
 export const GateModule: React.FC<{ module: Module<ModuleType.GATE> }> = ({
 	module,
 }) => {
-	const { node, state, setState } = useNode<GateNode, ModuleType.GATE>(
-		module,
-		initGate,
-		() => new GateNode(),
-	);
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state !== undefined;
 

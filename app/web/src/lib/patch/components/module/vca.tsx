@@ -1,50 +1,16 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	VCA_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
 import { audioContext } from '../../audio';
-import { VcaNode } from '../../audio/nodes/vca';
 
 import { IoConnectors } from '../module-ui/io-connectors';
 import { NumberParameter } from '../module-ui/number-parameter';
 import { useNode } from './use-node';
 
-const vcaStateFromNode = (node: VcaNode): ModuleState['VCA'] => ({
-	version: VCA_STATE_VERSIONS[0],
-	hold: Math.round(node.hold.value * 1000) / 1000,
-	attack: Math.round(node.attack.value * 1000) / 1000,
-	decay: Math.round(node.decay.value * 1000) / 1000,
-	sustain: Math.round(node.sustain.value * 1000) / 1000,
-	release: Math.round(node.release.value * 1000) / 1000,
-	peak: Math.round(node.peak.value * 1000) / 1000,
-});
-
-const initVca = (vca: VcaNode, state?: ModuleState['VCA']) => {
-	if (state) {
-		vca.hold.setValueAtTime(state.hold, audioContext.currentTime);
-		vca.attack.setValueAtTime(state.attack, audioContext.currentTime);
-		vca.decay.setValueAtTime(state.decay, audioContext.currentTime);
-		vca.sustain.setValueAtTime(state.sustain, audioContext.currentTime);
-		vca.release.setValueAtTime(state.release, audioContext.currentTime);
-		vca.peak.setValueAtTime(state.peak, audioContext.currentTime);
-		return state;
-	} else {
-		return vcaStateFromNode(vca);
-	}
-};
-
-export const VcaModule: React.FC<{ module: Module<ModuleType.VCA> }> = ({
-	module,
-}) => {
-	const { node, state, setState } = useNode<VcaNode, ModuleType.VCA>(
-		module,
-		initVca,
-		() => new VcaNode(),
-	);
+export const VcaModule: React.FC<{
+	module: Module<ModuleType.VCA>;
+}> = ({ module }) => {
+	const { node, state, setState } = useNode(module);
 
 	const enabled = state != undefined;
 

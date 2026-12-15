@@ -1,13 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useAsync, useScroll } from 'react-use';
-import {
-	Module,
-	ModuleState,
-	ModuleType,
-	SCOPE_STATE_VERSIONS,
-} from 'synth.kitchen-shared';
+import { Module, ModuleType } from 'synth.kitchen-shared';
 
-import { ScopeNode } from '../../audio/nodes/scope';
 import { IoConnectors } from '../module-ui/io-connectors';
 import { useNode } from './use-node';
 import {
@@ -16,18 +10,10 @@ import {
 	isInViewport,
 } from '../../../shared/utils';
 
-const initScope = (): ModuleState['SCOPE'] => ({
-	version: SCOPE_STATE_VERSIONS[0],
-});
-
 export const ScopeModule: React.FC<{
 	module: Module<ModuleType.SCOPE>;
 }> = ({ module }) => {
-	const { node, state } = useNode<ScopeNode, ModuleType.SCOPE>(
-		module,
-		initScope,
-		() => new ScopeNode(),
-	);
+	const { node, state } = useNode(module);
 
 	const [_, canvas, setCanvas] = useRefBackedState<HTMLElement | null>(null);
 	const main = useAsync(getMain);
