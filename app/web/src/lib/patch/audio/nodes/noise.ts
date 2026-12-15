@@ -15,10 +15,18 @@ export class NoiseNode {
 		this._node.connect(this._gain);
 	}
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
 		this._node.parameters
 			.get('active')
 			?.setValueAtTime(0, audioContext.currentTime);
+		this._node.disconnect();
+		this._gain.disconnect();
 	};
 
 	output = (): IAudioNode<IAudioContext> => this._gain;

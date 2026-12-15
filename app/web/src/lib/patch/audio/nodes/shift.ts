@@ -10,10 +10,17 @@ import { audioContext } from '..';
 export class ShiftNode {
 	private _node = audioWorkletNodeFactory('shift');
 
+	private _disposed = false;
+
 	disconnect = () => {
+		if (this._disposed) {
+			return;
+		}
+		this._disposed = true;
 		this._node.parameters
 			.get('active')
 			?.setValueAtTime(0, audioContext.currentTime);
+		this._node.disconnect();
 	};
 
 	io = (): IAudioWorkletNode<IAudioContext> => this._node;
