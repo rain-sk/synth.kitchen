@@ -3,6 +3,7 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -69,8 +70,11 @@ const useDragAndDrop = (
 
 	const [x, y] = position.current;
 
-	useEffect(() => {
-		moveContainerRef(containerRef, initialPosition);
+	useLayoutEffect(() => {
+		if (containerRef.current) {
+			containerRef.current.style.left = `${initialPosition[0]}px`;
+			containerRef.current.style.top = `${initialPosition[1]}px`;
+		}
 	}, [containerRef.current]);
 
 	const dragOffset = useRef({ x: 0, y: 0 });
