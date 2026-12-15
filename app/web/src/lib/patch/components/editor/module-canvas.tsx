@@ -46,7 +46,7 @@ export const ModuleCanvas: React.FC<{
 				>
 					{sortedModules.map(([module, position]) => (
 						<ModuleWrapper
-							key={`${state.loadEpoch}:${module.id}`}
+							key={module.id}
 							module={module}
 							position={position}
 							state={state}

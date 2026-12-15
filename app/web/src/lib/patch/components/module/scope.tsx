@@ -39,7 +39,7 @@ export const ScopeModule: React.FC<{
 		if (canvas) {
 			node.init(canvas);
 		}
-	}, [canvas]);
+	}, [canvas, node]);
 
 	return enabled ? (
 		<>
