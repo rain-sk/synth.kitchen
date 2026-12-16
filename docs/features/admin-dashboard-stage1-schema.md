@@ -99,7 +99,7 @@ UPDATE on the hot patch-read path. Save-rate stats need no new machinery: one
 
 ## Ingest contract (stage 2 implements against this)
 
-- Client mints a v4 UUID once, persists in localStorage (`sk.visitor`); wiped client-side at signup.
+- Client mints a v4 UUID once, persists in localStorage (`synth.kitchen:visitor`); wiped client-side at signup.
 - Every event POST carries visitorId + type + optional patchId/meta; server validates
   type against `ANALYTICS_EVENT_TYPES`, visitorId against `ANALYTICS_VISITOR_ID_V4`,
   meta keys against `ANALYTICS_META_KEYS` — reject anything else (fail closed, no

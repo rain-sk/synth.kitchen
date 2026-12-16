@@ -29,19 +29,20 @@ describe("analytics instrumentation (anonymous)", () => {
 
 		cy.reload();
 		cy.window().then((win) => {
-			expect(win.localStorage.getItem("sk.visitor")).to.match(V4);
+			expect(win.localStorage.getItem("synth.kitchen:visitor")).to.match(V4);
 		});
 	});
 
 	it("pings patch_view on a seeded patch load and gate_hit on the anonymous save gate", () => {
 		const seen: string[] = [];
-		cy.on("@analytics", (interception) => {
-			const body = interception.request.body as { type: string; patchId?: string };
+		cy.intercept("POST", "**/api/analytics/event", (req) => {
+			const body = req.body as { type: string; patchId?: string };
 			seen.push(body.type);
 			if (body.type === "patch_view") {
 				expect(body.patchId).to.match(V4);
 			}
-		});
+			req.continue();
+		}).as("analytics");
 
 		cy.visitEditor("/patch/agile-able-attitude-c090f09e");
 
@@ -58,7 +59,7 @@ describe("analytics instrumentation (anonymous)", () => {
 		cy.visit("/login");
 		cy.wait("@analytics", { timeout: 15000 });
 		cy.window().then((win) => {
-			expect(win.localStorage.getItem("sk.visitor")).to.match(V4);
+			expect(win.localStorage.getItem("synth.kitchen:visitor")).to.match(V4);
 		});
 
 		cy.register(`e2e-analytics-${Date.now()}@synth.kitchen`);
