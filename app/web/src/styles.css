@@ -168,10 +168,69 @@ nav ul.nav-links a:visited {
 	color: #7cd2e2;
 }
 
+nav .nav-right {
+	display: flex;
+	align-items: center;
+}
+
+.nav-profile {
+	position: relative;
+	display: flex;
+}
+
+.nav-profile-btn {
+	display: flex;
+	align-items: center;
+	background: none;
+	border: 0;
+	padding: 0.3rem 0.4rem;
+	color: #7cd2e2;
+	cursor: pointer;
+	border-radius: 4px;
+}
+
+.nav-profile-btn:hover {
+	background: rgba(124, 210, 226, 0.12);
+}
+
+.nav-profile-menu {
+	position: absolute;
+	top: calc(100% + 2px);
+	right: 0;
+	z-index: 30;
+	min-width: 9rem;
+	margin: 0;
+	padding: 0.25rem 0;
+	list-style: none;
+	background: #182f34;
+	border: 1px solid rgba(255, 255, 255, 0.3);
+	border-radius: 0 0 6px 6px;
+	display: flex;
+	flex-direction: column;
+}
+
+.nav-profile-menu a {
+	display: block;
+	padding: 0.45rem 0.9rem;
+	color: #7cd2e2;
+	white-space: nowrap;
+	text-decoration: none;
+}
+
+.nav-profile-menu a:hover {
+	background: rgba(124, 210, 226, 0.12);
+}
+
 @media (max-width: 640px) {
 	nav {
 		overflow-x: auto;
 		padding: 0.125rem 0.35rem;
+	}
+
+	.nav-profile-menu {
+		position: fixed;
+		top: 2.6rem;
+		right: 0.5rem;
 	}
 
 	nav ul.nav-links {
