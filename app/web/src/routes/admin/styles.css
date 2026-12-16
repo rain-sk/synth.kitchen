@@ -33,6 +33,11 @@
 	columns: 2;
 }
 
+.admin-group {
+	width: 100%;
+	min-width: 0;
+}
+
 .admin-stats-scroll {
 	width: 100%;
 	min-width: 0;
