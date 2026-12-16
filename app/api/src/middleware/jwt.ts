@@ -28,7 +28,6 @@ export function optionalJwt(req: Request, _res: Response, next: NextFunction) {
         };
       }
     } catch {
-      // invalid or expired token — treat the request as anonymous
     }
   }
   next();
