@@ -27,6 +27,12 @@ type Stats = {
 
 const PERIODS = ['24h', '7d', '30d'] as const;
 
+const ROW_GROUPS: Array<{ title: string; keys: string[] }> = [
+	{ title: 'Audience', keys: ['unique_visitors', 'active_visitors'] },
+	{ title: 'Funnel & saves', keys: ['reached_editor', 'gate_hits', 'saved', 'saves'] },
+	{ title: 'Growth', keys: ['signed_up', 'registrations'] },
+];
+
 const readJwt = (): string | undefined => {
 	try {
 		const raw = localStorage.getItem('jwt');
@@ -90,44 +96,53 @@ export const AdminRoute = () => {
 		<main>
 			<section className="admin-page">
 				<h1>Admin stats</h1>
-				<div className="admin-stats-scroll">
-				<table id="admin-stats">
-					<thead>
-						<tr>
-							<th>Metric</th>
-							{PERIODS.map((p) => (
-								<th key={p} colSpan={2}>
-									{p}
-								</th>
-							))}
-						</tr>
-						<tr>
-							<th aria-hidden="true" />
-							{PERIODS.flatMap((p) => [
-								<th className="sub" key={`${p}-count`}>
-									count
-								</th>,
-								<th className="sub" key={`${p}-rate`}>
-									rate
-								</th>,
-							])}
-						</tr>
-					</thead>
-					<tbody>
-						{stats.rows.map((row) => (
-							<tr key={row.key}>
-								<td>{row.label}</td>
-								{PERIODS.flatMap((p) => [
-									<td key={`${p}-${row.key}-count`}>{row.counts[p]}</td>,
-									<td key={`${p}-${row.key}-rate`} className="rate">
-										{fmtRate(row.rates[p])}
-									</td>,
-								])}
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+				{ROW_GROUPS.map((group) => {
+					const rows = stats.rows.filter((row) => group.keys.includes(row.key));
+					if (rows.length === 0) return null;
+					return (
+						<section className="admin-group" key={group.title}>
+							<h2>{group.title}</h2>
+							<div className="admin-stats-scroll">
+								<table className="admin-stats-table">
+									<thead>
+										<tr>
+											<th>Metric</th>
+											{PERIODS.map((p) => (
+												<th key={p} colSpan={2}>
+													{p}
+												</th>
+											))}
+										</tr>
+										<tr>
+											<th aria-hidden="true" />
+											{PERIODS.flatMap((p) => [
+												<th className="sub" key={`${p}-count`}>
+													count
+												</th>,
+												<th className="sub" key={`${p}-rate`}>
+													rate
+												</th>,
+											])}
+										</tr>
+									</thead>
+									<tbody>
+										{rows.map((row) => (
+											<tr key={row.key}>
+												<td>{row.label}</td>
+												{PERIODS.flatMap((p) => [
+													<td key={`${p}-${row.key}-count`}>{row.counts[p]}</td>,
+													<td key={`${p}-${row.key}-rate`} className="rate">
+														{fmtRate(row.rates[p])}
+													</td>,
+												])}
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</section>
+					);
+				})}
 
 				<h2>Totals</h2>
 				<ul className="admin-tiles">
