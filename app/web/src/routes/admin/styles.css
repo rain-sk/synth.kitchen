@@ -31,3 +31,35 @@
 	margin: 0 0 1rem;
 	columns: 2;
 }
+
+.admin-stats-scroll {
+	width: 100%;
+	min-width: 0;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+#admin-stats th,
+#admin-stats td {
+	white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+	#admin-stats th:first-child,
+	#admin-stats td:first-child {
+		position: sticky;
+		left: 0;
+		background: #ac81b7;
+		z-index: 1;
+	}
+
+	#admin-stats th,
+	#admin-stats td {
+		padding: 0.3rem 0.45rem;
+		font-size: 0.9em;
+	}
+
+	.admin-tiles {
+		columns: 1;
+	}
+}

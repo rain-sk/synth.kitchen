@@ -168,6 +168,22 @@ nav ul.nav-links a:visited {
 	color: #7cd2e2;
 }
 
+@media (max-width: 640px) {
+	nav {
+		overflow-x: auto;
+		padding: 0.125rem 0.35rem;
+	}
+
+	nav ul.nav-links {
+		padding-left: 0.5rem;
+	}
+
+	nav ul.nav-links li {
+		margin-right: 0.5rem;
+		font-size: 0.9em;
+	}
+}
+
 .toasts {
 	position: fixed;
 	right: 0.5rem;
