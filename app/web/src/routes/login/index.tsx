@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { Redirect, useSearchParams } from 'wouter';
+import { Link, Redirect, useSearchParams } from 'wouter';
 import { useTitle } from 'react-use';
 
 import { AuthContext } from '../../api/auth/context';
@@ -32,6 +32,11 @@ export const LoginRoute = () => {
 			<section>
 				<h2>sign in</h2>
 				<AuthForm />
+				<p className="login-legal-links">
+					<Link to="/datenschutz">Datenschutz / Privacy</Link>
+					{' · '}
+					<Link to="/impressum">Impressum</Link>
+				</p>
 			</section>
 		</main>
 	);

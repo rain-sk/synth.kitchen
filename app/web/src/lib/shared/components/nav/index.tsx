@@ -82,6 +82,12 @@ export const Nav: React.FC = () => {
 						</>
 				)}
 				<li>
+					<Link to="/datenschutz">Datenschutz</Link>
+				</li>
+				<li>
+					<Link to="/impressum">Impressum</Link>
+				</li>
+				<li>
 					<Link to="#">About</Link>
 				</li>
 			</ul>

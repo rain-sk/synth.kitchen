@@ -6,6 +6,7 @@ import { DashboardRoute } from './routes/dashboard';
 import { IndexRoute } from './routes/index';
 import { LoginRoute } from './routes/login';
 import { LogoutRoute } from './routes/logout';
+import { DatenschutzRoute, ImpressumRoute } from './routes/legal';
 import { PatchRoute } from './routes/patch';
 import { Nav } from './lib/shared/components/nav';
 import { AuthModal } from './lib/shared/components/auth-modal';
@@ -50,6 +51,8 @@ export const SynthKitchen: React.FC = () => {
 						<Route path="/login" component={LoginRoute} />
 						<Route path="/register" component={() => <Redirect to="/login" replace />} />
 						<Route path="/logout" component={LogoutRoute} />
+						<Route path="/impressum" component={ImpressumRoute} />
+						<Route path="/datenschutz" component={DatenschutzRoute} />
 					</Switch>
 				)}
 			</ErrorBoundary>
