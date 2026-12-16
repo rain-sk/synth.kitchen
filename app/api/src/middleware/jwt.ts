@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { verify as verifyJwt } from "jsonwebtoken";
+import jsonwebtoken from "jsonwebtoken";
 
 import { expressjwt } from "express-jwt";
 
@@ -15,7 +15,7 @@ export function optionalJwt(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (typeof header === "string" && header.startsWith("Bearer ")) {
     try {
-      const payload = verifyJwt(header.slice(7), jwtSecret, {
+      const payload = jsonwebtoken.verify(header.slice(7), jwtSecret, {
         algorithms: ["HS256"],
       });
       if (
