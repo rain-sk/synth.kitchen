@@ -66,9 +66,7 @@ const ImpressumDE: React.FC = () => (
 		<Address />
 		<h2>Kontakt</h2>
 		<p>
-			E-Mail: <a href="mailto:rain@synth.kitchen">rain@synth.kitchen</a>
-			<br />
-			Telefon: +49 1512 8835277
+			E-Mail: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
 		</p>
 		<h2>Umsatzsteuer</h2>
 		<p>
@@ -116,9 +114,7 @@ const ImpressumEN: React.FC = () => (
 		<Address />
 		<h2>Contact</h2>
 		<p>
-			Email: <a href="mailto:rain@synth.kitchen">rain@synth.kitchen</a>
-			<br />
-			Phone: +49 1512 8835277
+			Email: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
 		</p>
 		<h2>VAT</h2>
 		<p>
@@ -165,7 +161,7 @@ const DatenschutzDE: React.FC = () => (
 		</p>
 		<Address />
 		<p>
-			E-Mail: <a href="mailto:rain@synth.kitchen">rain@synth.kitchen</a>
+			E-Mail: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
 		</p>
 		<h2>2. Geltungsbereich</h2>
 		<p>
@@ -263,7 +259,7 @@ const DatenschutzDE: React.FC = () => (
 			</li>
 		</ul>
 		<p>
-			Zwischen Ihnen und uns (rain@synth.kitchen) läuft E-Mail über übliche
+			Zwischen Ihnen und uns (contact@synth.kitchen) läuft E-Mail über übliche
 			E-Mail-Infrastruktur; diese Adresse wird über Proton AG (Schweiz)
 			zugestellt — das ist die eigene Post des Betreibers, kein Datenfluss der
 			Anwendung.
@@ -283,7 +279,7 @@ const DatenschutzDE: React.FC = () => (
 			Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18),
 			Datenübertragbarkeit (Art. 20 — Patch-Daten sind in der App exportierbar)
 			und Widerspruch (Art. 21). Ausübung: In-App-Löschung oder E-Mail an
-			rain@synth.kitchen; Antwort binnen eines Monats.
+			contact@synth.kitchen; Antwort binnen eines Monats.
 		</p>
 		<p>Beschwerde bei einer Aufsichtsbehörde ist möglich, insbesondere:</p>
 		<blockquote>
@@ -315,7 +311,7 @@ const DatenschutzEN: React.FC = () => (
 		</p>
 		<Address />
 		<p>
-			Email: <a href="mailto:rain@synth.kitchen">rain@synth.kitchen</a>
+			Email: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
 		</p>
 		<h2>2. Scope</h2>
 		<p>
@@ -403,7 +399,7 @@ const DatenschutzEN: React.FC = () => (
 			</li>
 		</ul>
 		<p>
-			Email between you and us (rain@synth.kitchen) travels over standard email
+			Email between you and us (contact@synth.kitchen) travels over standard email
 			infrastructure; that address is delivered via Proton AG (Switzerland) — the
 			operator's own mail routing, not a data flow of the application.
 		</p>
@@ -421,7 +417,7 @@ const DatenschutzEN: React.FC = () => (
 			You have the right to access (Art. 15), rectification (Art. 16), erasure
 			(Art. 17), restriction (Art. 18), portability (Art. 20 — patch data is
 			exportable from the app), and objection (Art. 21). Exercise via in-app
-			deletion or email rain@synth.kitchen; we answer within one month.
+			deletion or email contact@synth.kitchen; we answer within one month.
 		</p>
 		<p>You may also lodge a complaint with a supervisory authority, in particular:</p>
 		<blockquote>
