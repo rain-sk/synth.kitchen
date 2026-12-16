@@ -16,6 +16,7 @@ export type UserPatches = UserInfo & {
 export type UserInfoAuthenticated = UserInfo & {
   verified: boolean;
   email: string;
+  admin: boolean;
 };
 
 export type AdminUser = UserInfoAuthenticated & {

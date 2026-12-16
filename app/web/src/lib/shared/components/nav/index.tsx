@@ -62,6 +62,11 @@ export const Nav: React.FC = () => {
 			<ul className="nav-links">
 				{loading ? null : authenticated ? (
 					<>
+						{user?.admin && (
+							<li>
+								<Link to="/admin">Admin</Link>
+							</li>
+						)}
 						<li>
 							<Link to="/account">Account</Link>
 						</li>

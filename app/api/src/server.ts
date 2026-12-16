@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 
+import { AdminRouter } from "./routes/admin.router";
 import { AnalyticsRouter } from "./routes/analytics.router";
 import { AuthRouter } from "./routes/auth.router";
 import { PatchRouter } from "./routes/patch.router";
@@ -13,6 +14,7 @@ import { apiBase, appOrigin, healthRoute } from "./env";
 const ServerRouter = express.Router();
 ServerRouter.use(`/${healthRoute}`, ServerStatusRouter);
 ServerRouter.use("/analytics", AnalyticsRouter);
+ServerRouter.use("/admin", AdminRouter);
 ServerRouter.use("/auth", AuthRouter);
 ServerRouter.use("/patch", PatchRouter);
 ServerRouter.use("/token", TokenRouter);

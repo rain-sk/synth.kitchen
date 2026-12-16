@@ -16,6 +16,7 @@ export const jwtSign = async (user: JwtPayload | User) => {
       }
     : {
         id: user.id,
+        admin: false,
         email: user.email,
         username: user.username,
         verified: user.verified,
