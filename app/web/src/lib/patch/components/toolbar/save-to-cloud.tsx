@@ -13,6 +13,7 @@ import {
 	readAfterAuth,
 } from '../../../shared/auth-after';
 import { useToasts } from '../../../shared/components/toasts';
+import { track } from '../../../analytics';
 import { Patch } from 'synth.kitchen-shared';
 import { SaveToCloudSvg } from './svg/save-to-cloud';
 
@@ -48,6 +49,7 @@ export const SaveToCloud = () => {
 		return savePatch(patch)
 			.then(() => {
 				markSaved();
+				track('patch_save', id ?? undefined);
 				notify({ key: toastKey, kind: 'success', message: t('toast.saved') });
 				return true;
 			})
@@ -73,6 +75,7 @@ export const SaveToCloud = () => {
 	]);
 
 	const askToRegister = useCallback(() => {
+		track('gate_hit');
 		navigate(askAuth(pathname, search, 'login', 'save'));
 		notify({
 			key: toastKey,

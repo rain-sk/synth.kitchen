@@ -8,6 +8,7 @@ import { IPatchState } from '../../../state/types/patch';
 import { useApi } from '../../../api';
 import { useRefBackedState } from '../../../../shared/utils';
 import { resetAudioContext } from '../../../audio';
+import { isAuthenticated, track } from '../../../../analytics';
 import { PatchInfo, PatchQuery } from 'synth.kitchen-shared';
 import { ISerializedPatch } from '../../../state/types/serialized-patch';
 import { Preset } from '../../../../learn';
@@ -73,6 +74,10 @@ export const useLoadPatch = (
 				const patch = await getPatch(query);
 				if (patch) {
 					setPatchInfo(patch);
+					track('patch_view', patch.id);
+					if (isAuthenticated()) {
+						track('patch_load', patch.id);
+					}
 					setPatchToLoad({
 						id: patch.id,
 						name: patch.name,

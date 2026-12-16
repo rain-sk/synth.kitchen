@@ -67,7 +67,7 @@ export class CodeService {
   static verifyCode = async (
     loginCodeId: string,
     code: string,
-  ): Promise<{ jwt: string } | { error: string }> => {
+  ): Promise<{ jwt: string; userId: string } | { error: string }> => {
     const repo = AppDataSource.getRepository(EmailCode);
 
     if (!loginCodeId || typeof loginCodeId !== "string") {
@@ -115,6 +115,6 @@ export class CodeService {
     }
 
     const jwt = await jwtSign(user);
-    return { jwt };
+    return { jwt, userId };
   };
 }

@@ -13,4 +13,5 @@ export type VerifyCodeRequest = {
   email: string;
   code: string;
   loginCodeId?: string;
+  visitorId?: string;
 };

@@ -6,6 +6,7 @@ import { useJwt } from './useJwt';
 import { useUser } from './useUser';
 import { apiBase } from '../uri';
 import { fetchWithJwt } from '../../lib/shared/utils';
+import { clearVisitorId, getVisitorId } from '../../lib/analytics';
 
 export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 	children,
@@ -55,6 +56,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 	const verifyCode = useCallback(
 		async (code: string) => {
 			try {
+				const visitorId = getVisitorId();
 				const response = await fetch(`${apiBase}/auth/verify-code`, {
 					headers: {
 						Accept: 'application/json',
@@ -64,6 +66,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 					body: JSON.stringify({
 						code,
 						...(loginCodeIdRef.current ? { loginCodeId: loginCodeIdRef.current } : {}),
+						...(visitorId ? { visitorId } : {}),
 					}),
 				});
 
@@ -71,6 +74,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 					const data = (await response.json()) as { jwt?: string };
 					if (data.jwt) {
 						setJwt(data.jwt);
+						clearVisitorId();
 						return { jwt: data.jwt };
 					}
 					return;
