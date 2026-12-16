@@ -183,9 +183,8 @@ const DatenschutzDE: React.FC = () => (
 			Von Ihnen erstellte Patches werden serverseitig gespeichert: Name, URL-Slug,
 			Graph-Zustand und hochgeladene Audio-Beispiele. <strong>Patches sind
 			standardmäßig öffentlich</strong> — Ihr Benutzername und der Patch sind für
-			alle sichtbar, solange Sie ihn nicht auf privat stellen. Sie können jeden
-			Patch jederzeit privat stellen oder löschen. Rechtsgrundlage: Art. 6 Abs. 1
-			lit. b DSGVO.
+			alle sichtbar. Sie können jeden Patch jederzeit löschen. Rechtsgrundlage:
+			Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
 		<h3>Sitzung</h3>
 		<p>
@@ -324,9 +323,8 @@ const DatenschutzEN: React.FC = () => (
 		<p>
 			Patches you create are stored server-side: name, URL slug, graph state, and
 			any audio samples you upload. <strong>Patches are public by default</strong> —
-			your username and the patch are visible to everyone unless you set the patch
-			to private. You can make any patch private or delete it at any time. Legal
-			basis: Art. 6(1)(b) GDPR.
+			your username and the patch are visible to everyone. You can delete any
+			patch at any time. Legal basis: Art. 6(1)(b) GDPR.
 		</p>
 		<h3>Session</h3>
 		<p>
