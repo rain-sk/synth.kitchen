@@ -29,7 +29,6 @@ export const clearVisitorId = (): void => {
 	try {
 		localStorage.removeItem(VISITOR_KEY);
 	} catch {
-		// storage blocked — nothing to wipe
 	}
 };
 
@@ -107,10 +106,8 @@ export const track = (type: AnalyticsEventType, patchId?: string): void => {
 			body: JSON.stringify(body),
 			keepalive: true,
 		}).catch(() => {
-			// analytics is best-effort; never surface failures to the user
 		});
 	} catch {
-		// instrumentation must never throw into the app
 	}
 };
 
@@ -119,7 +116,6 @@ export const trackSessionStart = (): void => {
 		if (sessionStorage.getItem(SESSION_KEY)) return;
 		sessionStorage.setItem(SESSION_KEY, '1');
 	} catch {
-		// no session storage — count the visit rather than lose it
 	}
 	track('session_start');
 };
