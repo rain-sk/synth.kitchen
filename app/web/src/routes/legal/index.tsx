@@ -155,10 +155,6 @@ const ImpressumEN: React.FC = () => (
 const DatenschutzDE: React.FC = () => (
 	<>
 		<h2>1. Verantwortlicher</h2>
-		<p>
-			synth.kitchen ist ein privates, nicht kommerzielles Hobbyprojekt; es gibt
-			keine Firma dahinter. Verantwortlich im Sinne der DSGVO:
-		</p>
 		<Address />
 		<p>
 			E-Mail: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
@@ -305,10 +301,6 @@ const DatenschutzDE: React.FC = () => (
 const DatenschutzEN: React.FC = () => (
 	<>
 		<h2>1. Controller</h2>
-		<p>
-			synth.kitchen is a private, non-commercial hobby project — there is no
-			company behind it. Controller within the meaning of the GDPR:
-		</p>
 		<Address />
 		<p>
 			Email: <a href="mailto:contact@synth.kitchen">contact@synth.kitchen</a>
@@ -460,5 +452,27 @@ export const DatenschutzRoute: React.FC = () => {
 		>
 			{lang === 'de' ? <DatenschutzDE /> : <DatenschutzEN />}
 		</Shell>
+	);
+};
+
+export const AboutRoute: React.FC = () => {
+	useTitle('synth.kitchen | About');
+	return (
+		<main>
+			<section className="legal">
+				<h1>About</h1>
+				<div className="legal-body">
+					<p>
+						<Link to="/datenschutz">Datenschutzerklärung / Privacy Policy</Link>
+					</p>
+					<p>
+						<Link to="/impressum">Impressum / Imprint</Link>
+					</p>
+				</div>
+				<p className="legal-back">
+					<Link to="/">synth.kitchen</Link>
+				</p>
+			</section>
+		</main>
 	);
 };
