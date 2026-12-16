@@ -9,39 +9,44 @@ export const useUser = (jwt?: string) => {
 		UserInfoAuthenticated | AdminUser | undefined
 	>();
 
-	const blockingRef = useRef(false);
+	const inFlight = useRef(false);
 	useEffect(() => {
-		let cancelled = false;
+		if (!jwt || user || inFlight.current) {
+			return;
+		}
+		inFlight.current = true;
 		(async () => {
-			if (jwt && !user && !blockingRef.current) {
-				try {
-					blockingRef.current = true;
-					setLoading(blockingRef.current);
-
-					const user = await fetch(`${apiBase}/auth/user`, {
-						headers: {
-							authorization: `Bearer ${jwt}`,
-							Accept: 'application/json',
-						},
-					})
-						.then((res) => res.json())
-						.then((response) => response.user as UserInfoAuthenticated);
-					if (!cancelled) {
-						setUser(user);
-					}
-				} catch (_) {
-					if (!cancelled) {
+			try {
+				setLoading(true);
+				const headers = {
+					authorization: `Bearer ${jwt}`,
+					Accept: 'application/json',
+				};
+				let res = await fetch(`${apiBase}/auth/user`, { headers });
+				if (res.status === 304) {
+					res = await fetch(`${apiBase}/auth/user`, {
+						headers,
+						cache: 'no-store',
+					});
+				}
+				if (!res.ok) {
+					if (res.status === 401) {
 						setUser(undefined);
 					}
-				} finally {
-					blockingRef.current = false;
-					setLoading(blockingRef.current);
+					return;
 				}
+				const response = (await res.json()) as {
+					user?: UserInfoAuthenticated;
+				};
+				if (response.user) {
+					setUser(response.user);
+				}
+			} catch (_) {
+			} finally {
+				inFlight.current = false;
+				setLoading(false);
 			}
 		})();
-		return () => {
-			cancelled = true;
-		};
 	}, [jwt, user]);
 
 	useEffect(() => {
