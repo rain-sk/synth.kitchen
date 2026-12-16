@@ -70,9 +70,8 @@ const ImpressumDE: React.FC = () => (
 		</p>
 		<h2>Umsatzsteuer</h2>
 		<p>
-			synth.kitchen ist ein privates, nicht kommerzielles Hobbyprojekt. Es besteht
-			kein Unternehmen im Sinne des UStG; eine Umsatzsteuer-Identifikationsnummer
-			besteht nicht.
+			Es besteht kein Unternehmen im Sinne des UStG; eine
+			Umsatzsteuer-Identifikationsnummer besteht nicht.
 		</p>
 		<h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
 		<p>
@@ -118,8 +117,7 @@ const ImpressumEN: React.FC = () => (
 		</p>
 		<h2>VAT</h2>
 		<p>
-			synth.kitchen is a private, non-commercial hobby project. There is no
-			company behind it; no VAT identification number exists.
+			There is no company; no VAT identification number exists.
 		</p>
 		<h2>Responsible per § 18(2) MStV (German State Media Treaty)</h2>
 		<p>Spencer Ford Rudnick (Rain), Finowstraße 24, 12045 Berlin, Germany.</p>
@@ -266,7 +264,7 @@ const DatenschutzDE: React.FC = () => (
 			Konto, Patches und Zustände sofort; einzelne Patches sind separat löschbar.
 			Auch eine Löschung per E-Mail ist jederzeit möglich, ohne Begründung.
 			Anmelde-Codes: Minuten. Protokolldaten: wie in Abschnitt 3. Wird das
-			Hobbyprojekt eingestellt, werden personenbezogene Daten gelöscht — eine
+			Projekt eingestellt, werden personenbezogene Daten gelöscht — eine
 			Nachfolgeorganisation gibt es nicht.
 		</p>
 		<h2>7. Ihre Rechte</h2>
@@ -285,9 +283,8 @@ const DatenschutzDE: React.FC = () => (
 		<h2>8. Sicherheit</h2>
 		<p>
 			Der Verkehr ist durchgängig TLS-verschlüsselt; die Architektur ist
-			Passwortlos, selbst gehostet in der EU und ohne Skripte von Dritten. Es ist
-			ein Hobbyprojekt: Wir geben unser Bestes, erheben aber keinen Anspruch auf
-			Vollkommenheit.
+			Passwortlos, in der EU gehostet und ohne Skripte von Dritten. Wir geben
+			unser Bestes, erheben aber keinen Anspruch auf Vollkommenheit.
 		</p>
 		<h2>9. Änderungen</h2>
 		<p>
@@ -400,7 +397,7 @@ const DatenschutzEN: React.FC = () => (
 			Account and content: until deletion. In-app account deletion removes account,
 			patches, and states immediately; individual patches can be deleted
 			separately. Deletion by email is possible at any time, no reason needed.
-			Sign-in codes: minutes. Log data: as in section 3. If the hobby project is
+			Sign-in codes: minutes. Log data: as in section 3. If the project is
 			ever shut down, personal data will be deleted — there is no successor
 			organisation.
 		</p>
@@ -419,8 +416,8 @@ const DatenschutzEN: React.FC = () => (
 		<h2>8. Security</h2>
 		<p>
 			Traffic is encrypted end to end (TLS); the stack is passwordless by design,
-			self-hosted in the EU, and free of third-party scripts. It is a hobby
-			project: we do our best, but claim no perfection.
+			hosted in the EU, and free of third-party scripts. We do our best, but
+			claim no perfection.
 		</p>
 		<h2>9. Changes</h2>
 		<p>
