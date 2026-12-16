@@ -66,14 +66,29 @@ describe("admin stats dashboard", () => {
 		});
 	});
 
-	it("admin sees the stats table at /admin; non-admin is denied", () => {
+	it("admin sees the grouped stats tables at /admin; non-admin is denied", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
-		cy.get("table#admin-stats tbody tr", { timeout: 20000 }).should("have.length.at.least", 5);
+		cy.get("table.admin-stats-table", { timeout: 20000 }).should("have.length", 3);
+		cy.get(".admin-group h2")
+			.should("have.length", 3)
+			.then(($h2s) => {
+				const titles = Array.from($h2s).map((h) => h.textContent);
+				expect(titles).to.deep.equal(["Audience", "Funnel & saves", "Growth"]);
+			});
+		cy.get("table.admin-stats-table tbody tr").should("have.length.at.least", 8);
+		cy.get(".admin-group")
+			.first()
+			.find("tbody")
+			.should("contain.text", "Unique visitors");
+		cy.get(".admin-group")
+			.last()
+			.find("tbody")
+			.should("contain.text", "New registrations");
 
 		cy.register(`e2e-nonadmin-ui-${Date.now()}@synth.kitchen`);
 		cy.visit("/admin");
 		cy.get("[data-testid=admin-denied]", { timeout: 10000 }).should("exist");
-		cy.get("table#admin-stats").should("not.exist");
+		cy.get("table.admin-stats-table").should("not.exist");
 	});
 });
