@@ -90,6 +90,7 @@ export const AdminRoute = () => {
 		<main>
 			<section className="admin-page">
 				<h1>Admin stats</h1>
+				<div className="admin-stats-scroll">
 				<table id="admin-stats">
 					<thead>
 						<tr>
@@ -126,6 +127,7 @@ export const AdminRoute = () => {
 						))}
 					</tbody>
 				</table>
+			</div>
 
 				<h2>Totals</h2>
 				<ul className="admin-tiles">
