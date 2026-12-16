@@ -21,7 +21,7 @@
         const store = result[Cypress.config("baseUrl") as string];
         expect(store, `localStorage at ${Cypress.config("baseUrl")}`).to.have.keys(
           "jwt",
-          "sk.visitor"
+          "synth.kitchen:visitor"
         );
         (cy as any).delete(testEmail);
       });

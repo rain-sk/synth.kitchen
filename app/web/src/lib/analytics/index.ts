@@ -6,9 +6,9 @@ import {
 
 import { apiBase } from '../../api/uri';
 
-const VISITOR_KEY = '***';
-const SESSION_KEY = '***';
-const JWT_KEY = '***';
+const VISITOR_KEY = 'synth.kitchen:visitor';
+const SESSION_KEY = 'synth.kitchen:session';
+const JWT_KEY = 'jwt';
 const META_VALUE_MAX = 200;
 
 export const getVisitorId = (): string => {
