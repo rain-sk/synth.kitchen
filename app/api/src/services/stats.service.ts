@@ -1,3 +1,5 @@
+import { AnalyticsEventType } from "synth.kitchen-shared";
+
 import { AppDataSource } from "../data-source";
 
 type Row = Record<string, string>;
@@ -77,6 +79,17 @@ export const getUniqueVisitors = async (from: Date): Promise<number> => {
   const rows = await q(
     `SELECT count(DISTINCT "visitorId")::text AS c FROM analytics_event WHERE ts >= $1`,
     [from]
+  );
+  return n(rows[0]?.c);
+};
+
+export const getEventCount = async (
+  type: AnalyticsEventType,
+  from: Date
+): Promise<number> => {
+  const rows = await q(
+    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = $2`,
+    [from, type]
   );
   return n(rows[0]?.c);
 };

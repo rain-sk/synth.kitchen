@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Redirect, Route, Switch, useRoute, useLocation } from 'wouter';
 
 import { AccountRoute } from './routes/account';
+import { AdminRoute } from './routes/admin';
 import { DashboardRoute } from './routes/dashboard';
 import { IndexRoute } from './routes/index';
 import { LoginRoute } from './routes/login';
@@ -58,6 +59,7 @@ export const SynthKitchen: React.FC = () => {
 					<Switch>
 						<Route path="/" component={IndexRoute} />
 						<Route path="/dashboard" component={DashboardRoute} />
+						<Route path="/admin" component={AdminRoute} />
 
 						<Route path="/beta" component={RedirectToPatch} />
 						<Route path="/p" component={RedirectToPatch} />

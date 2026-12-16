@@ -29,6 +29,7 @@ export class AuthController {
         email: user.email,
         username: user.username,
         verified: user.verified,
+        admin: user.admin,
       };
 
       res.json({
