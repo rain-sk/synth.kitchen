@@ -97,12 +97,30 @@ UPDATE on the hot patch-read path. Save-rate stats need no new machinery: one
    Pruning proposal (e.g. drop raw events after N months, keep none vs. partial rollup)
    needs a Rain decision before ingest ships at scale (275).
 
-## Ingest contract (stage 2 will implement against this)
+## Ingest contract (stage 2 implements against this)
 
-- Client mints a v4 UUID once, persists in localStorage; wiped client-side at signup.
+- Client mints a v4 UUID once, persists in localStorage (`sk.visitor`); wiped client-side at signup.
 - Every event POST carries visitorId + type + optional patchId/meta; server validates
   type against `ANALYTICS_EVENT_TYPES`, visitorId against `ANALYTICS_VISITOR_ID_V4`,
   meta keys against `ANALYTICS_META_KEYS` — reject anything else (fail closed, no
-  silent drop-then-accept).
+  silent drop-then-accept). `visitor_identified` is SERVER-ONLY: ingest rejects it from
+  clients. Per-IP rate limit on ingest (120/h).
 - Authenticated requests additionally stamp userId; signup emits `visitor_identified`.
 - Anonymous events never carry patch content; patchId references only.
+
+### Emit map (stage 2 client hooks)
+
+| event | emitted when |
+| --- | --- |
+| session_start | first page load per browser session (sessionStorage guard) |
+| page_view | route pathname change (wouter location) |
+| editor_view | reserved — the /patch route load currently reports patch_view; wire if the funnel needs the distinction |
+| gate_hit | anonymous visitor clicks save-to-cloud (the funnel's key number) |
+| patch_view | any visitor's editor resolves a saved patch (public views metric, patchId = viewed patch) |
+| patch_load | same load, additionally when a JWT is present (registered-user DAU signal) |
+| patch_save | save-to-cloud success (patchId omitted on a brand-new patch's first save) |
+| patch_fork | fork success (patchId = the SOURCE patch, so top-patches-by-forks counts forks received) |
+| visitor_identified | server only, on verify-code success carrying a valid visitorId |
+
+patch_view/patch_load double-fire for logged-in users by design: different metrics
+(public views vs registered activity), not duplicates of one number.

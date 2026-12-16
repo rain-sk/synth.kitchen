@@ -7,6 +7,7 @@ import {
 
 import { apiBase } from '../../../api/uri';
 import { fetchWithJwt } from '../../shared/utils';
+import { track } from '../../analytics';
 import { navigate } from 'wouter/use-browser-location';
 
 type PatchQuery = Pick<SharedPatchQuery, 'id' | 'slug' | 'random'>;
@@ -143,6 +144,7 @@ export const useApi = () => {
 				throw new Error('Failed to fork patch');
 			}
 
+			track('patch_fork', patchId);
 			navigate(`/patch/${result.patch.slug}`);
 			return result.patch as Patch;
 		} catch (error) {

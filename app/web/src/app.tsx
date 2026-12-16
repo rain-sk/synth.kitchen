@@ -1,5 +1,5 @@
-import React from 'react';
-import { Redirect, Route, Switch, useRoute } from 'wouter';
+import React, { useEffect, useRef } from 'react';
+import { Redirect, Route, Switch, useRoute, useLocation } from 'wouter';
 
 import { AccountRoute } from './routes/account';
 import { DashboardRoute } from './routes/dashboard';
@@ -11,6 +11,7 @@ import { PatchRoute } from './routes/patch';
 import { Nav } from './lib/shared/components/nav';
 import { AuthModal } from './lib/shared/components/auth-modal';
 import { crashHooksEnabled, crashKind } from './crash-hooks';
+import { track, trackSessionStart } from './lib/analytics';
 import {
 	ErrorBoundary,
 	ThrowOnPurpose,
@@ -27,9 +28,28 @@ const RedirectToPatch = () => {
 	);
 };
 
+const AnalyticsBeats = () => {
+	const [location] = useLocation();
+	const lastPath = useRef<string | undefined>(undefined);
+
+	useEffect(() => {
+		trackSessionStart();
+	}, []);
+
+	useEffect(() => {
+		const pathname = location.split('?')[0];
+		if (lastPath.current === pathname) return;
+		lastPath.current = pathname;
+		track('page_view');
+	}, [location]);
+
+	return null;
+};
+
 export const SynthKitchen: React.FC = () => {
 	return (
 		<ToastsProvider>
+			<AnalyticsBeats />
 			<Nav />
 			<ErrorBoundary region="app">
 				{crashHooksEnabled && crashKind() === 'app' ? (

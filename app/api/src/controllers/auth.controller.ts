@@ -1,11 +1,12 @@
 import { Request as JwtRequest } from "express-jwt";
-import { UserInfoAuthenticated, CodeRequestResponse, VerifyCodeResponse } from "synth.kitchen-shared";
+import { UserInfoAuthenticated, CodeRequestResponse, VerifyCodeResponse, ANALYTICS_VISITOR_ID_V4 } from "synth.kitchen-shared";
 
 import { User } from "../entity/User";
 import { jwtSign } from "../utils/jwt-sign";
 
 import { UserService } from "../services/user.service";
 import { CodeService } from "../services/code.service";
+import { insertAnalyticsEvent } from "../services/analytics.service";
 
 const isEmailShape = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -76,6 +77,11 @@ export class AuthController {
     const code = req.body.code;
     const loginCodeId =
       typeof req.body.loginCodeId === "string" ? req.body.loginCodeId : undefined;
+    const visitorId =
+      typeof req.body.visitorId === "string" &&
+      ANALYTICS_VISITOR_ID_V4.test(req.body.visitorId)
+        ? req.body.visitorId
+        : undefined;
 
     if (!loginCodeId || !code || typeof code !== "string") {
       res.status(400).send("");
@@ -85,6 +91,13 @@ export class AuthController {
     try {
       const result = await CodeService.verifyCode(loginCodeId, code);
       if ("jwt" in result) {
+        if (visitorId) {
+          insertAnalyticsEvent({
+            visitorId,
+            userId: result.userId,
+            type: "visitor_identified",
+          }).catch((error) => console.error(error));
+        }
         res.status(200).json({ jwt: result.jwt });
         return;
       }
