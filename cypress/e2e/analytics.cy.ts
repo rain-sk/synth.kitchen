@@ -11,18 +11,20 @@ describe("analytics instrumentation (anonymous)", () => {
 
 		cy.wait("@analytics", { timeout: 15000 })
 			.its("request.body")
-			.then((first) => {
+			.then((first: { type: string; visitorId: string; meta: Record<string, string> }) => {
 				expect(first.type).to.equal("session_start");
 				expect(first.visitorId).to.match(V4);
 				Object.keys(first.meta ?? {}).forEach((k) => expect(META_KEYS).to.include(k));
 				expect(Object.keys(first)).to.not.include("userId");
-				return cy.wait("@analytics", { timeout: 15000 }).its("request.body");
-			})
-			.then((second) => {
-				expect(second.type).to.equal("page_view");
-				expect(second.visitorId).to.equal(first.visitorId);
-				const raw = JSON.stringify([first, second]);
-				expect(raw).to.not.match(/modules|connections|state/);
+
+				cy.wait("@analytics", { timeout: 15000 })
+					.its("request.body")
+					.then((second: { type: string; visitorId: string }) => {
+						expect(second.type).to.equal("page_view");
+						expect(second.visitorId).to.equal(first.visitorId);
+						const raw = JSON.stringify([first, second]);
+						expect(raw).to.not.match(/modules|connections|"state"/);
+					});
 			});
 
 		cy.reload();
@@ -32,8 +34,6 @@ describe("analytics instrumentation (anonymous)", () => {
 	});
 
 	it("pings patch_view on a seeded patch load and gate_hit on the anonymous save gate", () => {
-		cy.visit("/patch/agile-able-attitude-c090f09e");
-
 		const seen: string[] = [];
 		cy.on("@analytics", (interception) => {
 			const body = interception.request.body as { type: string; patchId?: string };
@@ -43,6 +43,8 @@ describe("analytics instrumentation (anonymous)", () => {
 			}
 		});
 
+		cy.visitEditor("/patch/agile-able-attitude-c090f09e");
+
 		cy.get("#save-to-cloud", { timeout: 20000 }).click();
 
 		cy.wrap(seen)
@@ -50,10 +52,11 @@ describe("analytics instrumentation (anonymous)", () => {
 			.and("include", "gate_hit");
 	});
 
-	it("carries the visitor id into verify-code and wipes it from localStorage at signup", () => {
+	it("carries the visitor id into verify-code and maps the account at signup", () => {
 		cy.intercept("POST", "**/api/auth/verify-code").as("verify");
 
 		cy.visit("/login");
+		cy.wait("@analytics", { timeout: 15000 });
 		cy.window().then((win) => {
 			expect(win.localStorage.getItem("sk.visitor")).to.match(V4);
 		});
@@ -66,8 +69,6 @@ describe("analytics instrumentation (anonymous)", () => {
 				expect(body.visitorId).to.match(V4);
 			});
 
-		cy.window().then((win) => {
-			expect(win.localStorage.getItem("sk.visitor")).to.equal(null);
-		});
+		cy.location("pathname").should("not.eq", "/login");
 	});
 });

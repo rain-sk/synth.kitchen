@@ -19,7 +19,10 @@
       cy.url().should("include", "/dashboard");
       cy.getAllLocalStorage().then((result) => {
         const store = result[Cypress.config("baseUrl") as string];
-        expect(store, `localStorage at ${Cypress.config("baseUrl")}`).to.have.key("jwt");
+        expect(store, `localStorage at ${Cypress.config("baseUrl")}`).to.have.keys(
+          "jwt",
+          "sk.visitor"
+        );
         (cy as any).delete(testEmail);
       });
     });
