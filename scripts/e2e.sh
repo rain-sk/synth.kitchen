@@ -44,6 +44,8 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+export E2E_SEED_ADMIN="1"
+
 if [ "${E2E_FRESH_DB:-0}" = "1" ]; then
     echo "e2e.sh: E2E_FRESH_DB=1 - dropping the sk-db-dev volume and rebuilding from migrations"
     "$ROOT/scripts/db.sh" reset
@@ -72,7 +74,6 @@ find_port() {
 port=$(find_port "${E2E_PORT:-8080}")
 export VITE_PORT="$port"
 export TEST_CODE_ECHO="1"
-export E2E_SEED_ADMIN="1"
 export RATE_LIMIT_MAX="1000"
 export CYPRESS_BASE_URL="http://localhost:$port"
 echo "e2e.sh: web on $port"

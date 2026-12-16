@@ -1,5 +1,5 @@
 describe("admin stats dashboard", () => {
-	const ADMIN_EMAIL = ["e2e-admin", "synth.kitchen"].join("@");
+	const ADMIN_EMAIL = ["skci-admin", "synth.kitchen"].join("@");
 	const PERIODS = ["24h", "7d", "30d"];
 
 	const jwtOf = (win: Window): string =>
