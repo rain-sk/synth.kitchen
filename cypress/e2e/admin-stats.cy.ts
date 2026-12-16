@@ -88,7 +88,7 @@ describe("admin stats dashboard", () => {
 
 		cy.register(`e2e-nonadmin-ui-${Date.now()}@synth.kitchen`);
 		cy.visit("/admin");
-		cy.get("[data-testid=admin-denied]", { timeout: 10000 }).should("exist");
+		cy.location("pathname", { timeout: 10000 }).should("eq", "/");
 		cy.get("table.admin-stats-table").should("not.exist");
 	});
 });

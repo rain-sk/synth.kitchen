@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
+import { Redirect } from 'wouter';
 import { useTitle } from 'react-use';
 
 import { AuthContext } from '../../api/auth/context';
@@ -72,15 +73,7 @@ export const AdminRoute = () => {
 	}, [user?.admin]);
 
 	if (loading) return null;
-	if (!user?.admin) {
-		return (
-			<main>
-				<section>
-					<p data-testid="admin-denied">Not available for this account.</p>
-				</section>
-			</main>
-		);
-	}
+	if (!user?.admin) return <Redirect to="/" replace />;
 	if (failed) {
 		return (
 			<main>
