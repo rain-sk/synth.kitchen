@@ -137,47 +137,104 @@ export const AdminRoute = () => {
 					);
 				})}
 
-				<h2>Totals</h2>
-				<ul className="admin-tiles">
-					<li>Users: {stats.totals.users}</li>
-					<li>Patches: {stats.totals.patches}</li>
-					<li>Saved states: {stats.totals.savedStates}</li>
-					<li>Complexity: ~{stats.complexity.avgModules} modules / ~{stats.complexity.avgBytes} B</li>
-				</ul>
-
-				<h2>Hygiene</h2>
-				<ul className="admin-tiles">
-					{Object.entries(stats.hygiene).map(([k, v]) => (
-						<li key={k}>
-							{k}: {v}
-						</li>
-					))}
-				</ul>
-
-				<h2>Top patches (30d)</h2>
-				<ul className="admin-tiles">
-					{stats.topPatches.views.slice(0, 5).map((v) => (
-						<li key={v.patchId}>
-							views {v.count}: {v.patchId.slice(0, 8)}
-						</li>
-					))}
-					{stats.topPatches.forks.slice(0, 5).map((v) => (
-						<li key={v.patchId}>
-							forks {v.count}: {v.patchId.slice(0, 8)}
-						</li>
-					))}
-				</ul>
-
-				<h2>Traffic (30d)</h2>
-				{Object.entries(stats.traffic).map(([dim, entries]) => (
-					<ul className="admin-tiles" key={dim}>
-						{entries.slice(0, 5).map((e) => (
-							<li key={e.key}>
-								{dim}: {e.key} — {e.count}
+				<div className="admin-duo">
+					<section className="admin-panel">
+						<h2>Totals</h2>
+						<ul className="admin-tiles admin-tiles-duo admin-tiles-totals">
+							<li>
+								<span className="v">{stats.totals.users}</span>
+								<span className="k">Users</span>
 							</li>
-						))}
-					</ul>
-				))}
+							<li>
+								<span className="v">{stats.totals.patches}</span>
+								<span className="k">Patches</span>
+							</li>
+							<li>
+								<span className="v">{stats.totals.savedStates}</span>
+								<span className="k">Saved states</span>
+							</li>
+							<li className="wide">
+								<span className="v">
+									~{stats.complexity.avgModules} modules / ~{stats.complexity.avgBytes} B
+								</span>
+								<span className="k">Complexity</span>
+							</li>
+						</ul>
+					</section>
+					<section className="admin-panel">
+						<h2>Hygiene</h2>
+						<ul className="admin-tiles admin-tiles-duo">
+							{Object.entries(stats.hygiene).map(([k, v]) => (
+								<li key={k}>
+									<span className="v">{v}</span>
+									<span className="k">{k}</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				</div>
+
+				<div className="admin-duo">
+					<section className="admin-panel">
+						<h2>Top patches (30d)</h2>
+					<div className="admin-rank-cols">
+						<div>
+							<span className="k">views</span>
+							<ul className="admin-rank">
+								{stats.topPatches.views.slice(0, 5).map((v) => (
+									<li key={v.patchId}>
+										<span className="v">{v.count}</span>
+										<span className="k">{v.patchId.slice(0, 8)}</span>
+									</li>
+								))}
+								{stats.topPatches.views.length === 0 && (
+									<li className="empty">
+										<span className="k">none yet</span>
+									</li>
+								)}
+							</ul>
+						</div>
+						<div>
+							<span className="k">forks</span>
+							<ul className="admin-rank">
+								{stats.topPatches.forks.slice(0, 5).map((v) => (
+									<li key={v.patchId}>
+										<span className="v">{v.count}</span>
+										<span className="k">{v.patchId.slice(0, 8)}</span>
+									</li>
+								))}
+								{stats.topPatches.forks.length === 0 && (
+									<li className="empty">
+										<span className="k">none yet</span>
+									</li>
+								)}
+							</ul>
+						</div>
+					</div>
+				</section>
+
+				<section className="admin-panel">
+					<h2>Traffic (30d)</h2>
+					{Object.entries(stats.traffic).map(([dim, entries]) => (
+						<div className="admin-sublist" key={dim}>
+							<span className="k">{dim}</span>
+							<ul className="admin-rank">
+								{entries.slice(0, 5).map((e) => (
+									<li key={e.key}>
+										<span className="v">{e.count}</span>
+										<span className="k">{e.key}</span>
+									</li>
+								))}
+								{entries.length === 0 && (
+									<li className="empty">
+										<span className="k">none yet</span>
+									</li>
+								)}
+							</ul>
+						</div>
+					))}
+					</section>
+				</div>
 			</section>
 		</main>
 	);
