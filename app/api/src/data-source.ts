@@ -10,8 +10,10 @@ import {
   pgUser as username,
 } from "./env";
 
+import { AnalyticsEvent } from "./entity/AnalyticsEvent";
 import { AppInfo } from "./entity/AppInfo";
 import { EmailCode } from "./entity/EmailCode";
+import { ErrorEvent } from "./entity/ErrorEvent";
 import { Patch } from "./entity/Patch";
 import { Sample } from "./entity/Sample";
 import { SavedPatchState } from "./entity/SavedPatchState";
@@ -27,6 +29,7 @@ import { v0_5_12_1762583925582 } from "./migration/1762583925582-v0.5.12";
 import { FixEmailVerification1764659512400 } from "./migration/1764659512400-FixEmailVerification";
 import { UserCreatedAt1795040317722 } from "./migration/1795040317722-UserCreatedAt";
 import { DropPasswordAndAddEmailCodes1795040317723 } from "./migration/1795040317723-DropPasswordAndAddEmailCodes";
+import { AddAnalyticsAndErrorEvents1797426696214 } from "./migration/1797426696214-AddAnalyticsAndErrorEvents";
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -42,6 +45,8 @@ export const AppDataSource = new DataSource({
     SavedPatchState,
     EmailCode,
     Sample,
+    AnalyticsEvent,
+    ErrorEvent,
   ],
   migrations: [
     InitialSchema1758462191839,
@@ -54,6 +59,7 @@ export const AppDataSource = new DataSource({
     FixEmailVerification1764659512400,
     UserCreatedAt1795040317722,
     DropPasswordAndAddEmailCodes1795040317723,
+    AddAnalyticsAndErrorEvents1797426696214,
   ],
   logging,
 });

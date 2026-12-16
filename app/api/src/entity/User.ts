@@ -34,6 +34,15 @@ export class User implements UserInfoAuthenticated {
   @CreateDateColumn({ type: "timestamp" })
   createdAt!: Date;
 
+  @Column({ type: "timestamp", nullable: true })
+  lastActiveAt: Date | null;
+
+  @Column({ type: "timestamp", nullable: true })
+  suspendedAt: Date | null;
+
+  @Column({ type: "timestamp", nullable: true })
+  deletedAt: Date | null;
+
   @OneToMany(() => Patch, (patch) => patch.creator)
   patches: Promise<Patch[]>;
 }
