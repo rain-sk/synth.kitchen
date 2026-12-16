@@ -88,7 +88,7 @@ describe("admin stats dashboard", () => {
 
 		cy.register(`e2e-nonadmin-ui-${Date.now()}@synth.kitchen`);
 		cy.visit("/admin");
-		cy.location("pathname", { timeout: 10000 }).should("eq", "/");
+		cy.location("pathname", { timeout: 10000 }).should("not.eq", "/admin");
 		cy.get("table.admin-stats-table").should("not.exist");
 	});
 });

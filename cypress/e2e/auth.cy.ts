@@ -61,7 +61,8 @@
       });
       cy.url().should("include", "/dashboard");
 
-      cy.get('nav a[href="/logout"]').click();
+      cy.get("#nav-profile").click();
+      cy.get('.nav-profile-menu a[href="/logout"]').click();
       cy.url().should("include", "/login");
       cy.get("#email", { timeout: 15000 }).should("be.visible");
       cy.getAllLocalStorage().then((result) => {
