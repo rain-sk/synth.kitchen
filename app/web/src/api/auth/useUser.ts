@@ -10,16 +10,19 @@ export const useUser = (jwt?: string) => {
 	>();
 
 	const inFlight = useRef(false);
+	const jwtRef = useRef(jwt);
+	jwtRef.current = jwt;
 	useEffect(() => {
 		if (!jwt || user || inFlight.current) {
 			return;
 		}
 		inFlight.current = true;
+		const token = jwt;
 		(async () => {
 			try {
 				setLoading(true);
 				const headers = {
-					authorization: `Bearer ${jwt}`,
+					authorization: `Bearer ${token}`,
 					Accept: 'application/json',
 				};
 				let res = await fetch(`${apiBase}/auth/user`, { headers });
@@ -28,6 +31,9 @@ export const useUser = (jwt?: string) => {
 						headers,
 						cache: 'no-store',
 					});
+				}
+				if (jwtRef.current !== token) {
+					return;
 				}
 				if (!res.ok) {
 					if (res.status === 401) {
@@ -38,6 +44,9 @@ export const useUser = (jwt?: string) => {
 				const response = (await res.json()) as {
 					user?: UserInfoAuthenticated;
 				};
+				if (jwtRef.current !== token) {
+					return;
+				}
 				if (response.user) {
 					setUser(response.user);
 				}
