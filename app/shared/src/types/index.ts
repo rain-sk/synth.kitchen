@@ -1,4 +1,12 @@
 export type { CodeRequestResponse, VerifyCodeResponse, VerifyCodeRequest } from "./auth";
+export {
+  ANALYTICS_EVENT_TYPES,
+  ANALYTICS_META_KEYS,
+  ANALYTICS_VISITOR_ID_V4,
+  type AnalyticsEventType,
+  type AnalyticsMeta,
+  type AnalyticsMetaKey,
+} from "./analytics";
 export type { UserInfo, UserInfoAuthenticated, AdminUser, PublicCreator } from "./user";
 
 export type { Sample, SampleInfo, SampleQuery } from "./sample";

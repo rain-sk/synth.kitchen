@@ -35,6 +35,14 @@ export {
 } from "./types";
 
 export {
+  ANALYTICS_EVENT_TYPES,
+  ANALYTICS_META_KEYS,
+  ANALYTICS_VISITOR_ID_V4,
+  type AnalyticsEventType,
+  type AnalyticsMeta,
+  type AnalyticsMetaKey,
+} from "./types";
+export {
   CLOCK_STATE,
   CLOCK_STATE_VERSIONS,
   COMPRESSOR_STATE,
