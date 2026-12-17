@@ -80,6 +80,16 @@ export const getUniqueVisitors = async (from: Date): Promise<number> => {
   return n(rows[0]?.c);
 };
 
+export const getNewVisitors = async (from: Date): Promise<number> => {
+  const rows = await q(
+    `SELECT count(*)::text AS c FROM (
+       SELECT "visitorId" FROM analytics_event GROUP BY "visitorId" HAVING min(ts) >= $1
+     ) AS first_seen`,
+    [from]
+  );
+  return n(rows[0]?.c);
+};
+
 export const getEventCount = async (
   type: AnalyticsEventType,
   from: Date
