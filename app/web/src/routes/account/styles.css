@@ -1,0 +1,248 @@
+.account-page {
+	max-width: 44rem;
+	margin-inline: auto;
+	padding: 1.5rem 1rem 3rem;
+	box-sizing: border-box;
+	--panel: #182f34;
+	--panel-nested: #1f3a40;
+	--signal: #7cd2e2;
+	--ink: #ffffff;
+	--label: #d7e9ec;
+	--muted: #a9c6cb;
+	--cream: #ffecdc;
+	--hairline: rgba(124, 210, 226, 0.12);
+	--pill-rule: rgba(215, 233, 236, 0.28);
+	--danger: #ff9d9d;
+	--danger-fill: #8a2f2f;
+	--danger-rule: rgba(255, 157, 157, 0.35);
+	--amber: #e8c07a;
+}
+
+.account-page h1 {
+	color: var(--ink);
+	font-size: 1.5rem;
+	letter-spacing: 0.04em;
+	text-transform: lowercase;
+	margin: 0 0 1.25rem;
+	padding: 0;
+}
+
+.account-panel {
+	background: var(--panel);
+	border-radius: 10px;
+	padding: 1rem 1.25rem 1.15rem;
+	margin-bottom: 1.25rem;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.account-panel h2 {
+	color: var(--ink);
+	font-size: 1.05rem;
+	margin: 0 0 0.9rem;
+	padding: 0;
+}
+
+.account-identity {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.7rem;
+}
+
+.account-identity > div {
+	display: flex;
+	align-items: baseline;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.account-identity dt {
+	color: var(--muted);
+	font-size: 0.75rem;
+	min-width: 3.25rem;
+}
+
+.account-identity dd {
+	margin: 0;
+}
+
+.account-email {
+	color: var(--cream);
+	user-select: text;
+	-webkit-user-select: text;
+	overflow-wrap: anywhere;
+}
+
+.account-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.14rem 0.6rem;
+	border: 1px solid var(--pill-rule);
+	border-radius: 999px;
+	color: var(--label);
+	font-size: 0.78rem;
+}
+
+.account-pill::before {
+	content: '';
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--amber);
+}
+
+.account-pill.is-verified::before {
+	background: var(--signal);
+}
+
+.account-tiles {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+	gap: 0.6rem;
+}
+
+.account-tiles li {
+	background: var(--panel-nested);
+	border-radius: 8px;
+	padding: 0.55rem 0.7rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	min-width: 0;
+}
+
+.account-tiles .v {
+	color: var(--signal);
+	font-size: 1.3rem;
+	font-weight: 700;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+}
+
+.account-tiles .k {
+	color: var(--muted);
+	font-size: 0.72rem;
+}
+
+.account-state {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
+}
+
+.account-state p {
+	margin: 0;
+}
+
+.account-hint {
+	color: var(--muted);
+	font-size: 0.8rem;
+	margin: 0 0 0.75rem;
+}
+
+.account-loading {
+	color: var(--muted);
+	margin: 0;
+}
+
+.account-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.9rem;
+}
+
+.account-state .account-btn {
+	margin-top: 0.35rem;
+}
+
+.account-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 2rem;
+	padding: 0 0.85rem;
+	border: 1px solid var(--label);
+	border-radius: 0.4rem;
+	background: var(--panel-nested);
+	color: var(--ink);
+	font-family: inherit;
+	font-size: 0.8rem;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease;
+}
+
+.account-btn:hover {
+	background: rgba(124, 210, 226, 0.12);
+	border-color: var(--signal);
+}
+
+.account-btn:focus-visible {
+	outline: 2px solid var(--signal);
+	outline-offset: 2px;
+}
+
+.account-btn.is-danger {
+	background: transparent;
+	border-color: var(--danger);
+	color: var(--danger);
+}
+
+.account-btn.is-danger:hover {
+	background: rgba(255, 157, 157, 0.1);
+	border-color: var(--danger);
+}
+
+.account-btn.is-danger-fill {
+	background: var(--danger-fill);
+	border-color: var(--danger-rule);
+	color: var(--cream);
+}
+
+.account-btn.is-danger-fill:hover {
+	background: #9c3838;
+	border-color: var(--danger);
+}
+
+.account-btn:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.account-danger h2 {
+	color: var(--danger);
+}
+
+.account-danger-copy {
+	color: var(--ink);
+	margin: 0 0 0.35rem;
+}
+
+@media (max-width: 640px) {
+	.account-page {
+		padding: 1rem 0.75rem 2.5rem;
+	}
+
+	.account-page h1 {
+		font-size: 1.35rem;
+	}
+
+	.account-panel {
+		padding: 0.85rem 0.9rem 0.95rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.account-btn {
+		transition: none;
+	}
+}
