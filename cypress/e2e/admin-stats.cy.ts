@@ -36,6 +36,7 @@ describe("admin stats dashboard", () => {
 				const keys = body.rows.map((r) => r.key);
 				expect(keys).to.include.members([
 					"unique_visitors",
+					"new_visitors",
 					"reached_editor",
 					"gate_hits",
 					"registrations",

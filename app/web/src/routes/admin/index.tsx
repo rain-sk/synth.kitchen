@@ -29,7 +29,7 @@ type Stats = {
 const PERIODS = ['24h', '7d', '30d'] as const;
 
 const ROW_GROUPS: Array<{ title: string; keys: string[] }> = [
-	{ title: 'Audience', keys: ['unique_visitors', 'active_visitors'] },
+	{ title: 'Audience', keys: ['unique_visitors', 'new_visitors', 'active_visitors'] },
 	{ title: 'Funnel & saves', keys: ['reached_editor', 'gate_hits', 'saved', 'saves'] },
 	{ title: 'Growth', keys: ['signed_up', 'registrations'] },
 ];

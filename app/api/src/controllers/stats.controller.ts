@@ -8,6 +8,7 @@ import {
   getEventCount,
   getFunnel,
   getGateHits,
+  getNewVisitors,
   getRegistrations,
   getTopPatches,
   getTotals,
@@ -35,11 +36,13 @@ const rate = (count: number, visitors: number): number | null =>
 export const overview = async (_req: Request, res: Response): Promise<void> => {
   try {
     const visitorsByPeriod: Record<string, number> = {};
+    const newVisitorsByPeriod: Record<string, number> = {};
     const series: Record<string, { funnel: Awaited<ReturnType<typeof getFunnel>>; active: number; gate: number; regs: number; saves: number }> = {};
 
     for (const { key, ms } of PERIODS) {
       const from = new Date(Date.now() - ms);
       visitorsByPeriod[key] = await getUniqueVisitors(from);
+      newVisitorsByPeriod[key] = await getNewVisitors(from);
       series[key] = {
         funnel: await getFunnel(from),
         active: await getActiveVisitors(from),
@@ -73,6 +76,7 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
       Object.fromEntries(PERIODS.map(({ key }) => [key, fn(key)]));
 
     push("unique_visitors", "Unique visitors", across((p) => visitorsByPeriod[p]), true);
+    push("new_visitors", "New visitors", across((p) => newVisitorsByPeriod[p]));
     push("active_visitors", "Active (engaged) visitors", across((p) => series[p].active));
     push("reached_editor", "Reached editor", across((p) => series[p].funnel.editor));
     push("gate_hits", "Save-gate hits", across((p) => series[p].gate));
