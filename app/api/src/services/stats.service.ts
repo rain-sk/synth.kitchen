@@ -11,7 +11,7 @@ const q = async (sql: string, params: unknown[] = []): Promise<Row[]> => {
 
 const n = (value: string | undefined): number => (value === undefined ? 0 : Number(value));
 
-const ACTIVE_TYPES = ("page_view,editor_view,patch_load,patch_save,patch_fork");
+const ACTIVE_TYPES = ("editor_view,patch_load,patch_save,patch_fork");
 
 export const getTotals = async (): Promise<{
   users: number;
@@ -62,17 +62,14 @@ export const getDeleted = async (): Promise<number> => {
   return n(rows[0]?.c);
 };
 
-export const getActiveVisitors = async (
-  from: Date
-): Promise<{ registered: number; total: number }> => {
+export const getActiveVisitors = async (from: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(DISTINCT "userId")::text AS registered,
-            count(DISTINCT "visitorId")::text AS total
+    `SELECT count(DISTINCT "visitorId")::text AS total
      FROM analytics_event
      WHERE ts >= $1 AND type IN (${ACTIVE_TYPES.split(",").map((t, i) => `$${i + 2}`).join(", ")})`,
     [from, ...ACTIVE_TYPES.split(",")]
   );
-  return { registered: n(rows[0]?.registered), total: n(rows[0]?.total) };
+  return n(rows[0]?.total);
 };
 
 export const getUniqueVisitors = async (from: Date): Promise<number> => {
@@ -110,11 +107,11 @@ export const getTrafficSplit = async (
     throw new Error("Invalid dimension");
   }
   const rows = await q(
-    `SELECT coalesce(nullif(meta->>$2, ''), '(direct)') AS key, count(*)::text AS count
+    `SELECT coalesce(nullif(meta->>$2, ''), $3) AS key, count(*)::text AS count
      FROM analytics_event
      WHERE ts >= $1
      GROUP BY key ORDER BY count DESC LIMIT 20`,
-    [from, dimension]
+    [from, dimension, dimension === "referrer" ? "(direct)" : "(unknown)"]
   );
   return rows.map((r) => ({ key: r.key, count: n(r.count) }));
 };
@@ -137,8 +134,8 @@ export const getFunnel = async (from: Date): Promise<{
      )
      SELECT count(*) FILTER (WHERE visited)::text AS visits,
             count(*) FILTER (WHERE visited AND editor)::text AS editor,
-            count(*) FILTER (WHERE visited AND editor AND signed_up)::text AS signup,
-            count(*) FILTER (WHERE visited AND editor AND signed_up AND saved)::text AS first_save,
+            count(*) FILTER (WHERE visited AND signed_up)::text AS signup,
+            count(*) FILTER (WHERE saved)::text AS first_save,
             count(*) FILTER (WHERE visited AND editor AND signed_up AND saved)::text AS complete
      FROM stages`,
     [from]
