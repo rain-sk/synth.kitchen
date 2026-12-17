@@ -21,7 +21,7 @@ export const RadioParameter: React.FunctionComponent<{
 	}, []);
 
 	return (
-		<section className="radioparam">
+		<section className="radioparam" data-omit>
 			<label htmlFor={id}>{name}</label>
 			<select
 				name={id}
