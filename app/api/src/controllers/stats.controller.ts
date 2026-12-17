@@ -42,7 +42,7 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
       visitorsByPeriod[key] = await getUniqueVisitors(from);
       series[key] = {
         funnel: await getFunnel(from),
-        active: (await getActiveVisitors(from)).total,
+        active: await getActiveVisitors(from),
         gate: await getGateHits(from),
         regs: await getRegistrations(from),
         saves: await getEventCount("patch_save", from),
