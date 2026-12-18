@@ -30,10 +30,10 @@ export const getTotals = async (): Promise<{
   };
 };
 
-export const getRegistrations = async (since: Date): Promise<number> => {
+export const getRegistrations = async (since: Date, to?: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(*)::text AS c FROM "user" WHERE "deletedAt" IS NULL AND "createdAt" >= $1`,
-    [since]
+    `SELECT count(*)::text AS c FROM "user" WHERE "deletedAt" IS NULL AND "createdAt" >= $1${to ? " AND \"createdAt\" < $2" : ""}`,
+    to ? [since, to] : [since]
   );
   return n(rows[0]?.c);
 };
@@ -62,51 +62,86 @@ export const getDeleted = async (): Promise<number> => {
   return n(rows[0]?.c);
 };
 
-export const getActiveVisitors = async (from: Date): Promise<number> => {
-  const rows = await q(
-    `SELECT count(DISTINCT "visitorId")::text AS total
+export const getActiveVisitors = async (from: Date, to?: Date): Promise<number> => {
+  const types = ACTIVE_TYPES.split(",");
+  const params: unknown[] = [from, ...types];
+  let sql = `SELECT count(DISTINCT "visitorId")::text AS total
      FROM analytics_event
-     WHERE ts >= $1 AND type IN (${ACTIVE_TYPES.split(",").map((t, i) => `$${i + 2}`).join(", ")})`,
-    [from, ...ACTIVE_TYPES.split(",")]
-  );
+     WHERE ts >= $1 AND type IN (${types.map((_, i) => `$${i + 2}`).join(", ")})`;
+  if (to) {
+    sql += ` AND ts < $${types.length + 2}`;
+    params.push(to);
+  }
+  const rows = await q(sql, params);
   return n(rows[0]?.total);
 };
 
-export const getUniqueVisitors = async (from: Date): Promise<number> => {
+export const getUniqueVisitors = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(DISTINCT "visitorId")::text AS c FROM analytics_event WHERE ts >= $1`,
-    [from]
+    `SELECT count(DISTINCT "visitorId")::text AS c FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""}`,
+    to ? [from, to] : [from]
   );
   return n(rows[0]?.c);
 };
 
-export const getNewVisitors = async (from: Date): Promise<number> => {
+export const getNewVisitors = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
     `SELECT count(*)::text AS c FROM (
-       SELECT "visitorId" FROM analytics_event GROUP BY "visitorId" HAVING min(ts) >= $1
+       SELECT "visitorId" FROM analytics_event GROUP BY "visitorId" HAVING min(ts) >= $1${to ? " AND min(ts) < $2" : ""}
      ) AS first_seen`,
-    [from]
+    to ? [from, to] : [from]
   );
   return n(rows[0]?.c);
 };
 
 export const getEventCount = async (
   type: AnalyticsEventType,
-  from: Date
+  from: Date,
+  to?: Date
 ): Promise<number> => {
   const rows = await q(
-    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = $2`,
-    [from, type]
+    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = $2${to ? " AND ts < $3" : ""}`,
+    to ? [from, type, to] : [from, type]
   );
   return n(rows[0]?.c);
 };
 
-export const getGateHits = async (from: Date): Promise<number> => {
+export const getGateHits = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = 'gate_hit'`,
-    [from]
+    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = 'gate_hit'${to ? " AND ts < $2" : ""}`,
+    to ? [from, to] : [from]
   );
   return n(rows[0]?.c);
+};
+
+export const getDailySeries = async (
+  from: Date,
+  to: Date
+): Promise<Array<{ date: string; events: number; visitors: number; saves: number; signups: number }>> => {
+  const rows = await q(
+    `SELECT date_trunc('day', ts AT TIME ZONE 'UTC')::date::text AS d,
+            count(*)::text AS events,
+            count(DISTINCT "visitorId")::text AS visitors,
+            count(*) FILTER (WHERE type = 'patch_save')::text AS saves,
+            count(*) FILTER (WHERE type = 'visitor_identified')::text AS signups
+     FROM analytics_event WHERE ts >= $1 AND ts < $2 GROUP BY 1`,
+    [from, to]
+  );
+  const byDate = new Map(rows.map((r) => [r.d as string, r]));
+  const out: Array<{ date: string; events: number; visitors: number; saves: number; signups: number }> = [];
+  const DAY = 24 * 60 * 60 * 1000;
+  for (let t = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()); t < to.getTime(); t += DAY) {
+    const key = new Date(t).toISOString().slice(0, 10);
+    const r = byDate.get(key);
+    out.push({
+      date: key,
+      events: n(r?.events),
+      visitors: n(r?.visitors),
+      saves: n(r?.saves),
+      signups: n(r?.signups),
+    });
+  }
+  return out;
 };
 
 export const getTrafficSplit = async (
@@ -126,7 +161,7 @@ export const getTrafficSplit = async (
   return rows.map((r) => ({ key: r.key, count: n(r.count) }));
 };
 
-export const getFunnel = async (from: Date): Promise<{
+export const getFunnel = async (from: Date, to?: Date): Promise<{
   visits: number;
   editor: number;
   signup: number;
@@ -140,7 +175,7 @@ export const getFunnel = async (from: Date): Promise<{
          bool_or(type IN ('editor_view', 'patch_view', 'patch_load')) AS editor,
          bool_or(type = 'visitor_identified') AS signed_up,
          bool_or(type = 'patch_save') AS saved
-       FROM analytics_event WHERE ts >= $1 GROUP BY "visitorId"
+       FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""} GROUP BY "visitorId"
      )
      SELECT count(*) FILTER (WHERE visited)::text AS visits,
             count(*) FILTER (WHERE visited AND editor)::text AS editor,
@@ -148,7 +183,7 @@ export const getFunnel = async (from: Date): Promise<{
             count(*) FILTER (WHERE saved)::text AS first_save,
             count(*) FILTER (WHERE visited AND editor AND signed_up AND saved)::text AS complete
      FROM stages`,
-    [from]
+    to ? [from, to] : [from]
   );
   const r = rows[0] ?? {};
   return {

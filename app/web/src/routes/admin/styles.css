@@ -279,3 +279,66 @@
 		background: #182f34;
 	}
 }
+.admin-chart {
+	width: 100%;
+	height: auto;
+	display: block;
+}
+.chart-bar {
+	fill: var(--signal);
+}
+.chart-bar-visitors {
+	fill: var(--signal);
+	opacity: 0.45;
+}
+.chart-label,
+.chart-row-label {
+	fill: var(--muted);
+	font-size: 9px;
+	font-family: inherit;
+}
+.chart-row-label {
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.admin-chart-range {
+	float: right;
+	display: inline-flex;
+	gap: 0.35rem;
+}
+.admin-chart-range button {
+	background: var(--panel-nested);
+	border: 1px solid var(--hairline);
+	border-radius: 6px;
+	color: var(--muted);
+	font: inherit;
+	font-size: 0.72rem;
+	padding: 0.1rem 0.5rem;
+	cursor: pointer;
+}
+.admin-chart-range button.on {
+	color: var(--signal);
+	border-color: var(--period-rule);
+}
+.admin-day-chip {
+	margin: 0.6rem 0 0;
+	font-size: 0.8rem;
+	color: var(--label);
+}
+.admin-day-chip button {
+	background: none;
+	border: 1px solid var(--period-rule);
+	border-radius: 6px;
+	color: var(--signal);
+	font: inherit;
+	font-size: 0.72rem;
+	padding: 0.05rem 0.45rem;
+	margin-left: 0.4rem;
+	cursor: pointer;
+}
+.admin-empty {
+	color: var(--muted);
+	font-size: 0.85rem;
+	margin: 0.5rem 0 0;
+}

@@ -15,6 +15,7 @@ type MetricRow = {
 };
 
 type Stats = {
+	periods?: Array<{ key: string; label: string }>;
 	rows: MetricRow[];
 	totals: { users: number; patches: number; savedStates: number };
 	hygiene: Record<string, number>;
@@ -26,7 +27,15 @@ type Stats = {
 	traffic: Record<string, Array<{ key: string; count: number }>>;
 };
 
-const PERIODS = ['24h', '7d', '30d'] as const;
+type DayPoint = {
+	date: string;
+	events: number;
+	visitors: number;
+	saves: number;
+	signups: number;
+};
+
+const DEFAULT_PERIODS = ['24h', '7d', '30d'];
 
 const ROW_GROUPS: Array<{ title: string; keys: string[] }> = [
 	{ title: 'Audience', keys: ['unique_visitors', 'new_visitors', 'active_visitors'] },
@@ -48,10 +57,96 @@ const readJwt = (): string | undefined => {
 const fmtRate = (rate: number | null | undefined): string =>
 	rate === null || rate === undefined ? '—' : `${(rate * 100).toFixed(1)}%`;
 
+const CHART_W = 640;
+const ROW_H = 40;
+const CHART_H = 2 * ROW_H + 22;
+
+const DayChart = ({
+	points,
+	selected,
+	onPick,
+}: {
+	points: DayPoint[];
+	selected: string | null;
+	onPick: (date: string) => void;
+}) => {
+	const maxEvents = Math.max(1, ...points.map((p) => p.events));
+	const maxVisitors = Math.max(1, ...points.map((p) => p.visitors));
+	const slot = CHART_W / Math.max(1, points.length);
+	const barW = Math.max(1, slot - 2);
+	const labelEvery = Math.ceil(points.length / 8);
+	return (
+		<svg
+			className="admin-chart"
+			viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+			role="img"
+			aria-label="Daily activity chart"
+		>
+			{points.map((p, i) => (
+				<rect
+					key={`bg-${p.date}`}
+					x={i * slot}
+					y={0}
+					width={slot}
+					height={CHART_H - 16}
+					fill={selected === p.date ? 'rgba(255,255,255,0.10)' : 'transparent'}
+				/>
+			))}
+			{points.map((p, i) => {
+				const eh = (p.events / maxEvents) * (ROW_H - 6);
+				const vh = (p.visitors / maxVisitors) * (ROW_H - 6);
+				return (
+					<g key={p.date}>
+						<rect
+							className="chart-bar"
+							x={i * slot + 1}
+							y={ROW_H - eh}
+							width={barW}
+							height={eh}
+						>
+							<title>{`${p.date} — ${p.events} events, ${p.visitors} visitors, ${p.saves} saves`}</title>
+						</rect>
+						<rect
+							className="chart-bar chart-bar-visitors"
+							x={i * slot + 1}
+							y={ROW_H + 6 + (ROW_H - 6 - vh)}
+							width={barW}
+							height={vh}
+						/>
+						{i % labelEvery === 0 && (
+							<text className="chart-label" x={i * slot + 1} y={CHART_H - 5}>
+								{p.date.slice(5)}
+							</text>
+						)}
+						<rect
+							x={i * slot}
+							y={0}
+							width={slot}
+							height={CHART_H - 16}
+							fill="transparent"
+							style={{ cursor: 'pointer' }}
+							onClick={() => onPick(selected === p.date ? '' : p.date)}
+						/>
+					</g>
+				);
+			})}
+			<text className="chart-row-label" x={0} y={10}>
+				events
+			</text>
+			<text className="chart-row-label" x={0} y={ROW_H + 16}>
+				visitors
+			</text>
+		</svg>
+	);
+};
+
 export const AdminRoute = () => {
 	useTitle('Admin — synth.kitchen');
 	const { loading, user } = useContext(AuthContext);
 	const [stats, setStats] = useState<Stats | null>(null);
+	const [series, setSeries] = useState<DayPoint[] | null>(null);
+	const [range, setRange] = useState(30);
+	const [day, setDay] = useState('');
 	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
@@ -61,7 +156,8 @@ export const AdminRoute = () => {
 			setFailed(true);
 			return;
 		}
-		void fetch(`${apiBase}/admin/stats`, {
+		const qs = day ? `?day=${encodeURIComponent(day)}` : '';
+		void fetch(`${apiBase}/admin/stats${qs}`, {
 			headers: { Accept: 'application/json', Authorization: `Bearer ${jwt}` },
 		})
 			.then((res) => {
@@ -70,7 +166,22 @@ export const AdminRoute = () => {
 			})
 			.then(setStats)
 			.catch(() => setFailed(true));
-	}, [user?.admin]);
+	}, [user?.admin, day]);
+
+	useEffect(() => {
+		if (!user?.admin) return;
+		const jwt = readJwt();
+		if (!jwt) return;
+		void fetch(`${apiBase}/admin/stats/series?days=${range}`, {
+			headers: { Accept: 'application/json', Authorization: `Bearer ${jwt}` },
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error(String(res.status));
+				return res.json() as Promise<{ days: number; series: DayPoint[] }>;
+			})
+			.then((body) => setSeries(body.series))
+			.catch(() => setSeries([]));
+	}, [user?.admin, range]);
 
 	if (loading) return null;
 	if (!user?.admin) return <Redirect to="/" replace />;
@@ -85,10 +196,44 @@ export const AdminRoute = () => {
 	}
 	if (!stats) return null;
 
+	const periods = stats.periods?.map((p) => p.key) ?? DEFAULT_PERIODS;
+
 	return (
 		<main>
 			<section className="admin-page">
 				<h1>Admin stats</h1>
+
+				<section className="admin-group" data-testid="admin-chart-panel">
+					<h2>
+						Activity
+						<span className="admin-chart-range">
+							{[30, 90].map((r) => (
+								<button
+									key={r}
+									type="button"
+									className={r === range ? 'on' : ''}
+									onClick={() => setRange(r)}
+								>
+									{r}d
+								</button>
+							))}
+						</span>
+					</h2>
+					{series && series.length > 0 ? (
+						<DayChart points={series} selected={day || null} onPick={setDay} />
+					) : (
+						<p className="admin-empty">no events yet</p>
+					)}
+					{day && (
+						<p className="admin-day-chip" data-testid="admin-day-chip">
+							viewing {day} vs prior day{' '}
+							<button type="button" onClick={() => setDay('')}>
+								clear
+							</button>
+						</p>
+					)}
+				</section>
+
 				{ROW_GROUPS.map((group) => {
 					const rows = stats.rows.filter((row) => group.keys.includes(row.key));
 					if (rows.length === 0) return null;
@@ -100,15 +245,15 @@ export const AdminRoute = () => {
 									<thead>
 										<tr>
 											<th>Metric</th>
-											{PERIODS.map((p) => (
+											{periods.map((p) => (
 												<th key={p} colSpan={2}>
-													{p}
+													{stats.periods?.find((x) => x.key === p)?.label ?? p}
 												</th>
 											))}
 										</tr>
 										<tr>
 											<th aria-hidden="true" />
-											{PERIODS.flatMap((p) => [
+											{periods.flatMap((p) => [
 												<th className="sub" key={`${p}-count`}>
 													count
 												</th>,
@@ -122,7 +267,7 @@ export const AdminRoute = () => {
 										{rows.map((row) => (
 											<tr key={row.key}>
 												<td>{row.label}</td>
-												{PERIODS.flatMap((p) => [
+												{periods.flatMap((p) => [
 													<td key={`${p}-${row.key}-count`}>{row.counts[p]}</td>,
 													<td key={`${p}-${row.key}-rate`} className="rate">
 														{fmtRate(row.rates[p])}
@@ -177,62 +322,62 @@ export const AdminRoute = () => {
 				<div className="admin-duo">
 					<section className="admin-panel">
 						<h2>Top patches (30d)</h2>
-					<div className="admin-rank-cols">
-						<div>
-							<span className="k">views</span>
-							<ul className="admin-rank">
-								{stats.topPatches.views.slice(0, 5).map((v) => (
-									<li key={v.patchId}>
-										<span className="v">{v.count}</span>
-										<span className="k">{v.patchId.slice(0, 8)}</span>
-									</li>
-								))}
-								{stats.topPatches.views.length === 0 && (
-									<li className="empty">
-										<span className="k">none yet</span>
-									</li>
-								)}
-							</ul>
+						<div className="admin-rank-cols">
+							<div>
+								<span className="k">views</span>
+								<ul className="admin-rank">
+									{stats.topPatches.views.slice(0, 5).map((v) => (
+										<li key={v.patchId}>
+											<span className="v">{v.count}</span>
+											<span className="k">{v.patchId.slice(0, 8)}</span>
+										</li>
+									))}
+									{stats.topPatches.views.length === 0 && (
+										<li className="empty">
+											<span className="k">none yet</span>
+										</li>
+									)}
+								</ul>
+							</div>
+							<div>
+								<span className="k">forks</span>
+								<ul className="admin-rank">
+									{stats.topPatches.forks.slice(0, 5).map((v) => (
+										<li key={v.patchId}>
+											<span className="v">{v.count}</span>
+											<span className="k">{v.patchId.slice(0, 8)}</span>
+										</li>
+									))}
+									{stats.topPatches.forks.length === 0 && (
+										<li className="empty">
+											<span className="k">none yet</span>
+										</li>
+									)}
+								</ul>
+							</div>
 						</div>
-						<div>
-							<span className="k">forks</span>
-							<ul className="admin-rank">
-								{stats.topPatches.forks.slice(0, 5).map((v) => (
-									<li key={v.patchId}>
-										<span className="v">{v.count}</span>
-										<span className="k">{v.patchId.slice(0, 8)}</span>
-									</li>
-								))}
-								{stats.topPatches.forks.length === 0 && (
-									<li className="empty">
-										<span className="k">none yet</span>
-									</li>
-								)}
-							</ul>
-						</div>
-					</div>
-				</section>
+					</section>
 
-				<section className="admin-panel">
-					<h2>Traffic (30d)</h2>
-					{Object.entries(stats.traffic).map(([dim, entries]) => (
-						<div className="admin-sublist" key={dim}>
-							<span className="k">{dim}</span>
-							<ul className="admin-rank">
-								{entries.slice(0, 5).map((e) => (
-									<li key={e.key}>
-										<span className="v">{e.count}</span>
-										<span className="k">{e.key}</span>
-									</li>
-								))}
-								{entries.length === 0 && (
-									<li className="empty">
-										<span className="k">none yet</span>
-									</li>
-								)}
-							</ul>
-						</div>
-					))}
+					<section className="admin-panel">
+						<h2>Traffic (30d)</h2>
+						{Object.entries(stats.traffic).map(([dim, entries]) => (
+							<div className="admin-sublist" key={dim}>
+								<span className="k">{dim}</span>
+								<ul className="admin-rank">
+									{entries.slice(0, 5).map((e) => (
+										<li key={e.key}>
+											<span className="v">{e.count}</span>
+											<span className="k">{e.key}</span>
+										</li>
+									))}
+									{entries.length === 0 && (
+										<li className="empty">
+											<span className="k">none yet</span>
+										</li>
+									)}
+								</ul>
+							</div>
+						))}
 					</section>
 				</div>
 			</section>

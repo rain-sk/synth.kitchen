@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import {
   getActiveVisitors,
   getComplexity,
+  getDailySeries,
   getDeleted,
   getDormant,
   getEventCount,
@@ -17,11 +18,28 @@ import {
   getUniqueVisitors,
 } from "../services/stats.service";
 
-const PERIODS: Array<{ key: string; ms: number }> = [
-  { key: "24h", ms: 24 * 60 * 60 * 1000 },
-  { key: "7d", ms: 7 * 24 * 60 * 60 * 1000 },
-  { key: "30d", ms: 30 * 24 * 60 * 60 * 1000 },
-];
+const DAY = 24 * 60 * 60 * 1000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+type Window = { key: string; label: string; from: Date; to: Date | undefined };
+
+const defaultWindows = (): Window[] => {
+  const now = Date.now();
+  return [
+    { key: "24h", label: "24h", from: new Date(now - DAY), to: undefined },
+    { key: "7d", label: "7d", from: new Date(now - 7 * DAY), to: undefined },
+    { key: "30d", label: "30d", from: new Date(now - 30 * DAY), to: undefined },
+  ];
+};
+
+const dayWindows = (day: string): Window[] => {
+  const from = new Date(`${day}T00:00:00Z`);
+  const prevLabel = new Date(from.getTime() - DAY).toISOString().slice(5, 10);
+  return [
+    { key: day, label: day.slice(5), from, to: new Date(from.getTime() + DAY) },
+    { key: "prev", label: prevLabel, from: new Date(from.getTime() - DAY), to: from },
+  ];
+};
 
 type MetricRow = {
   key: string;
@@ -33,22 +51,26 @@ type MetricRow = {
 const rate = (count: number, visitors: number): number | null =>
   visitors > 0 ? Math.round((count / visitors) * 1000) / 1000 : null;
 
-export const overview = async (_req: Request, res: Response): Promise<void> => {
+export const overview = async (req: Request, res: Response): Promise<void> => {
   try {
+    const dayParam = typeof req.query.day === "string" ? req.query.day : "";
+    const windows = DATE_RE.test(dayParam) && Number.isFinite(new Date(`${dayParam}T00:00:00Z`).getTime())
+      ? dayWindows(dayParam)
+      : defaultWindows();
+
     const visitorsByPeriod: Record<string, number> = {};
     const newVisitorsByPeriod: Record<string, number> = {};
     const series: Record<string, { funnel: Awaited<ReturnType<typeof getFunnel>>; active: number; gate: number; regs: number; saves: number }> = {};
 
-    for (const { key, ms } of PERIODS) {
-      const from = new Date(Date.now() - ms);
-      visitorsByPeriod[key] = await getUniqueVisitors(from);
-      newVisitorsByPeriod[key] = await getNewVisitors(from);
+    for (const { key, from, to } of windows) {
+      visitorsByPeriod[key] = await getUniqueVisitors(from, to);
+      newVisitorsByPeriod[key] = await getNewVisitors(from, to);
       series[key] = {
-        funnel: await getFunnel(from),
-        active: await getActiveVisitors(from),
-        gate: await getGateHits(from),
-        regs: await getRegistrations(from),
-        saves: await getEventCount("patch_save", from),
+        funnel: await getFunnel(from, to),
+        active: await getActiveVisitors(from, to),
+        gate: await getGateHits(from, to),
+        regs: await getRegistrations(from, to),
+        saves: await getEventCount("patch_save", from, to),
       };
     }
 
@@ -64,7 +86,7 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
         label,
         counts,
         rates: Object.fromEntries(
-          PERIODS.map(({ key: p }) => [
+          windows.map(({ key: p }) => [
             p,
             isDenominator ? null : rate(counts[p], visitorsByPeriod[p]),
           ])
@@ -73,7 +95,7 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
     };
 
     const across = (fn: (key: string) => number): Record<string, number> =>
-      Object.fromEntries(PERIODS.map(({ key }) => [key, fn(key)]));
+      Object.fromEntries(windows.map(({ key }) => [key, fn(key)]));
 
     push("unique_visitors", "Unique visitors", across((p) => visitorsByPeriod[p]), true);
     push("new_visitors", "New visitors", across((p) => newVisitorsByPeriod[p]));
@@ -85,8 +107,9 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
     push("saves", "Saves (events)", across((p) => series[p].saves));
     push("registrations", "New registrations", across((p) => series[p].regs));
 
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(Date.now() - 30 * DAY);
     res.json({
+      periods: windows.map(({ key, label }) => ({ key, label })),
       rows,
       totals: await getTotals(),
       hygiene: {
@@ -107,6 +130,20 @@ export const overview = async (_req: Request, res: Response): Promise<void> => {
         browser: await getTrafficSplit(thirtyDaysAgo, "browser"),
       },
     });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "stats unavailable" });
+  }
+};
+
+export const series = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
+    const now = new Date();
+    const from = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1))
+    );
+    res.json({ days, series: await getDailySeries(from, new Date(now.getTime() + 60_000)) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "stats unavailable" });
