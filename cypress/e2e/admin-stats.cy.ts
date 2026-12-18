@@ -371,6 +371,25 @@ describe("admin stats dashboard", () => {
 		cy.get('[data-testid="admin-cohort"]').should("not.exist");
 	});
 
+	it("drill state does not leak across sub-pages", () => {
+		cy.register(ADMIN_EMAIL);
+		cy.visit("/admin/funnel");
+		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should(
+			"have.length.at.least",
+			1,
+		);
+		cy.get('[data-testid="cohort-row"]').first().click();
+		cy.get("body").then(($body) => {
+			const $btns = $body.find('[data-testid="cohort-timeline"]');
+			if ($btns.length === 0) return;
+			cy.wrap($btns[0]).click();
+			cy.get('[data-testid="admin-timeline"]', { timeout: 10000 }).should("exist");
+			cy.get('.admin-nav a[href="/admin/content"]').click();
+			cy.get('[data-testid="admin-timeline"]').should("not.exist");
+			cy.get('[data-testid="admin-cohort"]').should("not.exist");
+		});
+	});
+
 	it("chart day selection filters the tables to that day vs prior", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
