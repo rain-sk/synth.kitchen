@@ -60,6 +60,7 @@ export const SynthKitchen: React.FC = () => {
 						<Route path="/" component={IndexRoute} />
 						<Route path="/dashboard" component={DashboardRoute} />
 						<Route path="/admin" component={AdminRoute} />
+						<Route path="/admin/:page" component={AdminRoute} />
 
 						<Route path="/beta" component={RedirectToPatch} />
 						<Route path="/p" component={RedirectToPatch} />
