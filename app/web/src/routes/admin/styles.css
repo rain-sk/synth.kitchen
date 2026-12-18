@@ -342,6 +342,28 @@
 	font-size: 0.85rem;
 	margin: 0.5rem 0 0;
 }
+.admin-nav {
+	display: flex;
+	gap: 0.25rem;
+	flex-wrap: wrap;
+	margin: 0.75rem 0 0.25rem;
+}
+.admin-nav a {
+	padding: 0.2rem 0.7rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	color: var(--muted);
+	text-decoration: none;
+	font-size: 0.8rem;
+}
+.admin-nav a.on {
+	color: var(--foreground);
+	border-color: var(--accent);
+	background: rgba(255, 255, 255, 0.06);
+}
+.admin-nav a:hover {
+	color: var(--foreground);
+}
 .admin-hours {
 	width: 100%;
 	max-width: 480px;

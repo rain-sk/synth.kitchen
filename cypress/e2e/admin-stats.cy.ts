@@ -114,30 +114,37 @@ describe("admin stats dashboard", () => {
 		});
 	});
 
-	it("admin sees the grouped stats tables at /admin; non-admin is denied", () => {
+	it("admin sees the sub-page layout: overview tables at /admin, funnel at /admin/funnel; non-admin is denied", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
-		cy.get("table.admin-stats-table", { timeout: 20000 }).should("have.length", 3);
+		cy.get('[data-testid="admin-nav"] a', { timeout: 20000 }).should("have.length", 4);
+		cy.get('[data-testid="admin-nav"] a.on').should("contain.text", "Overview");
+		cy.get("table.admin-stats-table").should("have.length", 2);
 		cy.get(".admin-group")
 			.filter(":has(table)")
-			.should("have.length", 3)
 			.then(($groups) => {
 				const titles = Array.from($groups).map((g) =>
 					g.querySelector("h2")?.textContent
 				);
-				expect(titles).to.deep.equal(["Audience", "Funnel & saves", "Growth"]);
+				expect(titles).to.deep.equal(["Audience", "Growth"]);
 			});
-		cy.get("table.admin-stats-table tbody tr").should("have.length.at.least", 8);
 		cy.get(".admin-group")
 			.filter(":has(table)")
 			.first()
 			.find("tbody")
 			.should("contain.text", "Unique visitors");
-		cy.get(".admin-group")
-			.filter(":has(table)")
-			.last()
-			.find("tbody")
-			.should("contain.text", "New registrations");
+
+		cy.visit("/admin/funnel");
+		cy.get('[data-testid="admin-nav"] a.on').should("contain.text", "Funnel");
+		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 3);
+		cy.get("table.admin-stats-table").should("have.length", 1);
+		cy.get("table.admin-stats-table tbody").should("contain.text", "Reached editor");
+
+		cy.visit("/admin/sources");
+		cy.get('[data-testid="admin-sources"]', { timeout: 10000 }).should(
+			"contain.text",
+			"landing pages"
+		);
 
 		cy.register(`e2e-nonadmin-ui-${Date.now()}@synth.kitchen`);
 		cy.visit("/admin");
@@ -344,9 +351,8 @@ describe("admin stats dashboard", () => {
 
 	it("clicking a funnel row opens its cohort panel", () => {
 		cy.register(ADMIN_EMAIL);
-		cy.visit("/admin");
-		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 4);
-		cy.get('[data-testid="admin-crosstabs"]').should("exist");
+		cy.visit("/admin/funnel");
+		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 3);
 		cy.get('[data-testid="admin-cohort"]').should("not.exist");
 		cy.get('[data-testid="cohort-row"]')
 			.first()
