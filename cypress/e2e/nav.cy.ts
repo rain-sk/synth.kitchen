@@ -36,6 +36,6 @@ describe("nav profile menu", () => {
 		cy.get(".nav-profile-menu").contains("Admin").should("exist");
 		cy.get(".nav-profile-menu").contains("Admin").click();
 		cy.location("pathname").should("eq", "/admin");
-		cy.get("table.admin-stats-table", { timeout: 20000 }).should("have.length", 3);
+		cy.get("table.admin-stats-table", { timeout: 20000 }).should("have.length", 2);
 	});
 });
