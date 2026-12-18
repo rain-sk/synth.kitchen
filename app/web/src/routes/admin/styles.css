@@ -1,6 +1,7 @@
 .admin-page {
 	max-width: 70rem;
 	margin-inline: auto;
+	color: var(--label);
 	--panel: #182f34;
 	--panel-nested: #1f3a40;
 	--signal: #7cd2e2;
@@ -350,19 +351,22 @@
 }
 .admin-nav a {
 	padding: 0.2rem 0.7rem;
-	border: 1px solid var(--border);
+	border: 1px solid var(--hairline);
 	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
 	color: var(--muted);
 	text-decoration: none;
 	font-size: 0.8rem;
 }
 .admin-nav a.on {
-	color: var(--foreground);
-	border-color: var(--accent);
+	color: var(--ink);
+	border-color: var(--signal);
 	background: rgba(255, 255, 255, 0.06);
 }
 .admin-nav a:hover {
-	color: var(--foreground);
+	color: var(--ink);
 }
 .admin-hours {
 	width: 100%;
@@ -425,7 +429,7 @@
 	display: flex;
 	gap: 0.6rem;
 	padding: 0.18rem 0;
-	border-bottom: 1px solid var(--border);
+	border-bottom: 1px solid var(--hairline);
 	font-size: 0.78rem;
 }
 .admin-timeline .v {
