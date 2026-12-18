@@ -263,6 +263,66 @@ export const getCohorts = async (
   }));
 };
 
+export const getCrosstabs = async (
+  from: Date,
+  to: Date | undefined
+): Promise<{
+  referrer: Array<{ key: string; visitors: number; savers: number; saveRate: number | null }>;
+  device: Array<{ key: string; visitors: number; editors: number; editorRate: number | null }>;
+  hour: Array<{ hour: number; events: number; visitors: number }>;
+}> => {
+  const win = `${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS}`;
+  const params = to ? [from, to] : [from];
+  const [refRows, devRows, hourRows] = await Promise.all([
+    q(
+      `SELECT coalesce(nullif(meta->>'referrer', ''), '(direct)') AS key,
+              count(DISTINCT "visitorId")::text AS visitors,
+              count(DISTINCT "visitorId") FILTER (WHERE type = 'patch_save')::text AS savers
+       FROM analytics_event WHERE ts >= $1${win}
+       GROUP BY key ORDER BY visitors DESC LIMIT 8`,
+      params
+    ),
+    q(
+      `SELECT coalesce(nullif(meta->>'device', ''), '(unknown)') AS key,
+              count(DISTINCT "visitorId")::text AS visitors,
+              count(DISTINCT "visitorId") FILTER (WHERE type IN ('editor_view', 'patch_view', 'patch_load'))::text AS editors
+       FROM analytics_event WHERE ts >= $1${win}
+       GROUP BY key ORDER BY visitors DESC LIMIT 6`,
+      params
+    ),
+    q(
+      `SELECT extract(hour FROM ts AT TIME ZONE 'UTC')::int AS h,
+              count(*)::text AS events,
+              count(DISTINCT "visitorId")::text AS visitors
+       FROM analytics_event WHERE ts >= $1${win}
+       GROUP BY h`,
+      params
+    ),
+  ]);
+  const ratio = (a: number, b: number): number | null =>
+    b > 0 ? Math.round((a / b) * 1000) / 1000 : null;
+  const byHour = new Map(hourRows.map((r) => [Number(r.h), r]));
+  const hours = Array.from({ length: 24 }, (_, h) => {
+    const r = byHour.get(h);
+    return { hour: h, events: n(r?.events), visitors: n(r?.visitors) };
+  });
+  return {
+    referrer: refRows.map((r) => ({
+      key: r.key as string,
+      visitors: n(r.visitors),
+      savers: n(r.savers),
+      saveRate: ratio(n(r.savers), n(r.visitors)),
+    })),
+    device: devRows.map((r) => ({
+      key: r.key as string,
+      visitors: n(r.visitors),
+      editors: n(r.editors),
+      editorRate: ratio(n(r.editors), n(r.visitors)),
+    })),
+    hour: hours,
+  };
+};
+
 const BUCKET_UNITS: Record<string, string> = {
   hour: "hour",
   day: "day",

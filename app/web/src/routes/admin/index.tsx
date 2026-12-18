@@ -64,6 +64,35 @@ const STAGE_OF_ROW: Record<string, { stage: string; label: string }> = {
 
 const fmtStamp = (iso: string): string => iso.slice(5, 16).replace('T', ' ');
 
+type CrosstabData = {
+	referrer: Array<{ key: string; visitors: number; savers: number; saveRate: number | null }>;
+	device: Array<{ key: string; visitors: number; editors: number; editorRate: number | null }>;
+	hour: Array<{ hour: number; events: number; visitors: number }>;
+};
+
+const HourHistogram = ({ hour }: { hour: CrosstabData['hour'] }) => {
+	const max = Math.max(1, ...hour.map((h) => h.events));
+	return (
+		<svg className="admin-hours" viewBox="0 0 240 46" role="img" aria-label="Events by hour of day, UTC">
+			{hour.map((h) => {
+				const bh = (h.events / max) * 32;
+				return (
+					<g key={h.hour}>
+						<rect className="chart-bar" x={h.hour * 10 + 1} y={36 - bh} width={8} height={bh}>
+							<title>{`${String(h.hour).padStart(2, '0')}:00 — ${h.events} events, ${h.visitors} visitors`}</title>
+						</rect>
+						{h.hour % 6 === 0 && (
+							<text className="chart-label" x={h.hour * 10 + 1} y={45}>
+								{String(h.hour).padStart(2, '0')}
+							</text>
+						)}
+					</g>
+				);
+			})}
+		</svg>
+	);
+};
+
 const DEFAULT_PERIODS = ['24h', '7d', '30d'];
 
 const ROW_GROUPS: Array<{ title: string; keys: string[] }> = [
@@ -177,7 +206,24 @@ export const AdminRoute = () => {
 	const [range, setRange] = useState(30);
 	const [day, setDay] = useState('');
 	const [cohort, setCohort] = useState<CohortView | null>(null);
+	const [cross, setCross] = useState<CrosstabData | null>(null);
 	const [failed, setFailed] = useState(false);
+
+	useEffect(() => {
+		if (!user?.admin) return;
+		const jwt = readJwt();
+		if (!jwt) return;
+		const qs = day ? `day=${encodeURIComponent(day)}` : 'window=30d';
+		void fetch(`${apiBase}/admin/stats/crosstabs?${qs}`, {
+			headers: { Accept: 'application/json', Authorization: `Bearer ${jwt}` },
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error(String(res.status));
+				return res.json() as Promise<CrosstabData>;
+			})
+			.then(setCross)
+			.catch(() => setCross(null));
+	}, [user?.admin, day]);
 
 	const openCohort = (rowKey: string, windowKey: string) => {
 		const meta = STAGE_OF_ROW[rowKey];
@@ -368,6 +414,10 @@ export const AdminRoute = () => {
 											close
 										</button>
 									</div>
+									<p className="admin-cohort-legend">
+										flags: ed = editor · gt = save-gate · su = signed up · sv =
+										saved a patch · ev = events
+									</p>
 									{cohort.loading ? (
 										<p className="admin-empty">loading…</p>
 									) : cohort.entries.length === 0 ? (
@@ -505,6 +555,58 @@ export const AdminRoute = () => {
 						))}
 					</section>
 				</div>
+
+				<section className="admin-panel" data-testid="admin-crosstabs">
+					<h2>Correlations ({day ? `day ${day}` : '30d'})</h2>
+					{cross ? (
+						<>
+							<div className="admin-rank-cols">
+								<div>
+									<span className="k">referrer → save rate</span>
+									<ul className="admin-rank">
+										{cross.referrer.map((r) => (
+											<li key={r.key}>
+												<span className="v">{r.visitors}</span>
+												<span className="k">
+													{r.key} · {fmtRate(r.saveRate)} save
+												</span>
+											</li>
+										))}
+										{cross.referrer.length === 0 && (
+											<li className="empty">
+												<span className="k">none yet</span>
+											</li>
+										)}
+									</ul>
+								</div>
+								<div>
+									<span className="k">device → editor reach</span>
+									<ul className="admin-rank">
+										{cross.device.map((d) => (
+											<li key={d.key}>
+												<span className="v">{d.visitors}</span>
+												<span className="k">
+													{d.key} · {fmtRate(d.editorRate)} editor
+												</span>
+											</li>
+										))}
+										{cross.device.length === 0 && (
+											<li className="empty">
+												<span className="k">none yet</span>
+											</li>
+										)}
+									</ul>
+								</div>
+							</div>
+							<div className="admin-sublist">
+								<span className="k">hour of day (UTC) — events</span>
+								<HourHistogram hour={cross.hour} />
+							</div>
+						</>
+					) : (
+						<p className="admin-empty">none yet</p>
+					)}
+				</section>
 			</section>
 		</main>
 	);

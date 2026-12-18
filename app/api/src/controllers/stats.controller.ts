@@ -5,6 +5,7 @@ import {
   getActiveVisitors,
   getCohorts,
   getComplexity,
+  getCrosstabs,
   getDailySeries,
   getDeleted,
   getDormant,
@@ -138,6 +139,20 @@ export const overview = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+const resolveWindow = (
+  req: Request
+): { from: Date; to: Date | undefined } | { error: string } => {
+  const dayParam = typeof req.query.day === "string" ? req.query.day : "";
+  if (DATE_RE.test(dayParam) && Number.isFinite(new Date(`${dayParam}T00:00:00Z`).getTime())) {
+    const from = new Date(`${dayParam}T00:00:00Z`);
+    return { from, to: new Date(from.getTime() + DAY) };
+  }
+  const windowMs: Record<string, number> = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY };
+  const w = typeof req.query.window === "string" ? req.query.window : "7d";
+  if (!(w in windowMs)) return { error: "unknown window" };
+  return { from: new Date(Date.now() - windowMs[w]), to: undefined };
+};
+
 export const cohorts = async (req: Request, res: Response): Promise<void> => {
   try {
     const stage = typeof req.query.stage === "string" ? req.query.stage : "editor";
@@ -145,22 +160,26 @@ export const cohorts = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ error: "unknown stage" });
       return;
     }
-    const dayParam = typeof req.query.day === "string" ? req.query.day : "";
-    let from: Date;
-    let to: Date | undefined;
-    if (DATE_RE.test(dayParam) && Number.isFinite(new Date(`${dayParam}T00:00:00Z`).getTime())) {
-      from = new Date(`${dayParam}T00:00:00Z`);
-      to = new Date(from.getTime() + DAY);
-    } else {
-      const windowMs: Record<string, number> = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY };
-      const w = typeof req.query.window === "string" ? req.query.window : "7d";
-      if (!(w in windowMs)) {
-        res.status(400).json({ error: "unknown window" });
-        return;
-      }
-      from = new Date(Date.now() - windowMs[w]);
+    const win = resolveWindow(req);
+    if ("error" in win) {
+      res.status(400).json({ error: win.error });
+      return;
     }
-    res.json({ stage, cohorts: await getCohorts(from, to, stage) });
+    res.json({ stage, cohorts: await getCohorts(win.from, win.to, stage) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "stats unavailable" });
+  }
+};
+
+export const crosstabs = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const win = resolveWindow(req);
+    if ("error" in win) {
+      res.status(400).json({ error: win.error });
+      return;
+    }
+    res.json(await getCrosstabs(win.from, win.to));
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "stats unavailable" });

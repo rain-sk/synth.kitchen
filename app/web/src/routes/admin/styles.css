@@ -342,6 +342,13 @@
 	font-size: 0.85rem;
 	margin: 0.5rem 0 0;
 }
+.admin-hours {
+	width: 100%;
+	max-width: 480px;
+	height: auto;
+	display: block;
+	margin-top: 0.4rem;
+}
 .admin-cohort-row {
 	cursor: pointer;
 }
@@ -372,6 +379,11 @@
 	font-size: 0.72rem;
 	padding: 0.05rem 0.45rem;
 	cursor: pointer;
+}
+.admin-cohort-legend {
+	margin: 0.35rem 0 0;
+	font-size: 0.68rem;
+	color: var(--muted);
 }
 .admin-cohort-list {
 	list-style: none;

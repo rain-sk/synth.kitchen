@@ -199,10 +199,41 @@ describe("admin stats dashboard", () => {
 		});
 	});
 
+	it("crosstabs endpoint is gated and shape-stable", () => {
+		cy.request({ url: "/api/admin/stats/crosstabs", failOnStatusCode: false })
+			.its("status")
+			.should("eq", 401);
+		cy.register(ADMIN_EMAIL);
+		cy.window().then((win) => {
+			cy.request({
+				url: "/api/admin/stats/crosstabs?window=30d",
+				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+			}).then((res) => {
+				expect(res.status).to.eq(200);
+				const body = res.body as {
+					referrer: Array<Record<string, unknown>>;
+					device: Array<Record<string, unknown>>;
+					hour: Array<{ hour: number; events: number; visitors: number }>;
+				};
+				expect(body.hour).to.have.length(24);
+				body.hour.forEach((h, i) => expect(h.hour).to.eq(i));
+				[...body.referrer, ...body.device].forEach((r) => {
+					expect(String(r.key)).to.be.a("string").and.not.be.empty;
+					expect(r.visitors).to.be.a("number");
+					const rate = (r.saveRate ?? r.editorRate) as number | null;
+					expect(
+						rate === null || (typeof rate === "number" && rate >= 0 && rate <= 1)
+					).to.equal(true);
+				});
+			});
+		});
+	});
+
 	it("clicking a funnel row opens its cohort panel", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
 		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 4);
+		cy.get('[data-testid="admin-crosstabs"]').should("exist");
 		cy.get('[data-testid="admin-cohort"]').should("not.exist");
 		cy.get('[data-testid="cohort-row"]')
 			.first()
