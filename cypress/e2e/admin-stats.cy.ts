@@ -145,6 +145,74 @@ describe("admin stats dashboard", () => {
 		cy.get("table.admin-stats-table").should("not.exist");
 	});
 
+	it("cohorts endpoint is gated, stage-validated, and matches funnel counts", () => {
+		cy.request({ url: "/api/admin/stats/cohorts?stage=editor", failOnStatusCode: false })
+			.its("status")
+			.should("eq", 401);
+		cy.register(ADMIN_EMAIL);
+		cy.window().then((win) => {
+			const token = jwtOf(win);
+			cy.request({
+				url: "/api/admin/stats/cohorts?stage=bogus",
+				headers: { Authorization: `Bearer ${token}` },
+				failOnStatusCode: false,
+			}).its("status").should("eq", 400);
+			cy.request({
+				url: "/api/admin/stats/cohorts?stage=editor&window=30d",
+				headers: { Authorization: `Bearer ${token}` },
+			}).then((res) => {
+				expect(res.status).to.eq(200);
+				const body = res.body as {
+					stage: string;
+					cohorts: Array<Record<string, unknown>>;
+				};
+				expect(body.stage).to.eq("editor");
+				body.cohorts.forEach((e) => {
+					expect(String(e.visitorId)).to.be.a("string").and.not.be.empty;
+					expect(e.events).to.be.a("number");
+					expect(String(e.firstSeen)).to.match(/^\d{4}-/);
+					expect(String(e.lastSeen)).to.match(/^\d{4}-/);
+					["editor", "gate", "signup", "saved"].forEach((f) =>
+						expect(e[f], `flag ${f}`).to.be.a("boolean")
+					);
+					expect(e.editor).to.equal(true);
+				});
+			});
+			cy.request({
+				url: "/api/admin/stats?window=30d",
+				headers: { Authorization: `Bearer ${token}` },
+			}).then((overviewRes) => {
+				const row = (
+					overviewRes.body as {
+						rows: Array<{ key: string; counts: Record<string, number> }>;
+					}
+				).rows.find((r) => r.key === "reached_editor");
+				expect(row, "reached_editor row exists").to.exist;
+				cy.request({
+					url: "/api/admin/stats/cohorts?stage=editor&window=30d",
+					headers: { Authorization: `Bearer ${token}` },
+				}).then((cohortRes) => {
+					const n = (cohortRes.body as { cohorts: unknown[] }).cohorts.length;
+					expect(n).to.be.at.most(row!.counts["30d"]);
+				});
+			});
+		});
+	});
+
+	it("clicking a funnel row opens its cohort panel", () => {
+		cy.register(ADMIN_EMAIL);
+		cy.visit("/admin");
+		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 4);
+		cy.get('[data-testid="admin-cohort"]').should("not.exist");
+		cy.get('[data-testid="cohort-row"]')
+			.first()
+			.click();
+		cy.get('[data-testid="admin-cohort"]', { timeout: 10000 })
+			.should("contain.text", "Cohort — Reached editor");
+		cy.get('[data-testid="admin-cohort"] button').click();
+		cy.get('[data-testid="admin-cohort"]').should("not.exist");
+	});
+
 	it("chart day selection filters the tables to that day vs prior", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");

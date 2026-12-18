@@ -342,3 +342,82 @@
 	font-size: 0.85rem;
 	margin: 0.5rem 0 0;
 }
+.admin-cohort-row {
+	cursor: pointer;
+}
+.admin-cohort-row td:first-child {
+	text-decoration: underline;
+	text-decoration-color: var(--period-rule);
+	text-underline-offset: 3px;
+}
+.admin-cohort {
+	margin-top: 0.9rem;
+	border-top: 1px solid var(--hairline);
+	padding-top: 0.75rem;
+}
+.admin-cohort-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.8rem;
+	color: var(--label);
+}
+.admin-cohort-head button {
+	background: none;
+	border: 1px solid var(--period-rule);
+	border-radius: 6px;
+	color: var(--signal);
+	font: inherit;
+	font-size: 0.72rem;
+	padding: 0.05rem 0.45rem;
+	cursor: pointer;
+}
+.admin-cohort-list {
+	list-style: none;
+	margin: 0.6rem 0 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+.admin-cohort-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	gap: 0.6rem;
+	align-items: baseline;
+	background: var(--panel-nested);
+	border-radius: 6px;
+	padding: 0.35rem 0.6rem;
+	font-size: 0.78rem;
+}
+.admin-cohort-list .v {
+	color: var(--ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.admin-cohort-list .k {
+	color: var(--muted);
+	font-size: 0.72rem;
+	white-space: nowrap;
+}
+.admin-cohort-flags {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+.admin-cohort-flags i {
+	font-style: normal;
+	font-size: 0.62rem;
+	letter-spacing: 0.04em;
+	color: var(--muted);
+	border: 1px solid var(--hairline);
+	border-radius: 4px;
+	padding: 0 0.25rem;
+	opacity: 0.45;
+}
+.admin-cohort-flags i.on {
+	color: var(--signal);
+	border-color: var(--period-rule);
+	opacity: 1;
+}
