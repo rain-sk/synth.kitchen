@@ -323,6 +323,43 @@ export const getCrosstabs = async (
   };
 };
 
+export type TimelineEvent = {
+  ts: string;
+  type: string;
+  patchId: string | null;
+  meta: Record<string, unknown>;
+};
+
+export const getTimeline = async (
+  where: { visitorId?: string; patchId?: string },
+  limit = 200
+): Promise<TimelineEvent[]> => {
+  const conds: string[] = [];
+  const params: unknown[] = [];
+  if (where.visitorId) {
+    params.push(where.visitorId);
+    conds.push(`"visitorId" = $${params.length}`);
+  }
+  if (where.patchId) {
+    params.push(where.patchId);
+    conds.push(`"patchId" = $${params.length}`);
+  }
+  const rows = await q(
+    `SELECT ts, type, "patchId"::text AS "patchId", meta
+     FROM analytics_event WHERE 1=1 ${NON_ADMIN_EVENTS}${
+       conds.length ? ` AND ${conds.join(" AND ")}` : ""
+     }
+     ORDER BY ts ASC LIMIT ${Number.isInteger(limit) ? limit : 200}`,
+    params
+  );
+  return rows.map((r) => ({
+    ts: new Date(String(r.ts)).toISOString(),
+    type: String(r.type),
+    patchId: r.patchId ? String(r.patchId) : null,
+    meta: (r.meta ?? {}) as Record<string, unknown>,
+  }));
+};
+
 const BUCKET_UNITS: Record<string, string> = {
   hour: "hour",
   day: "day",

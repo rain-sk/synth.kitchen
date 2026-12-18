@@ -7,6 +7,7 @@ import {
   getComplexity,
   getCrosstabs,
   getDailySeries,
+  getTimeline,
   getDeleted,
   getDormant,
   getEventCount,
@@ -166,6 +167,26 @@ export const cohorts = async (req: Request, res: Response): Promise<void> => {
       return;
     }
     res.json({ stage, cohorts: await getCohorts(win.from, win.to, stage) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "stats unavailable" });
+  }
+};
+
+export const timeline = async (req: Request, res: Response): Promise<void> => {
+  const UUID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const v = typeof req.query.visitor === "string" ? req.query.visitor : "";
+  const p = typeof req.query.patch === "string" ? req.query.patch : "";
+  if ((v && !UUID_RE.test(v)) || (p && !UUID_RE.test(p)) || !v === !p) {
+    res
+      .status(400)
+      .json({ error: "exactly one of visitor|patch (a uuid) is required" });
+    return;
+  }
+  try {
+    const events = await getTimeline(v ? { visitorId: v } : { patchId: p });
+    res.json({ events });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "stats unavailable" });

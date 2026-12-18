@@ -229,6 +229,90 @@ describe("admin stats dashboard", () => {
 		});
 	});
 
+	it("timeline endpoint validates input and returns ordered events", () => {
+		cy.request({ url: "/api/admin/stats/timeline", failOnStatusCode: false })
+			.its("status")
+			.should("eq", 401);
+		cy.register(ADMIN_EMAIL);
+		const visitorId = crypto.randomUUID();
+		const patchId = crypto.randomUUID();
+		cy.request("POST", "/api/analytics/event", {
+			visitorId,
+			type: "page_view",
+			meta: { page: "/timeline-a" },
+		})
+			.its("status")
+			.should("eq", 204);
+		cy.request("POST", "/api/analytics/event", {
+			visitorId,
+			type: "editor_view",
+		})
+			.its("status")
+			.should("eq", 204);
+		cy.request("POST", "/api/analytics/event", {
+			visitorId,
+			type: "patch_save",
+			patchId,
+		})
+			.its("status")
+			.should("eq", 204);
+		cy.window().then((win) => {
+			const headers = { Authorization: `Bearer ${jwtOf(win)}` };
+			cy.request({
+				url: "/api/admin/stats/timeline",
+				failOnStatusCode: false,
+				headers,
+			})
+				.its("status")
+				.should("eq", 400);
+			cy.request({
+				url: "/api/admin/stats/timeline?visitor=not-a-uuid",
+				failOnStatusCode: false,
+				headers,
+			})
+				.its("status")
+				.should("eq", 400);
+			cy.request({
+				url: `/api/admin/stats/timeline?visitor=${visitorId}&patch=${patchId}`,
+				failOnStatusCode: false,
+				headers,
+			})
+				.its("status")
+				.should("eq", 400);
+			cy.request({
+				url: `/api/admin/stats/timeline?visitor=${visitorId}`,
+				headers,
+			}).then((res) => {
+					expect(res.status).to.eq(200);
+					const evs = res.body.events as Array<{
+						ts: string;
+						type: string;
+						patchId: string | null;
+					}>;
+					expect(evs).to.have.length(3);
+					expect(evs.map((e) => e.type)).to.deep.equal([
+						"page_view",
+						"editor_view",
+						"patch_save",
+					]);
+					expect(evs[2].patchId).to.eq(patchId);
+					for (let i = 1; i < evs.length; i++) {
+						expect(evs[i].ts >= evs[i - 1].ts).to.equal(true);
+					}
+				}
+			);
+			cy.request({
+				url: `/api/admin/stats/timeline?patch=${patchId}`,
+				headers,
+			}).then((res) => {
+					expect(res.status).to.eq(200);
+					expect(res.body.events).to.have.length(1);
+					expect(res.body.events[0].type).to.eq("patch_save");
+				}
+			);
+		});
+	});
+
 	it("clicking a funnel row opens its cohort panel", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
@@ -240,7 +324,15 @@ describe("admin stats dashboard", () => {
 			.click();
 		cy.get('[data-testid="admin-cohort"]', { timeout: 10000 })
 			.should("contain.text", "Cohort — Reached editor");
-		cy.get('[data-testid="admin-cohort"] button').click();
+		cy.get("body").then(($body) => {
+			const $btns = $body.find('[data-testid="cohort-timeline"]');
+			if ($btns.length === 0) return;
+			cy.wrap($btns[0]).click();
+			cy.get('[data-testid="admin-timeline"]', { timeout: 10000 }).should("exist");
+			cy.get('[data-testid="admin-timeline"] .admin-cohort-head button').click();
+			cy.get('[data-testid="admin-timeline"]').should("not.exist");
+		});
+		cy.get('[data-testid="admin-cohort"] .admin-cohort-head button').click();
 		cy.get('[data-testid="admin-cohort"]').should("not.exist");
 	});
 

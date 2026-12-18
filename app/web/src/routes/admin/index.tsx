@@ -62,6 +62,15 @@ const STAGE_OF_ROW: Record<string, { stage: string; label: string }> = {
 	saved: { stage: 'save', label: 'Saved a patch' },
 };
 
+type TimelineSel = { kind: 'visitor' | 'patch'; id: string; label: string };
+
+type TimelineEvent = {
+	ts: string;
+	type: string;
+	patchId: string | null;
+	meta: Record<string, unknown>;
+};
+
 const fmtStamp = (iso: string): string => iso.slice(5, 16).replace('T', ' ');
 
 type CrosstabData = {
@@ -207,7 +216,29 @@ export const AdminRoute = () => {
 	const [day, setDay] = useState('');
 	const [cohort, setCohort] = useState<CohortView | null>(null);
 	const [cross, setCross] = useState<CrosstabData | null>(null);
+	const [timeline, setTimeline] = useState<TimelineSel | null>(null);
+	const [events, setEvents] = useState<TimelineEvent[] | null>(null);
 	const [failed, setFailed] = useState(false);
+
+	useEffect(() => {
+		if (!timeline || !user?.admin) return;
+		const jwt = readJwt();
+		if (!jwt) return;
+		setEvents(null);
+		const qs =
+			timeline.kind === 'visitor'
+				? `visitor=${encodeURIComponent(timeline.id)}`
+				: `patch=${encodeURIComponent(timeline.id)}`;
+		void fetch(`${apiBase}/admin/stats/timeline?${qs}`, {
+			headers: { Accept: 'application/json', Authorization: `Bearer ${jwt}` },
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error(String(res.status));
+				return res.json() as Promise<{ events: TimelineEvent[] }>;
+			})
+			.then((d) => setEvents(d.events))
+			.catch(() => setEvents([]));
+	}, [timeline, user?.admin]);
 
 	useEffect(() => {
 		if (!user?.admin) return;
@@ -426,9 +457,22 @@ export const AdminRoute = () => {
 										<ul className="admin-cohort-list">
 											{cohort.entries.map((e) => (
 												<li key={e.visitorId}>
-													<span className="v">
-														{e.email ?? `${e.visitorId.slice(0, 8)}…`}
-													</span>
+													<button
+														type="button"
+														className="admin-id-link"
+														data-testid="cohort-timeline"
+														onClick={() =>
+															setTimeline({
+																kind: 'visitor',
+																id: e.visitorId,
+																label: e.email ?? `${e.visitorId.slice(0, 8)}…`,
+															})
+														}
+													>
+														<span className="v">
+															{e.email ?? `${e.visitorId.slice(0, 8)}…`}
+														</span>
+													</button>
 													<span className="k">
 														{e.events} ev · {fmtStamp(e.firstSeen)} →{' '}
 														{fmtStamp(e.lastSeen)}
@@ -504,7 +548,19 @@ export const AdminRoute = () => {
 									{stats.topPatches.views.slice(0, 5).map((v) => (
 										<li key={v.patchId}>
 											<span className="v">{v.count}</span>
-											<span className="k">{v.patchId.slice(0, 8)}</span>
+											<button
+												type="button"
+												className="admin-id-link"
+												onClick={() =>
+													setTimeline({
+														kind: 'patch',
+														id: v.patchId,
+														label: v.patchId.slice(0, 8),
+													})
+												}
+											>
+												{v.patchId.slice(0, 8)}
+											</button>
 										</li>
 									))}
 									{stats.topPatches.views.length === 0 && (
@@ -520,7 +576,19 @@ export const AdminRoute = () => {
 									{stats.topPatches.forks.slice(0, 5).map((v) => (
 										<li key={v.patchId}>
 											<span className="v">{v.count}</span>
-											<span className="k">{v.patchId.slice(0, 8)}</span>
+											<button
+												type="button"
+												className="admin-id-link"
+												onClick={() =>
+													setTimeline({
+														kind: 'patch',
+														id: v.patchId,
+														label: v.patchId.slice(0, 8),
+													})
+												}
+											>
+												{v.patchId.slice(0, 8)}
+											</button>
 										</li>
 									))}
 									{stats.topPatches.forks.length === 0 && (
@@ -555,6 +623,41 @@ export const AdminRoute = () => {
 						))}
 					</section>
 				</div>
+
+				{timeline && (
+					<section className="admin-panel" data-testid="admin-timeline">
+						<div className="admin-cohort-head">
+							<span>
+								Timeline — {timeline.kind} {timeline.label}
+							</span>
+							<button type="button" onClick={() => setTimeline(null)}>
+								close
+							</button>
+						</div>
+						{events === null ? (
+							<p className="admin-empty">loading…</p>
+						) : events.length === 0 ? (
+							<p className="admin-empty">
+								no events (or excluded as admin traffic)
+							</p>
+						) : (
+							<ul className="admin-timeline">
+								{events.map((ev, i) => (
+									<li key={`${ev.ts}-${i}`}>
+										<span className="v">{fmtStamp(ev.ts)}</span>
+										<span className="k">
+											{ev.type}
+											{ev.meta && typeof ev.meta.page === 'string'
+												? ` · ${ev.meta.page}`
+												: ''}
+											{ev.patchId ? ` · patch ${ev.patchId.slice(0, 8)}` : ''}
+										</span>
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+				)}
 
 				<section className="admin-panel" data-testid="admin-crosstabs">
 					<h2>Correlations ({day ? `day ${day}` : '30d'})</h2>
