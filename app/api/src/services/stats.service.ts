@@ -62,12 +62,14 @@ export const getDeleted = async (): Promise<number> => {
   return n(rows[0]?.c);
 };
 
+const NON_ADMIN_EVENTS = `AND ("userId" IS NULL OR "userId" NOT IN (SELECT id FROM "user" WHERE admin))`;
+
 export const getActiveVisitors = async (from: Date, to?: Date): Promise<number> => {
   const types = ACTIVE_TYPES.split(",");
   const params: unknown[] = [from, ...types];
   let sql = `SELECT count(DISTINCT "visitorId")::text AS total
      FROM analytics_event
-     WHERE ts >= $1 AND type IN (${types.map((_, i) => `$${i + 2}`).join(", ")})`;
+     WHERE ts >= $1 AND type IN (${types.map((_, i) => `$${i + 2}`).join(", ")}) ${NON_ADMIN_EVENTS}`;
   if (to) {
     sql += ` AND ts < $${types.length + 2}`;
     params.push(to);
@@ -78,7 +80,7 @@ export const getActiveVisitors = async (from: Date, to?: Date): Promise<number> 
 
 export const getUniqueVisitors = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(DISTINCT "visitorId")::text AS c FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""}`,
+    `SELECT count(DISTINCT "visitorId")::text AS c FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS}`,
     to ? [from, to] : [from]
   );
   return n(rows[0]?.c);
@@ -87,7 +89,7 @@ export const getUniqueVisitors = async (from: Date, to?: Date): Promise<number> 
 export const getNewVisitors = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
     `SELECT count(*)::text AS c FROM (
-       SELECT "visitorId" FROM analytics_event GROUP BY "visitorId" HAVING min(ts) >= $1${to ? " AND min(ts) < $2" : ""}
+       SELECT "visitorId" FROM analytics_event WHERE 1=1 ${NON_ADMIN_EVENTS} GROUP BY "visitorId" HAVING min(ts) >= $1${to ? " AND min(ts) < $2" : ""}
      ) AS first_seen`,
     to ? [from, to] : [from]
   );
@@ -100,7 +102,7 @@ export const getEventCount = async (
   to?: Date
 ): Promise<number> => {
   const rows = await q(
-    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = $2${to ? " AND ts < $3" : ""}`,
+    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = $2${to ? " AND ts < $3" : ""} ${NON_ADMIN_EVENTS}`,
     to ? [from, type, to] : [from, type]
   );
   return n(rows[0]?.c);
@@ -108,7 +110,7 @@ export const getEventCount = async (
 
 export const getGateHits = async (from: Date, to?: Date): Promise<number> => {
   const rows = await q(
-    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = 'gate_hit'${to ? " AND ts < $2" : ""}`,
+    `SELECT count(*)::text AS c FROM analytics_event WHERE ts >= $1 AND type = 'gate_hit'${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS}`,
     to ? [from, to] : [from]
   );
   return n(rows[0]?.c);
@@ -124,7 +126,7 @@ export const getDailySeries = async (
             count(DISTINCT "visitorId")::text AS visitors,
             count(*) FILTER (WHERE type = 'patch_save')::text AS saves,
             count(*) FILTER (WHERE type = 'visitor_identified')::text AS signups
-     FROM analytics_event WHERE ts >= $1 AND ts < $2 GROUP BY 1`,
+     FROM analytics_event WHERE ts >= $1 AND ts < $2 ${NON_ADMIN_EVENTS} GROUP BY 1`,
     [from, to]
   );
   const byDate = new Map(rows.map((r) => [r.d as string, r]));
@@ -153,9 +155,9 @@ export const getTrafficSplit = async (
   }
   const rows = await q(
     `SELECT coalesce(nullif(meta->>$2, ''), $3) AS key, count(*)::text AS count
-     FROM analytics_event
-     WHERE ts >= $1
-     GROUP BY key ORDER BY count DESC LIMIT 20`,
+    FROM analytics_event
+    WHERE ts >= $1 ${NON_ADMIN_EVENTS}
+    GROUP BY key ORDER BY count DESC LIMIT 20`,
     [from, dimension, dimension === "referrer" ? "(direct)" : "(unknown)"]
   );
   return rows.map((r) => ({ key: r.key, count: n(r.count) }));
@@ -175,7 +177,7 @@ export const getFunnel = async (from: Date, to?: Date): Promise<{
          bool_or(type IN ('editor_view', 'patch_view', 'patch_load')) AS editor,
          bool_or(type = 'visitor_identified') AS signed_up,
          bool_or(type = 'patch_save') AS saved
-       FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""} GROUP BY "visitorId"
+       FROM analytics_event WHERE ts >= $1${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS} GROUP BY "visitorId"
      )
      SELECT count(*) FILTER (WHERE visited)::text AS visits,
             count(*) FILTER (WHERE visited AND editor)::text AS editor,
@@ -235,7 +237,7 @@ export const getCohorts = async (
          bool_or(type = 'patch_save') AS saved,
          max("userId"::text) AS uid
        FROM analytics_event
-       WHERE ts >= $1${to ? " AND ts < $2" : ""}
+       WHERE ts >= $1${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS}
        GROUP BY "visitorId"
      )
      SELECT v."visitorId", u.email, v.events, v.first_seen, v.last_seen,
