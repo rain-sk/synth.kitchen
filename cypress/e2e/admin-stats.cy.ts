@@ -204,16 +204,37 @@ describe("admin stats dashboard", () => {
 			.its("status")
 			.should("eq", 401);
 		cy.register(ADMIN_EMAIL);
+		const landingVisitor = crypto.randomUUID();
+		cy.request("POST", "/api/analytics/event", {
+			visitorId: landingVisitor,
+			type: "page_view",
+			meta: { page: "/landing-test" },
+		})
+			.its("status")
+			.should("eq", 204);
+		cy.request("POST", "/api/analytics/event", {
+			visitorId: landingVisitor,
+			type: "editor_view",
+		})
+			.its("status")
+			.should("eq", 204);
 		cy.window().then((win) => {
+			const headers = { Authorization: `Bearer ${jwtOf(win)}` };
 			cy.request({
 				url: "/api/admin/stats/crosstabs?window=30d",
-				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+				headers,
 			}).then((res) => {
 				expect(res.status).to.eq(200);
 				const body = res.body as {
 					referrer: Array<Record<string, unknown>>;
 					device: Array<Record<string, unknown>>;
 					hour: Array<{ hour: number; events: number; visitors: number }>;
+					landing: Array<{
+						page: string;
+						visitors: number;
+						editors: number;
+						savers: number;
+					}>;
 				};
 				expect(body.hour).to.have.length(24);
 				body.hour.forEach((h, i) => expect(h.hour).to.eq(i));
@@ -224,6 +245,14 @@ describe("admin stats dashboard", () => {
 					expect(
 						rate === null || (typeof rate === "number" && rate >= 0 && rate <= 1)
 					).to.equal(true);
+				});
+				const lt = body.landing.find((l) => l.page === "/landing-test");
+				expect(lt, "seeded landing page present").to.exist;
+				expect(lt!.visitors).to.be.at.least(1);
+				expect(lt!.editors).to.be.at.least(1);
+				body.landing.forEach((l) => {
+					expect(l.editors).to.be.at.most(l.visitors);
+					expect(l.savers).to.be.at.most(l.visitors);
 				});
 			});
 		});

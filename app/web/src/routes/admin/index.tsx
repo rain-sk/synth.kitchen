@@ -77,6 +77,7 @@ type CrosstabData = {
 	referrer: Array<{ key: string; visitors: number; savers: number; saveRate: number | null }>;
 	device: Array<{ key: string; visitors: number; editors: number; editorRate: number | null }>;
 	hour: Array<{ hour: number; events: number; visitors: number }>;
+	landing: Array<{ page: string; visitors: number; editors: number; savers: number }>;
 };
 
 const HourHistogram = ({ hour }: { hour: CrosstabData['hour'] }) => {
@@ -700,6 +701,24 @@ export const AdminRoute = () => {
 										)}
 									</ul>
 								</div>
+							</div>
+							<div className="admin-sublist">
+								<span className="k">landing pages — first tracked page per visitor</span>
+								<ul className="admin-rank">
+									{cross.landing.map((l) => (
+										<li key={l.page}>
+											<span className="v">{l.visitors}</span>
+											<span className="k">
+												{l.page} · {l.editors} to editor · {l.savers} saved
+											</span>
+										</li>
+									))}
+									{cross.landing.length === 0 && (
+										<li className="empty">
+											<span className="k">none yet</span>
+										</li>
+									)}
+								</ul>
 							</div>
 							<div className="admin-sublist">
 								<span className="k">hour of day (UTC) — events</span>

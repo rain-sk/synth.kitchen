@@ -270,10 +270,11 @@ export const getCrosstabs = async (
   referrer: Array<{ key: string; visitors: number; savers: number; saveRate: number | null }>;
   device: Array<{ key: string; visitors: number; editors: number; editorRate: number | null }>;
   hour: Array<{ hour: number; events: number; visitors: number }>;
+  landing: Array<{ page: string; visitors: number; editors: number; savers: number }>;
 }> => {
   const win = `${to ? " AND ts < $2" : ""} ${NON_ADMIN_EVENTS}`;
   const params = to ? [from, to] : [from];
-  const [refRows, devRows, hourRows] = await Promise.all([
+  const [refRows, devRows, hourRows, landRows] = await Promise.all([
     q(
       `SELECT coalesce(nullif(meta->>'referrer', ''), '(direct)') AS key,
               count(DISTINCT "visitorId")::text AS visitors,
@@ -298,6 +299,27 @@ export const getCrosstabs = async (
        GROUP BY h`,
       params
     ),
+    q(
+      `WITH fp AS (
+         SELECT DISTINCT ON ("visitorId") "visitorId", meta->>'page' AS page
+         FROM analytics_event
+         WHERE ts >= $1${win} AND meta->>'page' IS NOT NULL
+         ORDER BY "visitorId", ts ASC
+       ), act AS (
+         SELECT "visitorId",
+           bool_or(type IN ('editor_view', 'patch_view', 'patch_load')) AS ed,
+           bool_or(type = 'patch_save') AS sv
+         FROM analytics_event WHERE ts >= $1${win}
+         GROUP BY "visitorId"
+       )
+       SELECT fp.page,
+              count(*)::text AS visitors,
+              count(*) FILTER (WHERE act.ed)::text AS editors,
+              count(*) FILTER (WHERE act.sv)::text AS savers
+       FROM fp LEFT JOIN act USING ("visitorId")
+       GROUP BY fp.page ORDER BY count(*) DESC, fp.page ASC LIMIT 12`,
+      params
+    ),
   ]);
   const ratio = (a: number, b: number): number | null =>
     b > 0 ? Math.round((a / b) * 1000) / 1000 : null;
@@ -320,6 +342,12 @@ export const getCrosstabs = async (
       editorRate: ratio(n(r.editors), n(r.visitors)),
     })),
     hour: hours,
+    landing: landRows.map((r) => ({
+      page: String(r.page),
+      visitors: n(r.visitors),
+      editors: n(r.editors),
+      savers: n(r.savers),
+    })),
   };
 };
 
