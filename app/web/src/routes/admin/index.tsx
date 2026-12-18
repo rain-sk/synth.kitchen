@@ -244,6 +244,11 @@ export const AdminRoute = () => {
 	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
+		setTimeline(null);
+		setCohort(null);
+	}, [page]);
+
+	useEffect(() => {
 		if (!timeline || !user?.admin) return;
 		const jwt = readJwt();
 		if (!jwt) return;
