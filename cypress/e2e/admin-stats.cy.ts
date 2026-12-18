@@ -67,22 +67,74 @@ describe("admin stats dashboard", () => {
 		});
 	});
 
+	it("series endpoint is gated and zero-filled per day", () => {
+		cy.request({ url: "/api/admin/stats/series", failOnStatusCode: false })
+			.its("status")
+			.should("eq", 401);
+		cy.register(ADMIN_EMAIL);
+		cy.window().then((win) => {
+			cy.request({
+				url: "/api/admin/stats/series?days=7",
+				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+			}).then((res) => {
+				expect(res.status).to.eq(200);
+				const body = res.body as {
+					days: number;
+					series: Array<Record<string, unknown>>;
+				};
+				expect(body.days).to.eq(7);
+				expect(body.series).to.have.length(7);
+				body.series.forEach((p, i) => {
+					expect(String(p.date)).to.match(/^\d{4}-\d{2}-\d{2}$/);
+					["events", "visitors", "saves", "signups"].forEach((k) =>
+						expect(p[k], `${k} on ${p.date}`).to.be.a("number")
+					);
+					if (i > 0) {
+						expect(
+							Date.parse(String(p.date)) - Date.parse(String(body.series[i - 1].date))
+						).to.eq(86400000);
+					}
+				});
+			});
+		});
+	});
+
+	it("day filter switches overview to day-vs-prior-day windows", () => {
+		cy.register(ADMIN_EMAIL);
+		const today = new Date().toISOString().slice(0, 10);
+		cy.window().then((win) => {
+			cy.request({
+				url: `/api/admin/stats?day=${today}`,
+				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+			}).then((res) => {
+				expect(res.status).to.eq(200);
+				const body = res.body as { periods: Array<{ key: string; label: string }> };
+				expect(body.periods.map((p) => p.key)).to.deep.equal([today, "prev"]);
+			});
+		});
+	});
+
 	it("admin sees the grouped stats tables at /admin; non-admin is denied", () => {
 		cy.register(ADMIN_EMAIL);
 		cy.visit("/admin");
 		cy.get("table.admin-stats-table", { timeout: 20000 }).should("have.length", 3);
-		cy.get(".admin-group h2")
+		cy.get(".admin-group")
+			.filter(":has(table)")
 			.should("have.length", 3)
-			.then(($h2s) => {
-				const titles = Array.from($h2s).map((h) => h.textContent);
+			.then(($groups) => {
+				const titles = Array.from($groups).map((g) =>
+					g.querySelector("h2")?.textContent
+				);
 				expect(titles).to.deep.equal(["Audience", "Funnel & saves", "Growth"]);
 			});
 		cy.get("table.admin-stats-table tbody tr").should("have.length.at.least", 8);
 		cy.get(".admin-group")
+			.filter(":has(table)")
 			.first()
 			.find("tbody")
 			.should("contain.text", "Unique visitors");
 		cy.get(".admin-group")
+			.filter(":has(table)")
 			.last()
 			.find("tbody")
 			.should("contain.text", "New registrations");
@@ -91,5 +143,24 @@ describe("admin stats dashboard", () => {
 		cy.visit("/admin");
 		cy.location("pathname", { timeout: 10000 }).should("not.eq", "/admin");
 		cy.get("table.admin-stats-table").should("not.exist");
+	});
+
+	it("chart day selection filters the tables to that day vs prior", () => {
+		cy.register(ADMIN_EMAIL);
+		cy.visit("/admin");
+		cy.get("svg.admin-chart", { timeout: 20000 }).should("exist");
+		cy.get('[data-testid="admin-day-chip"]').should("not.exist");
+		cy.get("svg.admin-chart rect[style]").last().click({ force: true });
+		cy.get('[data-testid="admin-day-chip"]').should("contain.text", "viewing");
+		cy.get("table.admin-stats-table thead tr")
+			.first()
+			.find("th")
+			.should("have.length", 3);
+		cy.get('[data-testid="admin-day-chip"] button').click();
+		cy.get('[data-testid="admin-day-chip"]').should("not.exist");
+		cy.get("table.admin-stats-table thead tr")
+			.first()
+			.find("th")
+			.should("have.length", 4);
 	});
 });
