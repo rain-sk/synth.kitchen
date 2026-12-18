@@ -195,6 +195,72 @@ export const getFunnel = async (from: Date, to?: Date): Promise<{
   };
 };
 
+export const COHORT_STAGES = ["editor", "gate", "signup", "save"] as const;
+
+export type CohortEntry = {
+  visitorId: string;
+  email: string | null;
+  events: number;
+  firstSeen: string;
+  lastSeen: string;
+  editor: boolean;
+  gate: boolean;
+  signup: boolean;
+  saved: boolean;
+};
+
+const STAGE_FLAG: Record<string, string> = {
+  editor: "editor",
+  gate: "gate",
+  signup: "signup",
+  save: "saved",
+};
+
+export const getCohorts = async (
+  from: Date,
+  to: Date | undefined,
+  stage: string
+): Promise<CohortEntry[]> => {
+  const flag = STAGE_FLAG[stage];
+  if (!flag) throw new Error("Invalid stage");
+  const rows = await q(
+    `WITH per_visitor AS (
+       SELECT "visitorId",
+         count(*)::text AS events,
+         min(ts)::text AS first_seen,
+         max(ts)::text AS last_seen,
+         bool_or(type IN ('editor_view', 'patch_view', 'patch_load')) AS editor,
+         bool_or(type = 'gate_hit') AS gate,
+         bool_or(type = 'visitor_identified') AS signup,
+         bool_or(type = 'patch_save') AS saved,
+         max("userId"::text) AS uid
+       FROM analytics_event
+       WHERE ts >= $1${to ? " AND ts < $2" : ""}
+       GROUP BY "visitorId"
+     )
+     SELECT v."visitorId", u.email, v.events, v.first_seen, v.last_seen,
+            v.editor, v.gate, v.signup, v.saved
+     FROM per_visitor v
+     LEFT JOIN "user" u ON u.id::text = v.uid
+     WHERE v.${flag}
+     ORDER BY v.last_seen DESC
+     LIMIT 50`,
+    to ? [from, to] : [from]
+  );
+  const asBool = (v: unknown): boolean => v === true || v === "t" || v === "true";
+  return rows.map((r) => ({
+    visitorId: r.visitorId as string,
+    email: (r.email as string | null) ?? null,
+    events: n(r.events),
+    firstSeen: r.first_seen as string,
+    lastSeen: r.last_seen as string,
+    editor: asBool(r.editor),
+    gate: asBool(r.gate),
+    signup: asBool(r.signup),
+    saved: asBool(r.saved),
+  }));
+};
+
 const BUCKET_UNITS: Record<string, string> = {
   hour: "hour",
   day: "day",

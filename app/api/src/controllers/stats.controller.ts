@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
 
 import {
+  COHORT_STAGES,
   getActiveVisitors,
+  getCohorts,
   getComplexity,
   getDailySeries,
   getDeleted,
@@ -130,6 +132,35 @@ export const overview = async (req: Request, res: Response): Promise<void> => {
         browser: await getTrafficSplit(thirtyDaysAgo, "browser"),
       },
     });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "stats unavailable" });
+  }
+};
+
+export const cohorts = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const stage = typeof req.query.stage === "string" ? req.query.stage : "editor";
+    if (!COHORT_STAGES.includes(stage as (typeof COHORT_STAGES)[number])) {
+      res.status(400).json({ error: "unknown stage" });
+      return;
+    }
+    const dayParam = typeof req.query.day === "string" ? req.query.day : "";
+    let from: Date;
+    let to: Date | undefined;
+    if (DATE_RE.test(dayParam) && Number.isFinite(new Date(`${dayParam}T00:00:00Z`).getTime())) {
+      from = new Date(`${dayParam}T00:00:00Z`);
+      to = new Date(from.getTime() + DAY);
+    } else {
+      const windowMs: Record<string, number> = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY };
+      const w = typeof req.query.window === "string" ? req.query.window : "7d";
+      if (!(w in windowMs)) {
+        res.status(400).json({ error: "unknown window" });
+        return;
+      }
+      from = new Date(Date.now() - windowMs[w]);
+    }
+    res.json({ stage, cohorts: await getCohorts(from, to, stage) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "stats unavailable" });

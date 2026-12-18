@@ -35,6 +35,35 @@ type DayPoint = {
 	signups: number;
 };
 
+type CohortEntry = {
+	visitorId: string;
+	email: string | null;
+	events: number;
+	firstSeen: string;
+	lastSeen: string;
+	editor: boolean;
+	gate: boolean;
+	signup: boolean;
+	saved: boolean;
+};
+
+type CohortView = {
+	stage: string;
+	label: string;
+	window: string;
+	entries: CohortEntry[];
+	loading: boolean;
+};
+
+const STAGE_OF_ROW: Record<string, { stage: string; label: string }> = {
+	reached_editor: { stage: 'editor', label: 'Reached editor' },
+	gate_hits: { stage: 'gate', label: 'Save-gate hits' },
+	signed_up: { stage: 'signup', label: 'Signed up' },
+	saved: { stage: 'save', label: 'Saved a patch' },
+};
+
+const fmtStamp = (iso: string): string => iso.slice(5, 16).replace('T', ' ');
+
 const DEFAULT_PERIODS = ['24h', '7d', '30d'];
 
 const ROW_GROUPS: Array<{ title: string; keys: string[] }> = [
@@ -147,7 +176,34 @@ export const AdminRoute = () => {
 	const [series, setSeries] = useState<DayPoint[] | null>(null);
 	const [range, setRange] = useState(30);
 	const [day, setDay] = useState('');
+	const [cohort, setCohort] = useState<CohortView | null>(null);
 	const [failed, setFailed] = useState(false);
+
+	const openCohort = (rowKey: string, windowKey: string) => {
+		const meta = STAGE_OF_ROW[rowKey];
+		if (!meta) return;
+		if (cohort && cohort.stage === meta.stage && cohort.window === windowKey) {
+			setCohort(null);
+			return;
+		}
+		const jwt = readJwt();
+		if (!jwt) return;
+		setCohort({ ...meta, window: windowKey, entries: [], loading: true });
+		const qs = day
+			? `day=${encodeURIComponent(day)}`
+			: `window=${encodeURIComponent(windowKey)}`;
+		void fetch(`${apiBase}/admin/stats/cohorts?stage=${meta.stage}&${qs}`, {
+			headers: { Accept: 'application/json', Authorization: `Bearer ${jwt}` },
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error(String(res.status));
+				return res.json() as Promise<{ cohorts: CohortEntry[] }>;
+			})
+			.then((body) =>
+				setCohort((c) => (c && c.stage === meta.stage && c.window === windowKey ? { ...c, entries: body.cohorts, loading: false } : c))
+			)
+			.catch(() => setCohort(null));
+	};
 
 	useEffect(() => {
 		if (!user?.admin) return;
@@ -264,20 +320,89 @@ export const AdminRoute = () => {
 										</tr>
 									</thead>
 									<tbody>
-										{rows.map((row) => (
-											<tr key={row.key}>
-												<td>{row.label}</td>
-												{periods.flatMap((p) => [
-													<td key={`${p}-${row.key}-count`}>{row.counts[p]}</td>,
-													<td key={`${p}-${row.key}-rate`} className="rate">
-														{fmtRate(row.rates[p])}
-													</td>,
-												])}
-											</tr>
-										))}
+										{rows.map((row) => {
+											const cohortable = Boolean(STAGE_OF_ROW[row.key]);
+											return (
+												<tr
+													key={row.key}
+													className={cohortable ? 'admin-cohort-row' : undefined}
+													data-testid={cohortable ? 'cohort-row' : undefined}
+													onClick={
+														cohortable
+															? () => openCohort(row.key, day || '30d')
+															: undefined
+													}
+												>
+													<td>{row.label}</td>
+													{periods.flatMap((p) => [
+														<td
+															key={`${p}-${row.key}-count`}
+															onClick={
+																cohortable
+																	? (ev) => {
+																			ev.stopPropagation();
+																			openCohort(row.key, p);
+																	  }
+																	: undefined
+															}
+														>
+															{row.counts[p]}
+														</td>,
+														<td key={`${p}-${row.key}-rate`} className="rate">
+															{fmtRate(row.rates[p])}
+														</td>,
+													])}
+												</tr>
+											);
+										})}
 									</tbody>
 								</table>
 							</div>
+							{cohort && group.title === 'Funnel & saves' && (
+								<div className="admin-cohort" data-testid="admin-cohort">
+									<div className="admin-cohort-head">
+										<span>
+											Cohort — {cohort.label} · {day ? `day ${day}` : cohort.window}
+										</span>
+										<button type="button" onClick={() => setCohort(null)}>
+											close
+										</button>
+									</div>
+									{cohort.loading ? (
+										<p className="admin-empty">loading…</p>
+									) : cohort.entries.length === 0 ? (
+										<p className="admin-empty">no visitors in this window</p>
+									) : (
+										<ul className="admin-cohort-list">
+											{cohort.entries.map((e) => (
+												<li key={e.visitorId}>
+													<span className="v">
+														{e.email ?? `${e.visitorId.slice(0, 8)}…`}
+													</span>
+													<span className="k">
+														{e.events} ev · {fmtStamp(e.firstSeen)} →{' '}
+														{fmtStamp(e.lastSeen)}
+													</span>
+													<span className="admin-cohort-flags">
+														{(
+															[
+																['editor', 'ed'],
+																['gate', 'gt'],
+																['signup', 'su'],
+																['saved', 'sv'],
+															] as const
+														).map(([f, l]) => (
+															<i key={f} className={e[f] ? 'on' : ''} title={f}>
+																{l}
+															</i>
+														))}
+													</span>
+												</li>
+											))}
+										</ul>
+									)}
+								</div>
+							)}
 						</section>
 					);
 				})}
