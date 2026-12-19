@@ -9,7 +9,7 @@ const plugins =
 				hostname: 'https://synth.kitchen',
 				outDir: 'build',
 				generateRobotsTxt: false,
-				dynamicRoutes: ['/', '/about', '/impressum', '/datenschutz'],
+				dynamicRoutes: ['/about', '/impressum', '/datenschutz'],
 			})]
 		: [react(), analyzer()];
 
