@@ -7,6 +7,8 @@ const plugins =
 	process.env.NODE_ENV === 'production'
 		? [react(), sitemap({
 				hostname: 'https://synth.kitchen',
+				outDir: 'build',
+				generateRobotsTxt: false,
 				dynamicRoutes: ['/', '/about', '/impressum', '/datenschutz'],
 			})]
 		: [react(), analyzer()];
