@@ -82,8 +82,22 @@ describe("dashboard patch preview", () => {
 				.should("have.attr", "aria-pressed", "true")
 				.and("have.class", "is-playing");
 
+			cy.window(
+				{ timeout: 15000 },
+			).should((win: Window & { __synthPreview?: { getRms(): number; getState(): string; getTime(): number; diag(): unknown } }) => {
+				expect(win.__synthPreview, "preview signal exposed").to.exist;
+				const p = win.__synthPreview!;
+				expect(
+					p.getRms(),
+					`patch signal at output stage (state=${p.getState()} t=${p.getTime()} diag=${JSON.stringify(p.diag())})`,
+				).to.be.greaterThan(0.005);
+			});
+
 			cy.get(`#preview-${slugA}`).click();
 			cy.get(`#preview-${slugA}`).should("have.attr", "aria-pressed", "false");
+			cy.window().should((win: Window & { __synthPreview?: unknown }) => {
+				expect(win.__synthPreview, "preview stopped").to.not.exist;
+			});
 		});
 	});
 
@@ -95,6 +109,14 @@ describe("dashboard patch preview", () => {
 			cy.get(`#preview-${slugB}`).click();
 			cy.get(`#preview-${slugB}`).should("have.attr", "aria-pressed", "true");
 			cy.get(`#preview-${slugA}`).should("have.attr", "aria-pressed", "false");
+			cy.window(
+				{ timeout: 15000 },
+			).should((win: Window & { __synthPreview?: { getRms(): number } }) => {
+				expect(
+					win.__synthPreview!.getRms(),
+					"only the newly started patch sounds",
+				).to.be.greaterThan(0.005);
+			});
 
 			cy.get(`#preview-${slugB}`).click();
 			cy.get(`#preview-${slugB}`).should("have.attr", "aria-pressed", "false");
