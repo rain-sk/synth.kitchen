@@ -330,4 +330,10 @@
 	.patch-card-name {
 		font-size: 0.95rem;
 	}
+
+	.patch-preview-button,
+	.patch-card-menu {
+		top: calc(50% + 0.15rem);
+		transform: translateY(-50%);
+	}
 }
