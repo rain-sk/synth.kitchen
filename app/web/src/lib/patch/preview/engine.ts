@@ -52,6 +52,7 @@ const buildPreview = (state: PatchState): (() => void) => {
 	const nodes: Array<{ disconnect?: () => void }> = [];
 	const byId = new Map<string, Object>();
 	const outputGains: IAudioParam[] = [];
+	const outputTaps: Array<() => IAudioNode<IAudioContext>> = [];
 
 	for (const module of Object.values(state.modules)) {
 		const builder = getModuleGraphBuilder(module.type);
@@ -66,6 +67,11 @@ const buildPreview = (state: PatchState): (() => void) => {
 			const gain = (node as { gain?: IAudioParam }).gain;
 			if (gain) {
 				outputGains.push(gain);
+			}
+			const tap = (node as { speaker?: () => IAudioNode<IAudioContext> })
+				.speaker;
+			if (tap) {
+				outputTaps.push(tap.bind(node));
 			}
 		}
 	}
@@ -99,6 +105,7 @@ const buildPreview = (state: PatchState): (() => void) => {
 		});
 	}
 
+	let wired = 0;
 	for (const [output, input] of connectionsOf(state)) {
 		if (!output?.moduleId || !input?.moduleId) {
 			continue;
@@ -125,10 +132,54 @@ const buildPreview = (state: PatchState): (() => void) => {
 		}
 		try {
 			outputAccessor().connect(inputAccessor() as never);
+			wired++;
 		} catch (e) {
 			console.warn(e);
 		}
 	}
+
+	const analyser = audioContext.current.createAnalyser();
+	analyser.fftSize = 2048;
+	for (const tap of outputTaps) {
+		try {
+			tap().connect(analyser);
+		} catch (e) {
+			console.warn(e);
+		}
+	}
+	const samples = new Uint8Array(analyser.fftSize);
+	const rmsOf = (
+		an: { getByteTimeDomainData(buf: Uint8Array): void },
+		buf: Uint8Array,
+	) => {
+		an.getByteTimeDomainData(buf);
+		let sum = 0;
+		for (let i = 0; i < buf.length; i++) {
+			const v = (buf[i] - 128) / 128;
+			sum += v * v;
+		}
+		return Math.sqrt(sum / buf.length);
+	};
+	const previewWindow = window as { __synthPreview?: unknown };
+	previewWindow.__synthPreview = {
+		getState: () => audioContext.current.state,
+		getTime: () => audioContext.currentTime,
+		diag: () => ({
+			taps: outputTaps.length,
+			wired,
+			modules: byId.size,
+			rms: rmsOf(analyser, samples),
+		}),
+		getRms: () => {
+			analyser.getByteTimeDomainData(samples);
+			let sum = 0;
+			for (let i = 0; i < samples.length; i++) {
+				const v = (samples[i] - 128) / 128;
+				sum += v * v;
+			}
+			return Math.sqrt(sum / samples.length);
+		},
+	};
 
 	let stopped = false;
 	return () => {
@@ -136,6 +187,12 @@ const buildPreview = (state: PatchState): (() => void) => {
 			return;
 		}
 		stopped = true;
+		previewWindow.__synthPreview = undefined;
+		try {
+			analyser.disconnect();
+		} catch (e) {
+			console.warn(e);
+		}
 		const now = audioContext.currentTime;
 		for (const gain of outputGains) {
 			try {
