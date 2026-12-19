@@ -1,9 +1,15 @@
 import react from '@vitejs/plugin-react';
+import sitemap from 'vite-plugin-sitemap';
 import { analyzer } from 'vite-bundle-analyzer';
 import { defineConfig } from 'vite';
 
 const plugins =
-	process.env.NODE_ENV === 'production' ? [react()] : [react(), analyzer()];
+	process.env.NODE_ENV === 'production'
+		? [react(), sitemap({
+				hostname: 'https://synth.kitchen',
+				dynamicRoutes: ['/', '/about', '/impressum', '/datenschutz'],
+			})]
+		: [react(), analyzer()];
 
 const apiOrigin = process.env.VITE_API_ORIGIN ?? 'http://localhost:3000';
 
