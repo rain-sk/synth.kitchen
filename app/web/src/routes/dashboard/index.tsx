@@ -6,6 +6,7 @@ import { useApi } from '../../lib/patch/api';
 import { AuthContext } from '../../api/auth/context';
 import { PatchPreviews, CardPatch } from './patch-previews';
 import { useRefBackedState } from '../../lib/shared/utils';
+import { patchPreview } from '../../lib/patch/preview/engine';
 
 import './styles.css';
 import { DashboardContext } from './context';
@@ -99,6 +100,8 @@ export const DashboardRoute = () => {
 			refresh();
 		}
 	}, [refresh, user]);
+
+	useEffect(() => () => patchPreview.stop(), []);
 
 	const shown = useMemo(() => {
 		const q = query.trim().toLowerCase();

@@ -150,6 +150,32 @@
 	right: 0.5rem;
 }
 
+.patch-preview-button {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.5rem;
+	z-index: 2;
+	width: 1.75rem;
+	height: 1.75rem;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	border: none;
+	border-radius: 50%;
+	background-color: #00000033;
+	color: #ffecdc;
+	cursor: pointer;
+}
+
+.patch-preview-button:hover {
+	background-color: #00000066;
+}
+
+.patch-preview-button.is-playing {
+	background-color: var(--accent);
+	color: #241f2b;
+}
+
 .patch-menu-button {
 	width: 1.75rem;
 	height: 1.75rem;

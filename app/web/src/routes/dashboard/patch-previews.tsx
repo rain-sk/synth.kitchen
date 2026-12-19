@@ -12,6 +12,8 @@ import { MenuDots } from '../../lib/patch/components/toolbar/svg/menu-dots';
 import { useRefBackedState } from '../../lib/shared/utils';
 import { AuthContext } from '../../api/auth/context';
 import { useApi } from '../../lib/patch/api';
+import { usePatchPreview } from '../../lib/patch/preview/use-patch-preview';
+import { PlayIcon, StopIcon } from '../../lib/patch/preview/icons';
 import { DashboardContext } from './context';
 import { t } from '../../lang';
 
@@ -32,7 +34,11 @@ export const PatchPreview: React.FC<{ patchInfo: CardPatch }> = ({
 }) => {
 	const { user } = useContext(AuthContext);
 	const { refresh } = useContext(DashboardContext);
-	const { deletePatch, forkPatch } = useApi();
+	const { deletePatch, forkPatch, getPatch } = useApi();
+
+	const { playing, toggle } = usePatchPreview(patchInfo.id, () =>
+		getPatch({ slug: patchInfo.slug }).then((patch) => patch?.state?.state),
+	);
 
 	const [showMenu, setShowMenu] = useState(false);
 	const [confirming, setConfirming] = useState(false);
@@ -124,6 +130,18 @@ export const PatchPreview: React.FC<{ patchInfo: CardPatch }> = ({
 			>
 				<span className="patch-card-name">{patchInfo.name}</span>
 			</Link>
+			<button
+				type="button"
+				id={`preview-${patchInfo.slug}`}
+				className={`patch-preview-button${playing ? ' is-playing' : ''}`}
+				aria-pressed={playing}
+				aria-label={t(playing ? 'dashboard.stopPreview' : 'dashboard.preview', {
+					name: patchInfo.name,
+				})}
+				onClick={toggle}
+			>
+				{playing ? <StopIcon /> : <PlayIcon />}
+			</button>
 			<span className="patch-card-menu" ref={wrapRef}>
 				<button
 					type="button"

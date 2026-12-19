@@ -36,6 +36,8 @@ export const en = {
 		by: 'by {name}',
 		open: 'open',
 		more: 'options for {name}',
+		preview: 'preview {name}',
+		stopPreview: 'stop {name}',
 		fork: 'duplicate',
 		forking: 'duplicating…',
 		delete: 'delete',

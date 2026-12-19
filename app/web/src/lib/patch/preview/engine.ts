@@ -1,0 +1,230 @@
+import {
+	IAudioContext,
+	IAudioNode,
+	IAudioParam,
+} from 'standardized-audio-context';
+import {
+	IoType,
+	ModuleType,
+	PatchState,
+	ioKey,
+	paramKey,
+} from 'synth.kitchen-shared';
+
+import { audioContext, initAudio } from '../audio';
+import { getModuleGraphBuilder } from '../components/module/module-graph-builders';
+import { connectorLayout } from './connector-layout';
+
+const FADE_SECONDS = 0.08;
+
+let audioReady: Promise<void> | undefined;
+
+const ensureAudio = (): Promise<void> => {
+	if (!audioReady) {
+		audioReady = initAudio().catch((e) => {
+			audioReady = undefined;
+			throw e;
+		});
+	}
+	return audioReady;
+};
+
+type ConnectionsBag = { state?: Record<string, unknown[]> };
+
+type SerializedConnection = [
+	output: { moduleId: string; channel: number; type: IoType },
+	input: {
+		moduleId: string;
+		channel?: number;
+		type?: IoType;
+		name?: string;
+	},
+];
+
+const connectionsOf = (state: PatchState): SerializedConnection[] => {
+	const bag = state.connections as unknown as ConnectionsBag;
+	const raw: Record<string, unknown[]> =
+		bag.state ?? (state.connections as unknown as Record<string, unknown[]>);
+	return (Object.values(raw) as SerializedConnection[]) ?? [];
+};
+
+const buildPreview = (state: PatchState): (() => void) => {
+	const nodes: Array<{ disconnect?: () => void }> = [];
+	const byId = new Map<string, Object>();
+	const outputGains: IAudioParam[] = [];
+
+	for (const module of Object.values(state.modules)) {
+		const builder = getModuleGraphBuilder(module.type);
+		if (!builder) {
+			continue;
+		}
+		const node = builder.build();
+		builder.init(node, module.state);
+		nodes.push(node);
+		byId.set(module.id, node);
+		if (module.type === ModuleType.OUTPUT) {
+			const gain = (node as { gain?: IAudioParam }).gain;
+			if (gain) {
+				outputGains.push(gain);
+			}
+		}
+	}
+
+	const io = new Map<string, () => IAudioNode<IAudioContext>>();
+	const params = new Map<string, () => IAudioParam>();
+
+	for (const [moduleId, module] of Object.entries(state.modules)) {
+		const node = byId.get(moduleId);
+		if (!node) {
+			continue;
+		}
+		const layout = connectorLayout(
+			module.type,
+			node as Parameters<typeof connectorLayout>[1],
+		);
+		Object.values(layout.inputs).forEach((accessor, channel) => {
+			io.set(
+				ioKey({ moduleId, channel, type: IoType.input }),
+				accessor as () => IAudioNode<IAudioContext>,
+			);
+		});
+		Object.values(layout.outputs).forEach((accessor, channel) => {
+			io.set(
+				ioKey({ moduleId, channel, type: IoType.output }),
+				accessor as () => IAudioNode<IAudioContext>,
+			);
+		});
+		Object.entries(layout.params).forEach(([name, param]) => {
+			params.set(paramKey({ moduleId, name }), () => param);
+		});
+	}
+
+	for (const [output, input] of connectionsOf(state)) {
+		if (!output?.moduleId || !input?.moduleId) {
+			continue;
+		}
+		const outputAccessor = io.get(
+			ioKey({
+				moduleId: output.moduleId,
+				channel: output.channel,
+				type: IoType.output,
+			}),
+		);
+		const inputAccessor =
+			input.type === undefined
+				? params.get(paramKey({ moduleId: input.moduleId, name: input.name ?? '' }))
+				: io.get(
+						ioKey({
+							moduleId: input.moduleId,
+							channel: input.channel ?? 0,
+							type: input.type,
+						}),
+					);
+		if (!outputAccessor || !inputAccessor) {
+			continue;
+		}
+		try {
+			outputAccessor().connect(inputAccessor() as never);
+		} catch (e) {
+			console.warn(e);
+		}
+	}
+
+	let stopped = false;
+	return () => {
+		if (stopped) {
+			return;
+		}
+		stopped = true;
+		const now = audioContext.currentTime;
+		for (const gain of outputGains) {
+			try {
+				gain.cancelScheduledValues(now);
+				gain.setValueAtTime(gain.value, now);
+				gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
+			} catch (e) {
+				console.warn(e);
+			}
+		}
+		window.setTimeout(() => {
+			for (const node of nodes) {
+				try {
+					node.disconnect?.();
+				} catch (e) {
+					console.warn(e);
+				}
+			}
+		}, FADE_SECONDS * 1000 + 20);
+	};
+};
+
+let active: { patchId: string; stop: () => void } | undefined;
+let requestToken = 0;
+const listeners = new Set<(patchId: string | undefined) => void>();
+
+const notify = () => {
+	const patchId = active?.patchId;
+	for (const listener of listeners) {
+		listener(patchId);
+	}
+};
+
+export const patchPreview = {
+	get activePatchId(): string | undefined {
+		return active?.patchId;
+	},
+
+	subscribe(listener: (patchId: string | undefined) => void): () => void {
+		listeners.add(listener);
+		return () => {
+			listeners.delete(listener);
+		};
+	},
+
+	stop(): void {
+		requestToken++;
+		if (active) {
+			const previous = active;
+			active = undefined;
+			previous.stop();
+			notify();
+		}
+	},
+
+	async toggle(
+		patchId: string,
+		loadState: () => Promise<PatchState | undefined>,
+	): Promise<void> {
+		if (active?.patchId === patchId) {
+			this.stop();
+			return;
+		}
+		this.stop();
+		const token = requestToken;
+		let state: PatchState | undefined;
+		try {
+			state = await loadState();
+		} catch (e) {
+			console.error(e);
+		}
+		if (!state || token !== requestToken) {
+			return;
+		}
+		try {
+			await ensureAudio();
+			await audioContext.current.resume();
+		} catch (e) {
+			console.error(e);
+			return;
+		}
+		if (token !== requestToken) {
+			return;
+		}
+		try {
+			active = { patchId, stop: buildPreview(state) };
+			notify();
+		} catch (e) {
+			console.error(e);
+		}
+	},
+};
