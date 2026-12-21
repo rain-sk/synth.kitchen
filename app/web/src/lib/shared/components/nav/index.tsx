@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'wouter';
 import { usePathname, useSearch } from 'wouter/use-browser-location';
 import { AuthContext } from '../../../../api/auth/context';
@@ -18,15 +19,29 @@ export const Nav: React.FC = () => {
 	};
 
 	const [menuOpen, setMenuOpen] = useState(false);
+	const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
 	const profileRef = useRef<HTMLDivElement>(null);
 	const profileBtnRef = useRef<HTMLButtonElement>(null);
+	const menuRef = useRef<HTMLUListElement>(null);
+
+	const openMenu = () => {
+		const rect = profileBtnRef.current?.getBoundingClientRect();
+		if (rect) {
+			setMenuStyle({
+				position: 'fixed',
+				top: rect.bottom + 2,
+				right: Math.max(8, window.innerWidth - rect.right),
+			});
+		}
+		setMenuOpen(true);
+	};
 
 	useEffect(() => {
 		if (!menuOpen) return;
 		const onDown = (e: MouseEvent) => {
-			if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-				setMenuOpen(false);
-			}
+			const target = e.target as Node;
+			if (profileRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+			setMenuOpen(false);
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') {
@@ -34,11 +49,14 @@ export const Nav: React.FC = () => {
 				profileBtnRef.current?.focus();
 			}
 		};
+		const onScroll = () => setMenuOpen(false);
 		document.addEventListener('mousedown', onDown);
 		document.addEventListener('keydown', onKey);
+		window.addEventListener('scroll', onScroll, true);
 		return () => {
 			document.removeEventListener('mousedown', onDown);
 			document.removeEventListener('keydown', onKey);
+			window.removeEventListener('scroll', onScroll, true);
 		};
 	}, [menuOpen]);
 
@@ -95,7 +113,7 @@ export const Nav: React.FC = () => {
 							aria-haspopup="menu"
 							aria-expanded={menuOpen}
 							aria-label="Profile menu"
-							onClick={() => setMenuOpen((open) => !open)}
+							onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
 						>
 							<svg
 								width="20"
@@ -112,12 +130,15 @@ export const Nav: React.FC = () => {
 								<path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
 							</svg>
 						</button>
-						{menuOpen && (
-							<ul
-								className="nav-profile-menu"
-								role="menu"
-								onClick={() => setMenuOpen(false)}
-							>
+						{menuOpen &&
+							createPortal(
+								<ul
+									ref={menuRef}
+									className="nav-profile-menu"
+									role="menu"
+									style={menuStyle}
+									onClick={() => setMenuOpen(false)}
+								>
 								{user?.admin && (
 									<li role="none">
 										<Link role="menuitem" to="/admin">
@@ -140,9 +161,10 @@ export const Nav: React.FC = () => {
 										About
 									</Link>
 								</li>
-							</ul>
+							</ul>,
+							document.body
 						)}
-					</div>
+				</div>
 				) : (
 					<ul className="nav-links">
 						<li>

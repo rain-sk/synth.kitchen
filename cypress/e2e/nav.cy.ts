@@ -15,6 +15,7 @@ describe("nav profile menu", () => {
 		cy.get("#nav-profile").click();
 		cy.get("#nav-profile").should("have.attr", "aria-expanded", "true");
 		cy.get(".nav-profile-menu").should("be.visible");
+		cy.get("body > .nav-profile-menu").should("exist");
 		cy.get(".nav-profile-menu").contains("Account").should("exist");
 		cy.get(".nav-profile-menu").contains("Logout").should("exist");
 		cy.get(".nav-profile-menu").contains("About").should("exist");

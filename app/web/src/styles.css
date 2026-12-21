@@ -194,9 +194,6 @@ nav .nav-right {
 }
 
 .nav-profile-menu {
-	position: absolute;
-	top: calc(100% + 2px);
-	right: 0;
 	z-index: 30;
 	min-width: 9rem;
 	margin: 0;
@@ -225,12 +222,6 @@ nav .nav-right {
 	nav {
 		overflow-x: auto;
 		padding: 0.125rem 0.35rem;
-	}
-
-	.nav-profile-menu {
-		position: fixed;
-		top: 2.6rem;
-		right: 0.5rem;
 	}
 
 	nav ul.nav-links {
