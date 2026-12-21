@@ -6,8 +6,11 @@ const EMAIL = "e2e-toasts@synth.kitchen";
 const PASSWORD = "password123";
 
 describe("patch: toasts", () => {
-	beforeEach(() => {
+	before(() => {
 		(cy as any).loginByApi(EMAIL, PASSWORD);
+	});
+
+	beforeEach(() => {
 		(cy as any).visitEditor("/patch/new");
 	});
 
