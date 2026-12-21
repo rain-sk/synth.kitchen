@@ -17,11 +17,7 @@
 
   describe("authenticated index route", () => {
     before(() => {
-      (cy as any).register(testEmail, testPassword);
-    });
-
-    beforeEach(() => {
-      (cy as any).login(testEmail, testPassword);
+      (cy as any).loginByApi(testEmail);
     });
 
     after(() => {

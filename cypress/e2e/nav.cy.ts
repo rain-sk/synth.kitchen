@@ -7,7 +7,7 @@ describe("nav profile menu", () => {
 	});
 
 	it("signed-in users get the profile menu; admins see the Admin item", () => {
-		cy.register(`e2e-nav-${Date.now()}@synth.kitchen`);
+		(cy as any).apiSignIn(`e2e-nav-${Date.now()}@synth.kitchen`);
 		cy.visit("/");
 		cy.get("#nav-profile").should("be.visible");
 		cy.get(".nav-profile-menu").should("not.exist");
@@ -30,7 +30,7 @@ describe("nav profile menu", () => {
 	});
 
 	it("the Admin item only appears for admin accounts", () => {
-		cy.register(["skci-admin", "synth.kitchen"].join("@"));
+		(cy as any).apiSignIn(["skci-admin", "synth.kitchen"].join("@"));
 		cy.visit("/");
 		cy.get("#nav-profile").click();
 		cy.get(".nav-profile-menu").contains("Admin").should("exist");

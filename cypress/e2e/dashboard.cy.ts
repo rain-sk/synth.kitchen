@@ -9,15 +9,19 @@ const SEEDED_SLUG = "agile-able-attitude-c090f09e";
 describe("dashboard", () => {
 	let seeded: { state: unknown };
 	let names: string[] = [];
+	let jwt = "";
 
 	before(() => {
 		cy.request(api(`/patch?slug=${SEEDED_SLUG}`)).then((res) => {
 			seeded = res.body.patch.state;
 			names = [];
-			[0, 1, 2].forEach(() => {
-				(cy as any)
-					.seedPatch(EMAIL, PASSWORD, { state: seeded })
-					.then((created: any) => names.push(created.name));
+			return (cy as any).loginByApi(EMAIL, PASSWORD).then((t: string) => {
+				jwt = t;
+				[0, 1, 2].forEach(() => {
+					(cy as any)
+						.seedPatch(EMAIL, PASSWORD, { state: seeded }, jwt)
+						.then((created: any) => names.push(created.name));
+				});
 			});
 		});
 	});
@@ -26,7 +30,6 @@ describe("dashboard", () => {
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	let jwt = "";
 	const visit = () => {
 		if (jwt) {
 			return cy.visit("/dashboard", {

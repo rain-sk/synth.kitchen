@@ -49,28 +49,31 @@ const oscillatorOutputState = (name: string) => ({
 describe("dashboard patch preview", () => {
 	let slugA: string;
 	let slugB: string;
+	let jwt = "";
 
 	before(() => {
-		(cy as any)
-			.seedPatch(EMAIL, PASSWORD, {
-				state: { state: oscillatorOutputState("preview-a") },
-			})
-			.then((created: any) => {
-				slugA = created.slug;
-				return (cy as any).seedPatch(EMAIL, PASSWORD, {
-					state: { state: oscillatorOutputState("preview-b") },
+		(cy as any).loginByApi(EMAIL, PASSWORD).then((t: string) => {
+			jwt = t;
+			return (cy as any)
+				.seedPatch(EMAIL, PASSWORD, {
+					state: { state: oscillatorOutputState("preview-a") },
+				}, jwt)
+				.then((created: any) => {
+					slugA = created.slug;
+					return (cy as any).seedPatch(EMAIL, PASSWORD, {
+						state: { state: oscillatorOutputState("preview-b") },
+					}, jwt);
+				})
+				.then((created: any) => {
+					slugB = created.slug;
 				});
-			})
-			.then((created: any) => {
-				slugB = created.slug;
-			});
+		});
 	});
 
 	after(() => {
 		(cy as any).deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	let jwt = "";
 	const visit = () => {
 		if (jwt) {
 			return cy.visit("/dashboard", {

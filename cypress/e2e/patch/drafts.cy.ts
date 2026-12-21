@@ -30,8 +30,11 @@ const signInInModal = (email: string) => {
 
 const reopen = (path: string, count?: number) => {
 	(cy as any).visitEditor(path);
-	cy.wait(600);
-	if (count !== undefined) modules().should("have.length", count);
+	if (count !== undefined) {
+		modules().should("have.length", count);
+	} else {
+		cy.wait(600);
+	}
 };
 
 describe("patch drafts", () => {
