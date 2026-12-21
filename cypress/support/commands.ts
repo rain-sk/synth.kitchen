@@ -112,8 +112,11 @@ const throughRestart = (
     return throughRestart(req, tries - 1);
   });
 
-Cypress.Commands.add("seedPatch" as any, (email: string, password: string, patch: object) => {
-  return (cy as any).loginByApi(email, password).then((jwt: string) =>
+Cypress.Commands.add("seedPatch" as any, (email: string, password: string, patch: object, existingJwt?: string) => {
+	const auth = existingJwt
+		? cy.wrap(existingJwt)
+		: (cy as any).loginByApi(email, password);
+	return auth.then((jwt: string) =>
     cy
       .request({
         method: "POST",

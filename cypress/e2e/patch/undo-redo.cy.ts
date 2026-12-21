@@ -21,7 +21,7 @@ const connect = () =>
   oscillatorOutput().then((out) => {
     cy.get(out).click();
     cy.get(SPEAKER).click();
-    return cy.wait(100).then(() => cy.wrap(out));
+    return cy.wrap(out);
   });
 
 describe("patch: undo / redo", () => {

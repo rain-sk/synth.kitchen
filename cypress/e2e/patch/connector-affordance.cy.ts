@@ -150,6 +150,5 @@ context("connector affordance", () => {
 			$p[0].scrollLeft = 0;
 		});
 		cy.wait(200);
-		cy.screenshot({ caption: "oscillator output held, gain breathing" });
 	});
 });

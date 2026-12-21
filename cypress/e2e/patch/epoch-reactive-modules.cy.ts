@@ -54,7 +54,6 @@ describe("patch: epoch-reactive modules", () => {
 		cy.deleteUserByApi(EMAIL, "password123");
 		cy.loginByApi(EMAIL, "password123");
 		(cy as any).visitEditor(`/patch/${SEEDED_SLUG}`);
-		cy.wait(600);
 		cy.get("#module-canvas > div").should("have.length.gt", 1);
 
 		cy.get("#module-canvas > div").its("length").then((count: number) => {
