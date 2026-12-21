@@ -22,7 +22,7 @@ export function codeRateLimit(req: Request, res: Response, next: NextFunction) {
 
 const analyticsLimiter = createRateLimiter({
   windowMs: 60 * 60 * 1000,
-  maxPerWindow: 120,
+  maxPerWindow: parseInt(process.env.ANALYTICS_RATE_LIMIT_MAX ?? "120", 10),
 });
 
 export function analyticsIngestLimit(req: Request, res: Response, next: NextFunction) {
