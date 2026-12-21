@@ -14,9 +14,9 @@ export const DelayModule: React.FC<{ module: Module<ModuleType.DELAY> }> = ({
 
 	const enabled = state !== undefined;
 
-	const input = useCallback(() => node, [enabled]);
+	const input = useCallback(() => node, [node]);
 
-	const output = useCallback(() => node, [enabled]);
+	const output = useCallback(() => node, [node]);
 
 	const commitTimeChange = useCallback(
 		(delayTime: number) => {
@@ -32,7 +32,7 @@ export const DelayModule: React.FC<{ module: Module<ModuleType.DELAY> }> = ({
 		[state],
 	);
 
-	const delayTimeAccessor = useCallback(() => node.delayTime, [enabled]);
+	const delayTimeAccessor = useCallback(() => node.delayTime, [node]);
 
 	const moduleStateRef = useRef(module.state);
 	useEffect(() => {

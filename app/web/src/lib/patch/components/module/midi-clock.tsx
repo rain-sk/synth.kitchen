@@ -14,7 +14,7 @@ export const MidiClockModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const trigger = useCallback(() => node.node(), [enabled]);
+	const trigger = useCallback(() => node.node(), [node]);
 
 	const commitInputChange = useCallback(
 		(input: string) => {

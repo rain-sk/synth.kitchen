@@ -17,7 +17,7 @@ export const MidiCcModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const control = useCallback(() => node.output(), [enabled]);
+	const control = useCallback(() => node.output(), [node]);
 
 	const commitInputChange = useCallback(
 		(input: string) => {

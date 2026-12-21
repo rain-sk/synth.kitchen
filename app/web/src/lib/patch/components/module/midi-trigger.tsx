@@ -23,7 +23,7 @@ export const MidiTriggerModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const trigger = useCallback(() => node.output(), [enabled]);
+	const trigger = useCallback(() => node.output(), [node]);
 
 	const commitInputChange = useCallback(
 		(input: string) => {

@@ -14,11 +14,11 @@ export const VcaModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const input = useCallback(() => node.gain(), [enabled]);
+	const input = useCallback(() => node.gain(), [node]);
 
-	const trigger = useCallback(() => node.sync(), [enabled]);
+	const trigger = useCallback(() => node.sync(), [node]);
 
-	const output = useCallback(() => node.gain(), [enabled]);
+	const output = useCallback(() => node.gain(), [node]);
 
 	const commitHoldChange = useCallback(
 		(hold: number) => {
@@ -31,7 +31,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const holdAccessor = useCallback(() => node.hold, [enabled]);
+	const holdAccessor = useCallback(() => node.hold, [node]);
 
 	const commitAttackChange = useCallback(
 		(attack: number) => {
@@ -44,7 +44,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const attackAccessor = useCallback(() => node.attack, [enabled]);
+	const attackAccessor = useCallback(() => node.attack, [node]);
 
 	const commitDecayChange = useCallback(
 		(decay: number) => {
@@ -57,7 +57,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const decayAccessor = useCallback(() => node.decay, [enabled]);
+	const decayAccessor = useCallback(() => node.decay, [node]);
 
 	const commitSustainChange = useCallback(
 		(sustain: number) => {
@@ -70,7 +70,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const sustainAccessor = useCallback(() => node.sustain, [enabled]);
+	const sustainAccessor = useCallback(() => node.sustain, [node]);
 
 	const commitReleaseChange = useCallback(
 		(release: number) => {
@@ -83,7 +83,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const releaseAccessor = useCallback(() => node.release, [enabled]);
+	const releaseAccessor = useCallback(() => node.release, [node]);
 
 	const commitPeakChange = useCallback(
 		(peak: number) => {
@@ -96,7 +96,7 @@ export const VcaModule: React.FC<{
 		[state],
 	);
 
-	const peakAccessor = useCallback(() => node.peak, [enabled]);
+	const peakAccessor = useCallback(() => node.peak, [node]);
 
 	const moduleStateRef = useRef(module.state);
 	useEffect(() => {

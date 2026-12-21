@@ -7,6 +7,7 @@ interface NodeEntry {
 }
 
 const nodes = new Map<string, NodeEntry>();
+const destroyed = new WeakSet<Object>();
 
 const disconnect = (entry: NodeEntry): void => {
 	if (
@@ -40,12 +41,21 @@ export const nodeRegistry = {
 		return node;
 	},
 
+	wasDestroyed(node: Object): boolean {
+		return destroyed.has(node);
+	},
+
+	currentEpoch(moduleId: string): number | undefined {
+		return nodes.get(moduleId)?.epoch;
+	},
+
 	destroy(cacheKey: string): void {
 		const entry = nodes.get(cacheKey);
 		if (!entry) {
 			return;
 		}
 		nodes.delete(cacheKey);
+		destroyed.add(entry.node);
 		disconnect(entry);
 	},
 

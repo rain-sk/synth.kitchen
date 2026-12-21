@@ -296,45 +296,45 @@ export const SequencerModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const trigger = useCallback(() => node.node(), [enabled]);
+	const trigger = useCallback(() => node.node(), [node]);
 
-	const control = useCallback(() => node.node(), [enabled]);
+	const control = useCallback(() => node.node(), [node]);
 
-	const stepsAccessor = useCallback(() => node.steps, [enabled]);
+	const stepsAccessor = useCallback(() => node.steps, [node]);
 
-	const slideAccessor = useCallback(() => node.slide, [enabled]);
+	const slideAccessor = useCallback(() => node.slide, [node]);
 
-	const step0Accessor = useCallback(() => node.step0, [enabled]);
+	const step0Accessor = useCallback(() => node.step0, [node]);
 
-	const step1Accessor = useCallback(() => node.step1, [enabled]);
+	const step1Accessor = useCallback(() => node.step1, [node]);
 
-	const step2Accessor = useCallback(() => node.step2, [enabled]);
+	const step2Accessor = useCallback(() => node.step2, [node]);
 
-	const step3Accessor = useCallback(() => node.step3, [enabled]);
+	const step3Accessor = useCallback(() => node.step3, [node]);
 
-	const step4Accessor = useCallback(() => node.step4, [enabled]);
+	const step4Accessor = useCallback(() => node.step4, [node]);
 
-	const step5Accessor = useCallback(() => node.step5, [enabled]);
+	const step5Accessor = useCallback(() => node.step5, [node]);
 
-	const step6Accessor = useCallback(() => node.step6, [enabled]);
+	const step6Accessor = useCallback(() => node.step6, [node]);
 
-	const step7Accessor = useCallback(() => node.step7, [enabled]);
+	const step7Accessor = useCallback(() => node.step7, [node]);
 
-	const step8Accessor = useCallback(() => node.step8, [enabled]);
+	const step8Accessor = useCallback(() => node.step8, [node]);
 
-	const step9Accessor = useCallback(() => node.step9, [enabled]);
+	const step9Accessor = useCallback(() => node.step9, [node]);
 
-	const step10Accessor = useCallback(() => node.step10, [enabled]);
+	const step10Accessor = useCallback(() => node.step10, [node]);
 
-	const step11Accessor = useCallback(() => node.step11, [enabled]);
+	const step11Accessor = useCallback(() => node.step11, [node]);
 
-	const step12Accessor = useCallback(() => node.step12, [enabled]);
+	const step12Accessor = useCallback(() => node.step12, [node]);
 
-	const step13Accessor = useCallback(() => node.step13, [enabled]);
+	const step13Accessor = useCallback(() => node.step13, [node]);
 
-	const step14Accessor = useCallback(() => node.step14, [enabled]);
+	const step14Accessor = useCallback(() => node.step14, [node]);
 
-	const step15Accessor = useCallback(() => node.step15, [enabled]);
+	const step15Accessor = useCallback(() => node.step15, [node]);
 
 	return enabled ? (
 		<>

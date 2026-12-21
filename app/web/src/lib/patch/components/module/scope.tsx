@@ -31,9 +31,9 @@ export const ScopeModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const input = useCallback(() => node.input(), [enabled]);
+	const input = useCallback(() => node.input(), [node]);
 
-	const output = useCallback(() => node.output(), [enabled]);
+	const output = useCallback(() => node.output(), [node]);
 
 	useEffect(() => {
 		if (canvas) {

@@ -14,9 +14,9 @@ export const GainModule: React.FC<{ module: Module<ModuleType.GAIN> }> = ({
 
 	const enabled = state !== undefined;
 
-	const input = useCallback(() => node, [enabled]);
+	const input = useCallback(() => node, [node]);
 
-	const output = useCallback(() => node, [enabled]);
+	const output = useCallback(() => node, [node]);
 
 	const commitGainChange = useCallback(
 		(gain: number) => {
@@ -40,7 +40,7 @@ export const GainModule: React.FC<{ module: Module<ModuleType.GAIN> }> = ({
 		}
 	}, [module.state, commitGainChange]);
 
-	const gainAccessor = useCallback(() => node.gain, [enabled]);
+	const gainAccessor = useCallback(() => node.gain, [node]);
 
 	return enabled ? (
 		<>

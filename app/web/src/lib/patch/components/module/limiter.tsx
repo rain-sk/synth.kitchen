@@ -11,9 +11,9 @@ export const LimiterModule: React.FC<{
 
 	const enabled = state != undefined;
 
-	const input = useCallback(() => node.input(), [enabled]);
+	const input = useCallback(() => node.input(), [node]);
 
-	const output = useCallback(() => node.output(), [enabled]);
+	const output = useCallback(() => node.output(), [node]);
 
 	return enabled ? (
 		<IoConnectors

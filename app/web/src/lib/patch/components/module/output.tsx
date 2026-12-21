@@ -40,7 +40,7 @@ export const OutputModule: React.FC<{ module: Module<ModuleType.OUTPUT> }> = ({
 
 	const gainAccessor = useCallback(() => {
 		return node.gain;
-	}, [enabled]);
+	}, [node]);
 
 	const speaker = node.speaker;
 	const resampling = node.resampling;

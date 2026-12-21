@@ -14,9 +14,9 @@ export const CompressorModule: React.FC<{
 
 	const enabled = state !== undefined;
 
-	const input = useCallback(() => node, [enabled]);
+	const input = useCallback(() => node, [node]);
 
-	const output = useCallback(() => node, [enabled]);
+	const output = useCallback(() => node, [node]);
 
 	const commitThresholdChange = useCallback(
 		(threshold: number) => {
@@ -32,7 +32,7 @@ export const CompressorModule: React.FC<{
 		[state],
 	);
 
-	const thresholdAccessor = useCallback(() => node.threshold, [enabled]);
+	const thresholdAccessor = useCallback(() => node.threshold, [node]);
 
 	const commitKneeChange = useCallback(
 		(knee: number) => {
@@ -45,7 +45,7 @@ export const CompressorModule: React.FC<{
 		[state],
 	);
 
-	const kneeAccessor = useCallback(() => node.knee, [enabled]);
+	const kneeAccessor = useCallback(() => node.knee, [node]);
 
 	const commitRatioChange = useCallback(
 		(ratio: number) => {
@@ -58,7 +58,7 @@ export const CompressorModule: React.FC<{
 		[state],
 	);
 
-	const ratioAccessor = useCallback(() => node.ratio, [enabled]);
+	const ratioAccessor = useCallback(() => node.ratio, [node]);
 
 	const commitAttackChange = useCallback(
 		(attack: number) => {
@@ -71,7 +71,7 @@ export const CompressorModule: React.FC<{
 		[state],
 	);
 
-	const attackAccessor = useCallback(() => node.attack, [enabled]);
+	const attackAccessor = useCallback(() => node.attack, [node]);
 
 	const commitReleaseChange = useCallback(
 		(release: number) => {
@@ -84,7 +84,7 @@ export const CompressorModule: React.FC<{
 		[state],
 	);
 
-	const releaseAccessor = useCallback(() => node.release, [enabled]);
+	const releaseAccessor = useCallback(() => node.release, [node]);
 
 	const moduleStateRef = useRef(module.state);
 	useEffect(() => {

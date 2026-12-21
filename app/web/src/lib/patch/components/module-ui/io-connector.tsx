@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { IAudioContext, IAudioNode } from 'standardized-audio-context';
 import { ioKey, IoType } from 'synth.kitchen-shared';
 
@@ -21,7 +21,7 @@ export const IoConnector = <Type extends IoType>({
 }) => {
 	const [connectorKey] = useState(() => ioKey({ moduleId, channel, type }));
 
-	const { activeConnectorKey, dispatch } = useContext(PatchContext);
+	const { activeConnectorKey, dispatch, loadEpoch } = useContext(PatchContext);
 	const {
 		activeConnectorIsInput,
 		activeConnectorIsOutput,
@@ -35,16 +35,19 @@ export const IoConnector = <Type extends IoType>({
 		[connectedToActiveConnector],
 	);
 
+	const accessorRef = useRef(accessor);
+	accessorRef.current = accessor;
+
 	useEffect(() => {
 		dispatch(
 			patchActions.registerConnectorAction({
 				moduleId,
 				channel,
 				type,
-				accessor,
+				accessor: () => accessorRef.current(),
 			}),
 		);
-	}, []);
+	}, [dispatch, moduleId, channel, type, loadEpoch]);
 
 	const onClick = () => {
 		dispatch(
@@ -52,7 +55,7 @@ export const IoConnector = <Type extends IoType>({
 				moduleId,
 				type,
 				channel,
-				accessor,
+				accessor: () => accessorRef.current(),
 			}),
 		);
 	};

@@ -13,8 +13,8 @@ export const NoiseModule: React.FC<{ module: Module<ModuleType.NOISE> }> = ({
 
 	const enabled = state != undefined;
 
-	const output = useCallback(() => node.output(), [enabled]);
-	const level = useCallback(() => node.level, [enabled]);
+	const output = useCallback(() => node.output(), [node]);
+	const level = useCallback(() => node.level, [node]);
 
 	const commitLevelChange = useCallback(
 		(level: number) => {

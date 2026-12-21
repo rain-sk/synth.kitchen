@@ -125,27 +125,27 @@ export const FilterModule: React.FC<{ module: Module<ModuleType.FILTER> }> = ({
 
 	const frequencyAccessor = useCallback(() => {
 		return node.frequency as IAudioParam;
-	}, [enabled]);
+	}, [node]);
 
 	const transposeAccessor = useCallback(() => {
 		return node.transpose as IAudioParam;
-	}, [enabled]);
+	}, [node]);
 
 	const detuneAccessor = useCallback(() => {
 		return node.detune as IAudioParam;
-	}, [enabled]);
+	}, [node]);
 
 	const qAccessor = useCallback(() => {
 		return node.Q as IAudioParam;
-	}, [enabled]);
+	}, [node]);
 
 	const gainAccessor = useCallback(() => {
 		return node.gain as IAudioParam;
-	}, [enabled]);
+	}, [node]);
 
-	const input = useCallback(() => node.input(), [enabled]);
+	const input = useCallback(() => node.input(), [node]);
 
-	const output = useCallback(() => node.output(), [enabled]);
+	const output = useCallback(() => node.output(), [node]);
 
 	return enabled ? (
 		<>

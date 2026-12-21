@@ -130,18 +130,18 @@ export const OscillatorModule: React.FC<{
 
 	const frequencyAccessor = useCallback(() => {
 		return node.frequency;
-	}, [enabled]);
+	}, [node]);
 	const transposeAccessor = useCallback(() => {
 		return node.transpose;
-	}, [enabled]);
+	}, [node]);
 	const detuneAccessor = useCallback(() => {
 		return node.detune;
-	}, [enabled]);
+	}, [node]);
 	const levelAccessor = useCallback(() => {
 		return node.level;
-	}, [enabled]);
+	}, [node]);
 
-	const output = useCallback(() => node.output(), [enabled]);
+	const output = useCallback(() => node.output(), [node]);
 
 	return enabled ? (
 		<>

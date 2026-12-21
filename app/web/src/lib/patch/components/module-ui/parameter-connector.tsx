@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PatchContext } from '../../contexts/patch';
 import { patchActions } from '../../state/actions';
@@ -12,7 +12,7 @@ export const ParameterConnector: React.FunctionComponent<Parameter> = ({
 }) => {
 	const [connectorKey] = useState(() => paramKey({ moduleId, name }));
 
-	const { activeConnectorKey, dispatch } = useContext(PatchContext);
+	const { activeConnectorKey, dispatch, loadEpoch } = useContext(PatchContext);
 	const {
 		activeConnectorIsOutput,
 		connectedToActiveConnector,
@@ -24,18 +24,27 @@ export const ParameterConnector: React.FunctionComponent<Parameter> = ({
 		[connectedToActiveConnector],
 	);
 
+	const accessorRef = useRef(accessor);
+	accessorRef.current = accessor;
+
 	useEffect(() => {
 		dispatch(
 			patchActions.registerConnectorAction({
 				moduleId,
 				name,
-				accessor,
+				accessor: () => accessorRef.current(),
 			}),
 		);
-	}, []);
+	}, [dispatch, moduleId, name, loadEpoch]);
 
 	const onClick = () => {
-		dispatch(patchActions.clickConnectorAction({ moduleId, name, accessor }));
+		dispatch(
+			patchActions.clickConnectorAction({
+				moduleId,
+				name,
+				accessor: () => accessorRef.current(),
+			}),
+		);
 	};
 
 	const isActive = activeConnectorKey === connectorKey;

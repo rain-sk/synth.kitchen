@@ -25,7 +25,7 @@ export const ClockModule: React.FC<{ module: Module<ModuleType.CLOCK> }> = ({
 
 	const enabled = state !== undefined;
 
-	const tempoAccessor = useCallback(() => node.tempo, [enabled]);
+	const tempoAccessor = useCallback(() => node.tempo, [node]);
 
 	const moduleStateRef = useRef(module.state);
 	useEffect(() => {
@@ -38,9 +38,9 @@ export const ClockModule: React.FC<{ module: Module<ModuleType.CLOCK> }> = ({
 		}
 	}, [module.state, commitTempoChange]);
 
-	const sync = useCallback(() => node.node(), [enabled]);
+	const sync = useCallback(() => node.node(), [node]);
 
-	const trigger = useCallback(() => node.node(), [enabled]);
+	const trigger = useCallback(() => node.node(), [node]);
 
 	return enabled ? (
 		<>

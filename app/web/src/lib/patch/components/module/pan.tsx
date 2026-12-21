@@ -14,9 +14,9 @@ export const PanModule: React.FC<{ module: Module<ModuleType.PAN> }> = ({
 
 	const enabled = state != undefined;
 
-	const input = useCallback(() => node, [enabled]);
+	const input = useCallback(() => node, [node]);
 
-	const output = useCallback(() => node, [enabled]);
+	const output = useCallback(() => node, [node]);
 
 	const commitPanChange = useCallback(
 		(pan: number) => {
@@ -40,7 +40,7 @@ export const PanModule: React.FC<{ module: Module<ModuleType.PAN> }> = ({
 		}
 	}, [module.state, commitPanChange]);
 
-	const panAccessor = useCallback(() => node.pan, [enabled]);
+	const panAccessor = useCallback(() => node.pan, [node]);
 
 	return enabled ? (
 		<>

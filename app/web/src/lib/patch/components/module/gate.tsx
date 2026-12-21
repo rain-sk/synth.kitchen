@@ -35,11 +35,11 @@ export const GateModule: React.FC<{ module: Module<ModuleType.GATE> }> = ({
 		}
 	}, [module.state, commitGateChange]);
 
-	const gateAccessor = useCallback(() => node.gate, [enabled]);
+	const gateAccessor = useCallback(() => node.gate, [node]);
 
-	const sync = useCallback(() => node.node(), [enabled]);
+	const sync = useCallback(() => node.node(), [node]);
 
-	const output = useCallback(() => node.node(), [enabled]);
+	const output = useCallback(() => node.node(), [node]);
 
 	return enabled ? (
 		<>

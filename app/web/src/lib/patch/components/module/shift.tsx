@@ -86,12 +86,12 @@ export const ShiftModule: React.FC<{ module: Module<ModuleType.SHIFT> }> = ({
 		commitOutputMaxChange,
 	]);
 
-	const inputMinAccessor = useCallback(() => node.inputMin, [enabled]);
-	const inputMaxAccessor = useCallback(() => node.inputMax, [enabled]);
-	const outputMinAccessor = useCallback(() => node.outputMin, [enabled]);
-	const outputMaxAccessor = useCallback(() => node.outputMax, [enabled]);
+	const inputMinAccessor = useCallback(() => node.inputMin, [node]);
+	const inputMaxAccessor = useCallback(() => node.inputMax, [node]);
+	const outputMinAccessor = useCallback(() => node.outputMin, [node]);
+	const outputMaxAccessor = useCallback(() => node.outputMax, [node]);
 
-	const io = useCallback(() => node.io(), [enabled]);
+	const io = useCallback(() => node.io(), [node]);
 
 	return enabled ? (
 		<>
