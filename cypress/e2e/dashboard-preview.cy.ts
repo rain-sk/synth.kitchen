@@ -124,6 +124,31 @@ describe("dashboard patch preview", () => {
 		});
 	});
 
+	it("starts the editor after a preview has played", () => {
+		(cy as any).loginByApi(EMAIL, PASSWORD).then(() =>
+			cy.visit("/dashboard", {
+				onBeforeLoad: (win: Window) => {
+					cy.stub(win.navigator, "requestMIDIAccess").resolves({
+						inputs: new Map(),
+						outputs: new Map(),
+						state: "connected",
+						on: () => {},
+						onstatechange: null,
+					});
+				},
+			}),
+		);
+
+		cy.get(`#preview-${slugA}`).click();
+		cy.get(`#preview-${slugA}`).should("have.attr", "aria-pressed", "true");
+
+		cy.get('.nav-links a[href="/patch/random"]').click();
+		cy.get("#start", { timeout: 15000 }).click();
+
+		cy.get("#patch", { timeout: 15000 }).should("exist");
+		cy.get("#init").should("not.exist");
+	});
+
 	it("does not navigate when previewing", () => {
 		visit().then(() => {
 			cy.get(`#preview-${slugA}`).click();

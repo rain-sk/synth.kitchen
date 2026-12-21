@@ -8,6 +8,7 @@ import { IPatchState } from '../../../state/types/patch';
 import { useApi } from '../../../api';
 import { useRefBackedState } from '../../../../shared/utils';
 import { resetAudioContext } from '../../../audio';
+import { patchPreview } from '../../../preview/engine';
 import { isAuthenticated, track } from '../../../../analytics';
 import { PatchInfo, PatchQuery } from 'synth.kitchen-shared';
 import { ISerializedPatch } from '../../../state/types/serialized-patch';
@@ -58,6 +59,7 @@ export const useLoadPatch = (
 
 		setLoading(true);
 		dispatch(patchActions.loadPatchAction(blankPatchToClearCanvas()));
+		await patchPreview.stop();
 		await resetAudioContext();
 		if (newPatch) {
 			setPatchToLoad(blankPatchToLoad());
@@ -103,6 +105,7 @@ export const useLoadPatch = (
 		(async () => {
 			if (preset && preset.setup && preset.setup.length > 0) {
 				dispatch(patchActions.loadPatchAction(blankPatchToLoad()));
+				await patchPreview.stop();
 				await resetAudioContext();
 				dispatch(patchActions.pushToAsyncQueue(preset.setup));
 			}

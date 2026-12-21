@@ -23,7 +23,21 @@ export const resetAudioContext = async () => {
 	oldContext.close();
 };
 
+let encoderRegistration: Promise<void> | undefined;
+
+const registerEncoder = (): Promise<void> => {
+	if (!encoderRegistration) {
+		encoderRegistration = (async () => {
+			await register(await connect());
+		})().catch((e) => {
+			encoderRegistration = undefined;
+			throw e;
+		});
+	}
+	return encoderRegistration;
+};
+
 export const initAudio = async () => {
-	await register(await connect());
+	await registerEncoder();
 	await resetAudioContext();
 };

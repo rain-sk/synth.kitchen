@@ -101,7 +101,13 @@ export const DashboardRoute = () => {
 		}
 	}, [refresh, user]);
 
-	useEffect(() => () => patchPreview.stop(), []);
+	useEffect(
+		() =>
+			() => {
+				void patchPreview.stop();
+			},
+		[],
+	);
 
 	const shown = useMemo(() => {
 		const q = query.trim().toLowerCase();

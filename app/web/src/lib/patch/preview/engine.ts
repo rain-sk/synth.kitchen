@@ -17,18 +17,6 @@ import { connectorLayout } from './connector-layout';
 
 const FADE_SECONDS = 0.08;
 
-let audioReady: Promise<void> | undefined;
-
-const ensureAudio = (): Promise<void> => {
-	if (!audioReady) {
-		audioReady = initAudio().catch((e) => {
-			audioReady = undefined;
-			throw e;
-		});
-	}
-	return audioReady;
-};
-
 type ConnectionsBag = { state?: Record<string, unknown[]> };
 
 type SerializedConnection = [
@@ -48,7 +36,7 @@ const connectionsOf = (state: PatchState): SerializedConnection[] => {
 	return (Object.values(raw) as SerializedConnection[]) ?? [];
 };
 
-const buildPreview = (state: PatchState): (() => void) => {
+const buildPreview = (state: PatchState): (() => Promise<void>) => {
 	const nodes: Array<{ disconnect?: () => void }> = [];
 	const byId = new Map<string, Object>();
 	const outputGains: IAudioParam[] = [];
@@ -181,12 +169,11 @@ const buildPreview = (state: PatchState): (() => void) => {
 		},
 	};
 
-	let stopped = false;
-	return () => {
-		if (stopped) {
-			return;
+	let teardownDone: Promise<void> | undefined;
+	const teardown = (): Promise<void> => {
+		if (teardownDone) {
+			return teardownDone;
 		}
-		stopped = true;
 		previewWindow.__synthPreview = undefined;
 		try {
 			analyser.disconnect();
@@ -203,20 +190,26 @@ const buildPreview = (state: PatchState): (() => void) => {
 				console.warn(e);
 			}
 		}
-		window.setTimeout(() => {
-			for (const node of nodes) {
-				try {
-					node.disconnect?.();
-				} catch (e) {
-					console.warn(e);
+		teardownDone = new Promise<void>((resolve) => {
+			window.setTimeout(() => {
+				for (const node of nodes) {
+					try {
+						node.disconnect?.();
+					} catch (e) {
+						console.warn(e);
+					}
 				}
-			}
-		}, FADE_SECONDS * 1000 + 20);
+				resolve();
+			}, FADE_SECONDS * 1000 + 20);
+		});
+		return teardownDone;
 	};
+	return teardown;
 };
 
-let active: { patchId: string; stop: () => void } | undefined;
+let active: { patchId: string; stop: () => Promise<void> } | undefined;
 let requestToken = 0;
+let teardown: Promise<void> | undefined;
 const listeners = new Set<(patchId: string | undefined) => void>();
 
 const notify = () => {
@@ -238,25 +231,26 @@ export const patchPreview = {
 		};
 	},
 
-	stop(): void {
+	stop(): Promise<void> {
 		requestToken++;
 		if (active) {
 			const previous = active;
 			active = undefined;
-			previous.stop();
+			teardown = previous.stop();
 			notify();
 		}
+		return teardown ?? Promise.resolve();
 	},
 
 	async toggle(
 		patchId: string,
 		loadState: () => Promise<PatchState | undefined>,
 	): Promise<void> {
-		if (active?.patchId === patchId) {
-			this.stop();
+		const togglingOff = active?.patchId === patchId;
+		await this.stop();
+		if (togglingOff) {
 			return;
 		}
-		this.stop();
 		const token = requestToken;
 		let state: PatchState | undefined;
 		try {
@@ -268,7 +262,7 @@ export const patchPreview = {
 			return;
 		}
 		try {
-			await ensureAudio();
+			await initAudio();
 			await audioContext.current.resume();
 		} catch (e) {
 			console.error(e);

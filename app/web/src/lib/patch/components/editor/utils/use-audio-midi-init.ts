@@ -3,6 +3,7 @@ import { createGlobalState } from 'react-use';
 
 import { audioContext, initAudio } from '../../../audio';
 import { initMidi } from '../../../midi';
+import { patchPreview } from '../../../preview/engine';
 
 const audioInitialized = () => audioContext.current.state === 'running';
 
@@ -31,6 +32,7 @@ export const useAudioMidiInit = () => {
 		setStatus('starting audio');
 
 		try {
+			await patchPreview.stop();
 			await initAudio();
 		} catch (e) {
 			console.error(e);
