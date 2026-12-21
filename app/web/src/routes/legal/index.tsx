@@ -161,8 +161,6 @@ const DatenschutzDE: React.FC = () => (
 		<p>
 			Diese Datenschutzerklärung gilt für die Website und API von synth.kitchen
 			einschließlich des eigenbetriebenen Captcha-Dienstes auf cap.synth.kitchen.
-			Andere Angebote (z. B. , ) werden nicht hierüber
-			beschrieben.
 		</p>
 		<h2>3. Welche Daten wir verarbeiten, zu welchem Zweck, auf welcher Grundlage</h2>
 		<h3>Konto</h3>
@@ -377,8 +375,7 @@ const DatenschutzEN: React.FC = () => (
 		<h2>2. Scope</h2>
 		<p>
 			This policy covers the synth.kitchen website and API, including the
-			self-operated captcha on cap.synth.kitchen. Other offerings (e.g. ,
-			) are described elsewhere.
+			self-operated captcha on cap.synth.kitchen.
 		</p>
 		<h2>3. What we process, why, and on what legal basis</h2>
 		<h3>Account</h3>
