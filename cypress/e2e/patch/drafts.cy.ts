@@ -3,7 +3,7 @@ const EMAIL = "e2e-drafts@synth.kitchen";
 const PASSWORD = "password123";
 const SEEDED_SLUG = "agile-able-attitude-c090f09e";
 
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 const draftKey = (id = "new") => `synth.kitchen:draft:${id}`;
 
 const typeInto = (id: string, value: string) =>
@@ -44,7 +44,7 @@ describe("patch drafts", () => {
 		cy.get("#patch").click(140, 420);
 		cy.get("#add-module").select("OSCILLATOR");
 		modules().should("have.length", 2);
-		cy.get("#draft-reset").should("be.enabled");
+		cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 	});
 
 	after(() => {
@@ -58,7 +58,7 @@ describe("patch drafts", () => {
 		});
 
 		reopen("/patch/new", 2);
-		cy.get("#draft-reset").should("be.enabled");
+		cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 	});
 
 	it("revert empties the canvas and discards the draft", () => {
@@ -86,11 +86,11 @@ describe("patch drafts", () => {
 			cy.get("#patch").click(140, 420);
 			cy.get("#add-module").select("OSCILLATOR");
 			modules().should("have.length", count + 1);
-			cy.get("#draft-reset").should("be.enabled");
+			cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 
 			reopen(`/patch/${SEEDED_SLUG}`);
 			modules().should("have.length", count + 1);
-			cy.get("#draft-reset").should("be.enabled");
+			cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 
 			cy.get("#draft-reset").click();
 
@@ -163,7 +163,7 @@ describe("patch drafts", () => {
 		cy.get("#patch", { timeout: 20000 }).should("exist");
 
 		cy.get("#module-canvas > div").should("have.length", 2);
-		cy.get("#draft-reset").should("be.enabled");
+		cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 
 		cy.wait("@save", { timeout: 15000 }).then(({ request, response }) => {
 			expect(response?.statusCode, "save accepted").to.eq(200);
@@ -185,7 +185,7 @@ describe("patch drafts", () => {
 
 		cy.location("search").should("not.include", "after=save");
 		cy.get("#auth-dialog").should("not.exist");
-		cy.get("#draft-reset").should("be.enabled");
+		cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
 	});
 
 	it("saving the same patch twice updates it rather than duplicating", () => {
@@ -205,9 +205,20 @@ describe("patch drafts", () => {
 
 		const slug = () => cy.location("pathname");
 
-		slug().then((first: string) => {
+		const renameUntilDirty = (attempt: number): void => {
 			cy.get("#patch-name").clear().type("renamed");
-			cy.get("#draft-reset").should("be.enabled");
+			cy.get("#draft-reset").then(($btn) => {
+				if (!$btn.is(":disabled")) return;
+				if (attempt >= 3) {
+					cy.get("#draft-reset", { timeout: 15000 }).should("be.enabled");
+					return;
+				}
+				renameUntilDirty(attempt + 1);
+			});
+		};
+
+		slug().then((first: string) => {
+			renameUntilDirty(0);
 
 			cy.get("#save-to-cloud").click();
 

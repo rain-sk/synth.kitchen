@@ -79,7 +79,7 @@ export class CodeService {
     try {
       emailCode = await repo.findOne({
         where: { id: loginCodeId },
-        relations: ["user"],
+        relations: { user: true },
       });
     } catch (e) {
       console.error(e);

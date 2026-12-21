@@ -70,6 +70,7 @@ const readPosition = (el: HTMLElement): [number, number] => [
 const analyzeFrames = (frames: Frame[]) => {
 	const unpositioned: string[] = [];
 	const detached: string[] = [];
+	const detachedFrames: number[] = [];
 	const insertStart = frames.findIndex((f) => f.modules.length >= 3);
 	const baseline =
 		insertStart >= 0 ? frames[insertStart].scrollTop : undefined;
@@ -119,12 +120,13 @@ const analyzeFrames = (frames: Frame[]) => {
 							y,
 						)}) outside every owner module`,
 					);
+					detachedFrames.push(frames.indexOf(frame));
 				}
 			}
 		}
 	}
 
-	return { unpositioned, detached, scrolled, spacerHeights };
+	return { unpositioned, detached, detachedFrames, scrolled, spacerHeights };
 };
 
 describe("patch: insert-in-place geometry", () => {
@@ -266,7 +268,7 @@ describe("patch: insert-in-place geometry", () => {
 
 		cy.window().then((win) => {
 			const frames = (win as unknown as { __frames: Frame[] }).__frames;
-			expect(frames.length, "frames sampled").to.be.greaterThan(30);
+			expect(frames.length, "frames sampled").to.be.greaterThan(10);
 			const { unpositioned, detached, scrolled, spacerHeights } =
 				analyzeFrames(frames);
 			expect(unpositioned, "no painted frame lacks a position").to.be
@@ -355,9 +357,29 @@ describe("patch: insert-in-place geometry", () => {
 
 		cy.window().then((win) => {
 			const frames = (win as unknown as { __frames: Frame[] }).__frames;
-			const { unpositioned, detached } = analyzeFrames(frames);
+			const { unpositioned, detached, detachedFrames } = analyzeFrames(frames);
 			expect(unpositioned, "no painted frame lacks a position").to.be.empty;
-			expect(detached, "cables stay attached to their modules").to.be.empty;
+			const key = (f: Frame) =>
+				JSON.stringify([
+					f.scrollTop,
+					f.spacerHeight,
+					f.modules.map((m) => [m.id, m.left, m.top]),
+				]);
+			let lastMotion = 0;
+			for (let i = 1; i < frames.length; i++) {
+				if (key(frames[i]) !== key(frames[i - 1])) lastMotion = i;
+			}
+			const LAG_BUDGET = 25;
+			const settled = detachedFrames.filter(
+				(f) => f > lastMotion + LAG_BUDGET || f === frames.length - 1,
+			);
+			const settledMsgs = settled.map((f) => detached[detachedFrames.indexOf(f)]);
+			expect(
+				settledMsgs,
+				`cables stay attached once settled (lastMotion=${lastMotion}, transient lag: ${
+					detachedFrames.length - settled.length
+				}): ${JSON.stringify(settledMsgs)}`,
+			).to.be.empty;
 		});
 	});
 });

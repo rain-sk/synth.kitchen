@@ -22,7 +22,6 @@ export const captchaEndpoint = process.env.CAPTCHA_ENDPOINT || "";
 export const captchaSecret = process.env.CAPTCHA_SECRET || "";
 export const transactionalEmail =
   process.env.TRANSACTIONAL_EMAIL || "api@synth.kitchen";
-export const bcryptCost = parseInt(process.env.BCRYPT_COST || "12");
 export const jwtSecret = process.env.JWT_SECRET;
 
 const errors: string[] = [];

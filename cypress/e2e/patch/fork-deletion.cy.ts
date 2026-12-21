@@ -2,7 +2,7 @@ const EMAIL = "e2e-fork-deletion@synth.kitchen";
 const PASSWORD = "password123";
 const SEEDED_SLUG = "agile-able-attitude-c090f09e";
 
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 
 describe("forked-from patch deletion", () => {
 	before(() => {

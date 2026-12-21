@@ -24,7 +24,6 @@ esbuild
     entryPoints: ["./src/index.ts"],
     outdir: "./build",
     external: [
-      "bcrypt",
       "express",
       "express-jwt",
       "jsonwebtoken",

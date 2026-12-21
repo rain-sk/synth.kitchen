@@ -92,7 +92,7 @@ describe("auth modal", () => {
 	});
 });
 
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 const EMAIL = "e2e-modal@synth.kitchen";
 
 describe("auth modal: interrupted save", () => {

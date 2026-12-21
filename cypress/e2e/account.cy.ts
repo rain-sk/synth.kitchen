@@ -1,4 +1,4 @@
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 
 const EMAIL = "e2e-account@synth.kitchen";
 const DELETE_EMAIL = "e2e-account-delete@synth.kitchen";

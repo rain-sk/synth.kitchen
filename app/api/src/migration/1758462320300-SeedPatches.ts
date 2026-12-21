@@ -47,7 +47,7 @@ export class SeedPatches1758462320300 implements MigrationInterface {
     for (let p of patches) {
       const patch = await patchRepository.findOne({
         where: { id: p.id },
-        relations: ["state"],
+        relations: { state: true },
       });
       if (patch) {
         if (patch.state) {

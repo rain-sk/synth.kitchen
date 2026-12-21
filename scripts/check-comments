@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 CHECKED = {
-    ".ts": "js", ".tsx": "js", ".js": "js", ".jsx": "js", ".mjs": "js",
+    ".ts": "js", ".tsx": "js", ".js": "js", ".jsx": "js", ".mjs": "js", ".cjs": "js",
     ".css": "css", ".scss": "css",
     ".sh": "sh", ".bash": "sh", ".py": "sh",
 }

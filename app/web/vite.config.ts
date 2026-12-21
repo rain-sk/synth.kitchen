@@ -31,16 +31,20 @@ export default defineConfig({
 		outDir: 'build',
 		rollupOptions: {
 			output: {
-				manualChunks: {
-					'react-use': ['react-use'],
-					shared: ['synth.kitchen-shared'],
-					'modern-screenshot': ['modern-screenshot'],
-					'extendable-media-recorder': ['extendable-media-recorder'],
-					'extendable-media-recorder-wav-encoder': [
+				manualChunks: (id) => {
+					const chunks = [
+						'react-use',
+						'modern-screenshot',
 						'extendable-media-recorder-wav-encoder',
-					],
-					webmidi: ['webmidi'],
-					'standardized-audio-context': ['standardized-audio-context'],
+						'extendable-media-recorder',
+						'webmidi',
+						'standardized-audio-context',
+					];
+					for (const p of chunks) {
+						if (id.includes(`node_modules/${p}/`)) return p;
+					}
+					if (id.includes('app/shared/build/')) return 'shared';
+					return undefined;
 				},
 			},
 		},

@@ -3,6 +3,7 @@ import {
   patchStateNeedsUpgrade,
   upgradePatchState,
 } from "synth.kitchen-shared";
+import { IsNull } from "typeorm";
 
 import { apiHost, apiPort } from "./env";
 import { AppDataSource } from "./data-source";
@@ -51,7 +52,7 @@ const verifyAppStateVersion = async () => {
 };
 
 const cleanupStaleData = async () =>
-  await AppDataSource.getRepository(SavedPatchState).delete({ patch: null });
+  await AppDataSource.getRepository(SavedPatchState).delete({ patch: IsNull() });
 
 const upgradePatchStates = async () =>
   await AppDataSource.transaction(async (manager) => {

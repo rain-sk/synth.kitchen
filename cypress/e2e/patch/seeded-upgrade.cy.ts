@@ -3,7 +3,7 @@ const CURRENT_CONNECTIONS_STATE_VERSION = "0.5.7";
 
 const SEEDED_SLUG = "agile-able-attitude-c090f09e";
 
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 
 describe("patch: boot-time upgrade of seeded patches", () => {
   it("reports no pending state upgrades", () => {

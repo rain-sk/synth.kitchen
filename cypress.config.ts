@@ -5,7 +5,7 @@ const baseUrl = process.env.CYPRESS_BASE_URL ?? "http://localhost:8080";
 export default defineConfig({
   e2e: {
     baseUrl,
-    env: {
+    expose: {
       API_URL: process.env.CYPRESS_API_URL ?? `${baseUrl}/api`,
     },
     video: false,

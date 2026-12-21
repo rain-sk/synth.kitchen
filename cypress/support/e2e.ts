@@ -18,7 +18,7 @@ import "./commands";
 
 //
 Cypress.on("window:before:load", (win: Window) => {
-  if (Cypress.env("audio") === "on") return;
+  if (Cypress.expose("audio") === "on") return;
 
   (win as any).eval(`(function () {
     if (window.__muted) return;

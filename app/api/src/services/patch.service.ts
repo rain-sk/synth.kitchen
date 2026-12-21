@@ -365,7 +365,9 @@ export class PatchService {
 
     patch.state = null;
     await patchRepository.save(patch);
-    await savedPatchStateRepository.delete({ patch: patch });
+    await savedPatchStateRepository.delete(
+      orphanedStates.map((savedState) => savedState.id)
+    );
     await patchRepository.delete({ id: patch.id });
   };
 

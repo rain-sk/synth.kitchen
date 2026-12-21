@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-const api = (path: string) => `${Cypress.env("API_URL")}${path}`;
+const api = (path: string) => `${Cypress.expose("API_URL")}${path}`;
 
 const setJwt = (jwt: string) =>
   cy.window().then((win) => {
