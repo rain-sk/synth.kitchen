@@ -8,8 +8,9 @@ import { jwtSign } from "../utils/jwt-sign";
 import { appOrigin } from "../env";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
+const latencyFloorEnv = parseInt(process.env.REQUEST_CODE_MIN_LATENCY_MS ?? "", 10);
+const REQUEST_CODE_MIN_LATENCY_MS = Number.isFinite(latencyFloorEnv) ? latencyFloorEnv : 2000;
 const CODE_LENGTH = 6;
-const REQUEST_CODE_MIN_LATENCY_MS = 2000;
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
