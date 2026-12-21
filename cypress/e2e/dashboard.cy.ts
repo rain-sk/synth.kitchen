@@ -26,7 +26,18 @@ describe("dashboard", () => {
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	const visit = () => cy.visit("/dashboard");
+	let jwt = "";
+	const visit = () => {
+		if (jwt) {
+			return cy.visit("/dashboard", {
+				onBeforeLoad: (win: Window) => win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+			});
+		}
+		return (cy as any).loginByApi(EMAIL, PASSWORD).then((t: string) => {
+			jwt = t;
+			cy.visit("/dashboard");
+		});
+	};
 
 	it("lists one card per patch, with no placeholder artwork", () => {
 		visit().then(() => {

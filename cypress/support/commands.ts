@@ -176,6 +176,7 @@ Cypress.Commands.add("waitSettled" as any, (selector: string, timeout = 8000) =>
 });
 
 Cypress.Commands.add("visitEditor" as any, (path: string = "/patch/new", extra: object = {}) => {
+  const extraOnBeforeLoad = (extra as any).onBeforeLoad as ((win: Window) => void) | undefined;
   cy.visit(path, {
     ...extra,
     onBeforeLoad: (win: Window) => {
@@ -186,6 +187,7 @@ Cypress.Commands.add("visitEditor" as any, (path: string = "/patch/new", extra: 
         on: () => {},
         onstatechange: null,
       });
+      if (extraOnBeforeLoad) extraOnBeforeLoad(win);
     },
   });
 
