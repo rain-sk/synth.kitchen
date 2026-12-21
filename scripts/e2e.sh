@@ -49,18 +49,29 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 export E2E_SEED_ADMIN="1"
+export REQUEST_CODE_MIN_LATENCY_MS="0"
+DB_RESET_PID=""
+
+join_db() {
+    if [ -n "${DB_RESET_PID:-}" ]; then
+        wait "${DB_RESET_PID}" || { echo "e2e.sh: db reset failed" >&2; exit 1; }
+        DB_RESET_PID=""
+    fi
+    "$ROOT/scripts/db.sh" sweep-e2e
+    phase "swept"
+}
 
 if [ "${E2E_FRESH_DB:-0}" = "1" ]; then
     echo "e2e.sh: E2E_FRESH_DB=1 - dropping the sk-db-dev volume and rebuilding from migrations"
-    "$ROOT/scripts/db.sh" reset
+    "$ROOT/scripts/db.sh" reset &
+    DB_RESET_PID=$!
+    phase "db-reset-bg"
 else
     echo "e2e.sh: reusing sk-db-dev; E2E_FRESH_DB=1 rebuilds it and proves the upgrade chain"
     "$ROOT/scripts/db.sh" up
     "$ROOT/scripts/db.sh" migrate
+    phase "db-ready"
 fi
-phase "db-ready"
-"$ROOT/scripts/db.sh" sweep-e2e
-phase "swept"
 
 find_port() {
     local port=$1
@@ -94,6 +105,7 @@ set -m
 
 if [ "${DEV_E2E:-0}" = "1" ]; then
     echo "e2e.sh: DEV_E2E=1 - dev server, watchers and hmr live"
+    join_db
     npm run dev &
 else
     echo "e2e.sh: serving the production build, no watchers and no hmr (DEV_E2E=1 for the dev server)"
@@ -102,6 +114,7 @@ else
         exit 1
     }
     phase "built"
+    join_db
     npm run serve:e2e &
 fi
 dev_pid=$!
@@ -152,9 +165,30 @@ if [ "${DEV_E2E:-0}" = "1" ]; then
 	wait_shared_build_quiet
 fi
 
+SHARD_1="cypress/e2e/admin-stats.cy.ts,cypress/e2e/account.cy.ts,cypress/e2e/dashboard-preview.cy.ts,cypress/e2e/patch/escape-focus-scroll.cy.ts,cypress/e2e/patch/connector-affordance.cy.ts,cypress/e2e/patch/fork-deletion.cy.ts,cypress/e2e/patch/init.cy.ts,cypress/e2e/analytics.cy.ts,cypress/e2e/patch/add-module.cy.ts,cypress/e2e/patch/reorder-stability.cy.ts,cypress/e2e/patch/random.cy.ts"
+SHARD_2="cypress/e2e/patch/drafts.cy.ts,cypress/e2e/dashboard.cy.ts,cypress/e2e/patch/cables.cy.ts,cypress/e2e/auth-form-focus.cy.ts,cypress/e2e/nav.cy.ts,cypress/e2e/patch/insert-undo-save.cy.ts,cypress/e2e/patch/insert-in-place-geometry.cy.ts,cypress/e2e/patch/new-patch-revert.cy.ts,cypress/e2e/patch/drag-select.cy.ts,cypress/e2e/patch/overview.cy.ts,cypress/e2e/patch/seeded-upgrade.cy.ts"
+SHARD_3="cypress/e2e/patch/toasts.cy.ts,cypress/e2e/auth.cy.ts,cypress/e2e/auth-modal.cy.ts,cypress/e2e/patch/epoch-reactive-modules.cy.ts,cypress/e2e/index.cy.ts,cypress/e2e/patch/cloud.cy.ts,cypress/e2e/patch/undo-redo.cy.ts,cypress/e2e/patch/modules.cy.ts,cypress/e2e/patch/error-boundary.cy.ts,cypress/e2e/patch/draft-revert-feedback.cy.ts,cypress/e2e/patch/toolbar.cy.ts"
+
 phase "cypress-start"
-npm run test:cypress
-test_exit_code=$?
+shard_logs=$(mktemp -d)
+npx cypress run -q --spec "$SHARD_1" >"$shard_logs/1" 2>&1 &
+shard1_pid=$!
+npx cypress run -q --spec "$SHARD_2" >"$shard_logs/2" 2>&1 &
+shard2_pid=$!
+npx cypress run -q --spec "$SHARD_3" >"$shard_logs/3" 2>&1 &
+shard3_pid=$!
+wait "$shard1_pid"
+rc1=$?
+wait "$shard2_pid"
+rc2=$?
+wait "$shard3_pid"
+rc3=$?
+cat "$shard_logs/1" "$shard_logs/2" "$shard_logs/3"
+rm -rf "$shard_logs"
+test_exit_code=0
+if [ "$rc1" -ne 0 ] || [ "$rc2" -ne 0 ] || [ "$rc3" -ne 0 ]; then
+    test_exit_code=1
+fi
 phase "cypress-done rc=$test_exit_code"
 
 cleanup
