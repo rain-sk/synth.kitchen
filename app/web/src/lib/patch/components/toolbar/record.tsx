@@ -21,19 +21,22 @@ export const Record: React.FC = () => {
 
 	const recordingStartTimeRef = useRef(0);
 	const [recordingTime, setRecordingTime] = useState(0);
-
-	let timerCallback: any;
-	timerCallback = useCallback(() => {
-		setRecordingTime(audioContext.currentTime - recordingStartTimeRef.current);
-		if (recording) {
-			setTimeout(timerCallback, 500);
-		}
-	}, [recording]);
+	const streamDestinationRef = useRef<
+		ReturnType<typeof audioContext.current.createMediaStreamDestination>
+	>(undefined);
+	const nameRef = useRef(state.name);
 
 	useEffect(() => {
-		if (recording) {
-			timerCallback();
-		}
+		nameRef.current = state.name;
+	}, [state.name]);
+
+	useEffect(() => {
+		if (!recording) return;
+		setRecordingTime(audioContext.currentTime - recordingStartTimeRef.current);
+		const id = setInterval(() => {
+			setRecordingTime(audioContext.currentTime - recordingStartTimeRef.current);
+		}, 500);
+		return () => clearInterval(id);
 	}, [recording]);
 
 	const handleUnload = useCallback((e: BeforeUnloadEvent) => {
@@ -50,20 +53,27 @@ export const Record: React.FC = () => {
 			window.removeEventListener('beforeunload', handleUnload);
 			setRecording(false);
 			setRecordingTime(0);
-			mediaRecorder.current.onstop = () => {
+			const recorder = mediaRecorder.current;
+			recorder.onstop = () => {
 				const blob = new Blob(chunks.current, {
 					type: 'audio/wav',
 				});
 				chunks.current = undefined;
 
 				const tempAnchor = document.createElement('a');
-				tempAnchor.setAttribute('href', URL.createObjectURL(blob));
-				tempAnchor.setAttribute('download', `${state.name}.wav`);
+				const url = URL.createObjectURL(blob);
+				tempAnchor.setAttribute('href', url);
+				tempAnchor.setAttribute('download', `${nameRef.current}.wav`);
 				tempAnchor.click();
+				setTimeout(() => URL.revokeObjectURL(url), 1000);
 
 				mediaRecorder.current = undefined;
 			};
-			mediaRecorder.current.stop();
+			recorder.stop();
+		}
+		if (resampling.current && streamDestinationRef.current) {
+			resampling.current.disconnect(streamDestinationRef.current);
+			streamDestinationRef.current = undefined;
 		}
 	}, []);
 
@@ -73,6 +83,7 @@ export const Record: React.FC = () => {
 		recordingStartTimeRef.current = audioContext.currentTime;
 		const streamDestination =
 			audioContext.current.createMediaStreamDestination();
+		streamDestinationRef.current = streamDestination;
 		mediaRecorder.current = new MediaRecorder(streamDestination.stream, {
 			mimeType: 'audio/wav',
 		});
