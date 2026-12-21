@@ -70,9 +70,9 @@ export const en = {
 		session: 'session',
 		signOut: 'sign out',
 		privacy: 'privacy',
-		trackingToggle: 'collect anonymous product analytics',
+		trackingToggle: 'opt out of usage data collection',
 		trackingHint:
-			'turning this off stops recording product events for your account and deletes the events already linked to it; you can turn it back on at any time.',
+			'checking this box stops recording product events for your account and deletes the events already linked to it; you can uncheck it at any time.',
 		trackingPolicy: 'read the privacy policy',
 		danger: 'danger zone',
 		delete: 'delete your account',
