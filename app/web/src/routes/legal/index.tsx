@@ -170,7 +170,7 @@ const DatenschutzDE: React.FC = () => (
 		</p>
 		<h3>Anmeldung ohne Passwort</h3>
 		<p>
-			SynthKitchen meldet sich ohne Passwort an: Sie erhalten einen kurzlebigen
+			Synth Kitchen meldet sich ohne Passwort an: Sie erhalten einen kurzlebigen
 			Code per E-Mail. Der Code ist nur wenige Minuten gültig. Die Zustellung erfolgt über MailerSend (siehe Abschnitt 5).
 			Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
@@ -201,7 +201,7 @@ const DatenschutzDE: React.FC = () => (
 		</p>
 		<h3>Produkt-Analyse</h3>
 		<p>
-			SynthKitchen erfasst first-party Produkt-Analyse, um die Nutzung der
+			Synth Kitchen erfasst first-party Produkt-Analyse, um die Nutzung der
 			Anwendung
 			zu verstehen: wann eine Seite besucht wird, wann der Editor geöffnet wird,
 			welche Patches angesehen werden, ob Speichern eine Anmeldung verlangt, ob
@@ -392,7 +392,7 @@ const DatenschutzEN: React.FC = () => (
 		</p>
 		<h3>Product analytics</h3>
 		<p>
-			SynthKitchen records first-party product analytics to understand how the
+			Synth Kitchen records first-party product analytics to understand how the
 			application is used: when a page is visited, when the editor is opened,
 			which patches are viewed, whether saving asks you to sign in, whether a
 			patch is saved or duplicated, and the mapping of a visit to an account at
