@@ -4,6 +4,10 @@ set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+PHASE_T0=$(date +%s)
+phase() { echo "e2e-phase: $1 +$(( $(date +%s) - PHASE_T0 ))s"; }
+phase "start"
+
 kill_tree() {
     local pid=$1 sig=${2:-TERM} depth=${3:-0}
     [ "$depth" -gt 6 ] && return
@@ -54,7 +58,9 @@ else
     "$ROOT/scripts/db.sh" up
     "$ROOT/scripts/db.sh" migrate
 fi
+phase "db-ready"
 "$ROOT/scripts/db.sh" sweep-e2e
+phase "swept"
 
 find_port() {
     local port=$1
@@ -82,6 +88,7 @@ api_port=$(find_port "${API_PORT:-3000}")
 export API_PORT="$api_port"
 export VITE_API_ORIGIN="http://localhost:$api_port"
 echo "e2e.sh: api on $api_port"
+phase "ports"
 
 set -m
 
@@ -94,6 +101,7 @@ else
         echo "e2e.sh: build failed" >&2
         exit 1
     }
+    phase "built"
     npm run serve:e2e &
 fi
 dev_pid=$!
@@ -110,6 +118,7 @@ until [ "$(curl -sf "$CYPRESS_BASE_URL/api/health" 2>/dev/null)" = "OK" ]; do
     sleep 1
 done
 echo "e2e.sh: stack healthy, running cypress"
+phase "stack-healthy"
 
 wait_shared_build_quiet() {
 	local SHARED_BUILD="$ROOT/app/shared/build/index.js" last="" stable=0 tries=0 now
@@ -143,8 +152,10 @@ if [ "${DEV_E2E:-0}" = "1" ]; then
 	wait_shared_build_quiet
 fi
 
+phase "cypress-start"
 npm run test:cypress
 test_exit_code=$?
+phase "cypress-done rc=$test_exit_code"
 
 cleanup
 
