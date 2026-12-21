@@ -6,6 +6,7 @@ import {
 	IStereoPannerNode,
 } from 'standardized-audio-context';
 import {
+	COMPRESSOR_STATE_VERSIONS,
 	CLOCK_STATE_VERSIONS,
 	DELAY_STATE_VERSIONS,
 	ENVELOPE_STATE_VERSIONS,
@@ -71,7 +72,7 @@ const initClock = (
 const compressorStateFromNode = (
 	node: IDynamicsCompressorNode<IAudioContext>,
 ): ModuleState['COMPRESSOR'] => ({
-	version: CLOCK_STATE_VERSIONS[0],
+	version: COMPRESSOR_STATE_VERSIONS[0],
 	attack: parseFloat(Number(node.attack.value).toPrecision(8)),
 	knee: node.knee.value,
 	ratio: node.ratio.value,
