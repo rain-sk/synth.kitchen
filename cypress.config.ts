@@ -9,7 +9,7 @@ export default defineConfig({
       API_URL: process.env.CYPRESS_API_URL ?? `${baseUrl}/api`,
     },
     video: false,
-    screenshotOnRunFailure: false,
+    screenshotOnRunFailure: true,
     watchForFileChanges: true,
   },
 });
