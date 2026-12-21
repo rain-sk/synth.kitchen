@@ -1,9 +1,21 @@
 describe("admin stats dashboard", () => {
 	const ADMIN_EMAIL = ["skci-admin", "synth.kitchen"].join("@");
 	const PERIODS = ["24h", "7d", "30d"];
+	let adminJwt = "";
 
 	const jwtOf = (win: Window): string =>
 		JSON.parse(win.localStorage.getItem("jwt") as string) as string;
+
+	before(() => {
+		cy.loginByApi(ADMIN_EMAIL).then((jwt) => {
+			adminJwt = jwt;
+		});
+	});
+
+	const restoreAdmin = () => {
+		cy.visit("/");
+		cy.window().then((win) => win.localStorage.setItem("jwt", JSON.stringify(adminJwt)));
+	};
 
 	const getStats = (token: string) =>
 		cy.request({
@@ -24,9 +36,8 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("admin gets counts and rates per period for every metric row", () => {
-		cy.register(ADMIN_EMAIL);
-		cy.window().then((win) => {
-			getStats(jwtOf(win)).then((res) => {
+		cy.window().then(() => {
+			getStats(adminJwt).then((res) => {
 				expect(res.status).to.eq(200);
 				const body = res.body as {
 					rows: Array<{ key: string; counts: Record<string, number>; rates: Record<string, number | null> }>;
@@ -59,9 +70,8 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("/auth/user exposes the admin flag", () => {
-		cy.register(ADMIN_EMAIL);
-		cy.window().then((win) => {
-			cy.request({ url: "/api/auth/user", headers: { Authorization: `Bearer ${jwtOf(win) }` } })
+		cy.window().then(() => {
+			cy.request({ url: "/api/auth/user", headers: { Authorization: `Bearer ${adminJwt}` } })
 				.its("body.user.admin")
 				.should("eq", true);
 		});
@@ -71,11 +81,10 @@ describe("admin stats dashboard", () => {
 		cy.request({ url: "/api/admin/stats/series", failOnStatusCode: false })
 			.its("status")
 			.should("eq", 401);
-		cy.register(ADMIN_EMAIL);
-		cy.window().then((win) => {
+		cy.window().then(() => {
 			cy.request({
 				url: "/api/admin/stats/series?days=7",
-				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+				headers: { Authorization: `Bearer ${adminJwt}` },
 			}).then((res) => {
 				expect(res.status).to.eq(200);
 				const body = res.body as {
@@ -100,12 +109,11 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("day filter switches overview to day-vs-prior-day windows", () => {
-		cy.register(ADMIN_EMAIL);
 		const today = new Date().toISOString().slice(0, 10);
-		cy.window().then((win) => {
+		cy.window().then(() => {
 			cy.request({
 				url: `/api/admin/stats?day=${today}`,
-				headers: { Authorization: `Bearer ${jwtOf(win)}` },
+				headers: { Authorization: `Bearer ${adminJwt}` },
 			}).then((res) => {
 				expect(res.status).to.eq(200);
 				const body = res.body as { periods: Array<{ key: string; label: string }> };
@@ -115,7 +123,7 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("admin sees the sub-page layout: overview tables at /admin, funnel at /admin/funnel; non-admin is denied", () => {
-		cy.register(ADMIN_EMAIL);
+		restoreAdmin();
 		cy.visit("/admin");
 		cy.get('[data-testid="admin-nav"] a', { timeout: 20000 }).should("have.length", 4);
 		cy.get('[data-testid="admin-nav"] a.on').should("contain.text", "Overview");
@@ -156,9 +164,8 @@ describe("admin stats dashboard", () => {
 		cy.request({ url: "/api/admin/stats/cohorts?stage=editor", failOnStatusCode: false })
 			.its("status")
 			.should("eq", 401);
-		cy.register(ADMIN_EMAIL);
-		cy.window().then((win) => {
-			const token = jwtOf(win);
+		cy.window().then(() => {
+			const token = adminJwt;
 			cy.request({
 				url: "/api/admin/stats/cohorts?stage=bogus",
 				headers: { Authorization: `Bearer ${token}` },
@@ -210,7 +217,6 @@ describe("admin stats dashboard", () => {
 		cy.request({ url: "/api/admin/stats/crosstabs", failOnStatusCode: false })
 			.its("status")
 			.should("eq", 401);
-		cy.register(ADMIN_EMAIL);
 		const landingVisitor = crypto.randomUUID();
 		cy.request("POST", "/api/analytics/event", {
 			visitorId: landingVisitor,
@@ -225,8 +231,8 @@ describe("admin stats dashboard", () => {
 		})
 			.its("status")
 			.should("eq", 204);
-		cy.window().then((win) => {
-			const headers = { Authorization: `Bearer ${jwtOf(win)}` };
+		cy.window().then(() => {
+			const headers = { Authorization: `Bearer ${adminJwt}` };
 			cy.request({
 				url: "/api/admin/stats/crosstabs?window=30d",
 				headers,
@@ -269,7 +275,6 @@ describe("admin stats dashboard", () => {
 		cy.request({ url: "/api/admin/stats/timeline", failOnStatusCode: false })
 			.its("status")
 			.should("eq", 401);
-		cy.register(ADMIN_EMAIL);
 		const visitorId = crypto.randomUUID();
 		const patchId = crypto.randomUUID();
 		cy.request("POST", "/api/analytics/event", {
@@ -292,8 +297,8 @@ describe("admin stats dashboard", () => {
 		})
 			.its("status")
 			.should("eq", 204);
-		cy.window().then((win) => {
-			const headers = { Authorization: `Bearer ${jwtOf(win)}` };
+		cy.window().then(() => {
+			const headers = { Authorization: `Bearer ${adminJwt}` };
 			cy.request({
 				url: "/api/admin/stats/timeline",
 				failOnStatusCode: false,
@@ -350,7 +355,7 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("clicking a funnel row opens its cohort panel", () => {
-		cy.register(ADMIN_EMAIL);
+		restoreAdmin();
 		cy.visit("/admin/funnel");
 		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should("have.length", 3);
 		cy.get('[data-testid="admin-cohort"]').should("not.exist");
@@ -372,7 +377,7 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("drill state does not leak across sub-pages", () => {
-		cy.register(ADMIN_EMAIL);
+		restoreAdmin();
 		cy.visit("/admin/funnel");
 		cy.get('[data-testid="cohort-row"]', { timeout: 20000 }).should(
 			"have.length.at.least",
@@ -391,7 +396,7 @@ describe("admin stats dashboard", () => {
 	});
 
 	it("chart day selection filters the tables to that day vs prior", () => {
-		cy.register(ADMIN_EMAIL);
+		restoreAdmin();
 		cy.visit("/admin");
 		cy.get("svg.admin-chart", { timeout: 20000 }).should("exist");
 		cy.get('[data-testid="admin-day-chip"]').should("not.exist");
