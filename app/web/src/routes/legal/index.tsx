@@ -177,8 +177,7 @@ const DatenschutzDE: React.FC = () => (
 		<h3>Ihre Inhalte</h3>
 		<p>
 			Von Ihnen erstellte Patches werden serverseitig gespeichert: Name, URL-Slug,
-			Graph-Zustand und hochgeladene Audio-Beispiele. <strong>Patches sind
-			standardmäßig öffentlich</strong> — Ihr Benutzername und der Patch sind für
+			Graph-Zustand und hochgeladene Audio-Beispiele. Patches sind standardmäßig öffentlich — Ihr Benutzername und der Patch sind für
 			alle sichtbar. Sie können jeden Patch jederzeit löschen. Rechtsgrundlage:
 			Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
@@ -226,9 +225,7 @@ const DatenschutzDE: React.FC = () => (
 			(Schlüssel <code>synth.kitchen:visitor</code>). Ihr Zugriff unterliegt
 			§ 25 TDDDG; die Verarbeitung ist hier offen dokumentiert und über den
 			Opt-out abschaltbar. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO
-			(berechtigtes Interesse am Verständnis der Produktnutzung); die
-			datenschutzfreundliche Ausgestaltung — minimale Datenerfassung,
-			EU-Selbsthosting — überwiegt dieses Interesse.
+			(berechtigtes Interesse am Verständnis der Produktnutzung).
 		</p>
 		<p>
 			Opt-out: Kontoinhaber schalten die Analyse auf der Kontoseite ab; damit
@@ -286,7 +283,7 @@ const DatenschutzDE: React.FC = () => (
 		<h2>5. Auftragsverarbeiter und Hosting</h2>
 		<ul>
 			<li>
-				<strong>Hetzner Online GmbH</strong> (Deutschland/Finnland) — Cloud-
+				<strong>Hetzner Online GmbH</strong> (Deutschland) — Cloud-
 				Hosting für Anwendung, Datenbank und Captcha; gesamte Produktiv-
 				Infrastruktur in der EU. Art. 28 DSGVO über die Hetzner-Standard-
 				bedingungen.
@@ -302,8 +299,7 @@ const DatenschutzDE: React.FC = () => (
 		<p>
 			Zwischen Ihnen und uns (contact@synth.kitchen) läuft E-Mail über übliche
 			E-Mail-Infrastruktur; diese Adresse wird über Proton AG (Schweiz)
-			zugestellt — das ist die eigene Post des Betreibers, kein Datenfluss der
-			Anwendung.
+			zugestellt.
 		</p>
 		<h2>6. Speicherdauer</h2>
 		<p>
@@ -373,7 +369,7 @@ const DatenschutzEN: React.FC = () => (
 		<h3>Your content</h3>
 		<p>
 			Patches you create are stored server-side: name, URL slug, graph state, and
-			any audio samples you upload. <strong>Patches are public by default</strong> —
+			any audio samples you upload. Patches are public by default —
 			your username and the patch are visible to everyone. You can delete any
 			patch at any time. Legal basis: Art. 6(1)(b) GDPR.
 		</p>
@@ -417,8 +413,7 @@ const DatenschutzEN: React.FC = () => (
 			<code>synth.kitchen:visitor</code>). Accessing it falls under § 25 TDDDG;
 			the processing is documented here and can be switched off via the opt-out.
 			Legal basis: Art. 6(1)(f) GDPR (legitimate interest in understanding
-			product usage); the privacy-friendly design — minimal data, EU
-			self-hosting — outweighs that interest.
+			product usage).
 		</p>
 		<p>
 			Opt-out: account holders switch the analytics off on the account page; that
@@ -473,7 +468,7 @@ const DatenschutzEN: React.FC = () => (
 		<h2>5. Processors and hosting</h2>
 		<ul>
 			<li>
-				<strong>Hetzner Online GmbH</strong> (Germany/Finland) — cloud hosting
+				<strong>Hetzner Online GmbH</strong> (Germany) — cloud hosting
 				for application, database, and captcha; all production infrastructure is
 				inside the EU. Art. 28 GDPR via Hetzner's standard terms.
 			</li>
@@ -487,8 +482,7 @@ const DatenschutzEN: React.FC = () => (
 		</ul>
 		<p>
 			Email between you and us (contact@synth.kitchen) travels over standard email
-			infrastructure; that address is delivered via Proton AG (Switzerland) — the
-			operator's own mail routing, not a data flow of the application.
+			infrastructure; that address is delivered via Proton AG (Switzerland).
 		</p>
 		<h2>6. Retention</h2>
 		<p>
