@@ -41,7 +41,7 @@ Cypress.Commands.add("apiSignIn" as any, (email: string) => {
 });
 
 Cypress.Commands.add("register" as any, (email: string, password?: string) => {
-  cy.visit("/logout").wait(1000);
+  cy.visit("/logout");
   cy.visit("/login");
   cy.intercept("POST", "/api/auth/request-code").as("rc");
   cy.get("#email").focus().type(email);

@@ -26,8 +26,7 @@ describe("dashboard", () => {
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	const visit = () =>
-		(cy as any).loginByApi(EMAIL, PASSWORD).then(() => cy.visit("/dashboard"));
+	const visit = () => cy.visit("/dashboard");
 
 	it("lists one card per patch, with no placeholder artwork", () => {
 		visit().then(() => {

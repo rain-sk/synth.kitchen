@@ -3,8 +3,11 @@
 
   describe("auth", () => {
     beforeEach(() => {
-      (cy as any).delete(testEmail);
       cy.clearAllLocalStorage();
+    });
+
+    after(() => {
+      (cy as any).delete(testEmail);
     });
 
     it("signs in through the email-code flow (new account)", () => {
@@ -38,7 +41,7 @@
       });
       cy.url().should("include", "/dashboard");
 
-      cy.visit("/logout").wait(1500);
+      cy.visit("/logout");
       cy.visit("/login");
       cy.get("#email", { timeout: 15000 }).focus().type(testEmail);
       cy.get("#submit").click();

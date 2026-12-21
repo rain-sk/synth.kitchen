@@ -12,15 +12,6 @@ const typeKeepingFocus = (id: string, text: string) => {
 };
 
 describe("auth form focus", () => {
-	beforeEach(() => {
-		cy.visit("/logout");
-		cy.deleteUserByApi(EMAIL);
-	});
-
-	after(() => {
-		cy.deleteUserByApi(EMAIL);
-	});
-
 	it("moves focus to the error summary when a submission fails", () => {
 		cy.visit("/login");
 		cy.intercept("POST", "/api/auth/request-code").as("rc");
