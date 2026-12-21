@@ -170,10 +170,10 @@ const DatenschutzDE: React.FC = () => (
 		</p>
 		<h3>Anmeldung ohne Passwort</h3>
 		<p>
-			Es gibt keine Passwörter — synth.kitchen meldet sich ohne Passwort an: Sie
-			erhalten einen kurzlebigen Code per E-Mail. Der Code ist nur wenige Minuten
-			gültig und danach wertlos. Die Zustellung erfolgt über MailerSend (siehe
-			Abschnitt 5). Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+			SynthKitchen meldet sich ohne Passwort an: Sie erhalten einen kurzlebigen
+			Code per E-Mail. Der Code ist nur wenige Minuten gültig und danach
+			wertlos. Die Zustellung erfolgt über MailerSend (siehe Abschnitt 5).
+			Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
 		<h3>Ihre Inhalte</h3>
 		<p>
@@ -186,8 +186,8 @@ const DatenschutzDE: React.FC = () => (
 		<h3>Sitzung</h3>
 		<p>
 			Nach der Anmeldung erhalten Sie ein JSON Web Token, das im localStorage
-			Ihres Browsers gespeichert wird — nicht in einem Cookie. Es authentisiert Sie
-			gegenüber der API. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+			Ihres Browsers gespeichert wird. Es authentisiert Sie gegenüber der API.
+			Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
 		<h3>Lokale Entwürfe</h3>
 		<p>
@@ -198,109 +198,91 @@ const DatenschutzDE: React.FC = () => (
 		<h3>Captcha</h3>
 		<p>
 			An- und Abmeldung werden durch ein Captcha geschützt, das wir auf eigener
-			Infrastruktur (cap.synth.kitchen) betreiben. Es werden keine Captcha-Daten
-			an Dritte übermittelt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO
-			(Missbrauchsschutz).
+			Infrastruktur (cap.synth.kitchen) betreiben. Rechtsgrundlage: Art. 6 Abs. 1
+			lit. f DSGVO (Missbrauchsschutz).
 		</p>
 		<h3>Produkt-Analyse</h3>
 		<p>
-			SynthKitchen erfasst first-party Produkt-Analyse: wann eine Seite
-			besucht wird, wann der Editor geöffnet wird, welche Patches angesehen
-			werden, ob Speichern eine Anmeldung verlangt, ob ein Patch
-			gespeichert oder dupliziert wird sowie die Zuordnung eines Besuchs
-			zu einem Konto bei der Anmeldung. Die
-			Analyse läuft ausschließlich auf unserem eigenen Server (Hetzner,
-			EU). Es gehen keine Daten an Dritte, es gibt kein
-			sitenübergreifendes Tracking, kein Profiling und keinen Verkauf von
-			Daten. In der Analyse werden keine IP-Adressen gespeichert.
+			SynthKitchen erfasst first-party Produkt-Analyse, um die Nutzung der
+			Anwendung
+			zu verstehen: wann eine Seite besucht wird, wann der Editor geöffnet wird,
+			welche Patches angesehen werden, ob Speichern eine Anmeldung verlangt, ob
+			ein Patch gespeichert oder dupliziert wird sowie die Zuordnung eines
+			Besuchs zu einem Konto bei der Anmeldung. Die Analyse läuft
+			ausschließlich auf unserem eigenen Server (Hetzner, EU).
 		</p>
 		<p>
-			Kennung: Eine zufällige, pseudonyme UUID wird in Ihrem Browser unter
-			<code>synth.kitchen:visitor</code> gespeichert — im localStorage,
-			nicht in einem Cookie. Sie identifiziert kein Personalprofil, aber
-			nach deutschem Recht (§ 25 TDDDG) ist auch der Zugriff auf
-			pseudonyme Daten ein Zugriff auf Informationen auf Ihrem Endgerät;
-			einen Ausnahmetatbestand nach § 25 Abs. 2 TDDDG beanspruchen wir
-			deshalb nicht. Statt dessen legen wir die Verarbeitung
-			offen und bieten einen Opt-out. Rechtsgrundlage: Art. 6 Abs. 1 lit. f
-			DSGVO (berechtigtes Interesse am Verständnis der Produktnutzung);
-			Abwägung: die datenschutzfreundliche Ausgestaltung — minimale Daten,
-			keine IP-Adressen, EU-Selbsthosting — überwiegt dieses Interesse.
+			Pro Ereignis gespeichert: Ereignisart, Zeitstempel, die zufällige
+			Besuchskennung, bei angemeldeter Nutzung die Konto-Kennung, ggf. eine
+			Patch-Kennung sowie Seitenkontext — aktuelle Seite, Referrer-Herkunft,
+			Gerätetyp, Browsertyp.
 		</p>
 		<p>
 			Erfasste Ereignisarten: Sitzungsstart, Seitenaufrufe, Editor- und
-			Patch-Ansichten, Aufforderung beim Speichern, Speichern,
-			Duplizieren und Kontozuordnung bei der Anmeldung.
+			Patch-Ansichten, Aufforderung beim Speichern, Speichern, Duplizieren und
+			Kontozuordnung bei der Anmeldung.
 		</p>
 		<p>
-			Opt-out: Kontoinhaber können die Analyse auf der Kontoseite mit
-			einem Schalter abschalten; die Einstellung ist am Konto gebunden,
-			bereits erfasste, dem Konto zugeordnete Ereignisse werden dabei
-			gelöscht und die im Browser gespeicherte Kennung durch eine neue
-			zufällige UUID ersetzt. Ohne Konto gibt es keinen Opt-out-Schalter —
-			auf anonyme Besuche stützt sich die Offenlegung oben; Ihr
-			Widerspruchsrecht nach Art. 21 DSGVO bleibt jederzeit bestehen
+			Die Besuchskennung ist eine zufällige, pseudonyme UUID im localStorage
+			(Schlüssel <code>synth.kitchen:visitor</code>). Ihr Zugriff unterliegt
+			§ 25 TDDDG; die Verarbeitung ist hier offen dokumentiert und über den
+			Opt-out abschaltbar. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO
+			(berechtigtes Interesse am Verständnis der Produktnutzung); die
+			datenschutzfreundliche Ausgestaltung — minimale Datenerfassung,
+			EU-Selbsthosting — überwiegt dieses Interesse.
+		</p>
+		<p>
+			Opt-out: Kontoinhaber schalten die Analyse auf der Kontoseite ab; damit
+			werden dem Konto zugeordnete Ereignisse gelöscht und die Besuchskennung
+			durch eine neue zufällige UUID ersetzt. Der Schalter ist am Konto
+			gebunden; für anonyme Besuche gilt die Offenlegung oben, und das
+			Widerspruchsrecht nach Art. 21 DSGVO steht jederzeit zur Verfügung
 			(Abschnitt 7).
 		</p>
 		<h3>Browserspeicher</h3>
 		<p>
-			Die Anwendung legt in Ihrem Browser folgende Schlüssel ab (sofern
-			nicht anders angegeben im localStorage):
+			Die Anwendung legt in Ihrem Browser folgende Schlüssel ab (sofern nicht
+			anders angegeben im localStorage):
 		</p>
 		<ul>
 			<li>
 				<code>jwt</code> — Anmelde-Token (Sitzung).
 			</li>
 			<li>
-				<code>synth.kitchen:visitor</code> — pseudonyme
-				Analyse-Kennung (siehe oben).
+				<code>synth.kitchen:visitor</code> — pseudonyme Analyse-Kennung
+				(siehe oben).
 			</li>
 			<li>
 				<code>synth.kitchen:tracking-optout</code> — Opt-out-Schalter;
 				vorhanden nur, solange die Analyse abgestellt ist.
 			</li>
 			<li>
-				<code>synth.kitchen:draft:&lt;patch&gt;</code> — lokale
-				Entwürfe.
+				<code>synth.kitchen:draft:&lt;patch&gt;</code> — lokale Entwürfe.
 			</li>
 			<li>
-				<code>synth.kitchen:session</code> (sessionStorage) — Markierung
-				für den erfassten Sitzungsstart.
+				<code>synth.kitchen:session</code> (sessionStorage) — Markierung für
+				den erfassten Sitzungsstart.
 			</li>
 		</ul>
 		<h3>Server-Protokollierung</h3>
 		<p>
-			Der Betrieb gespeichert bis heute keine Zugriffsprotokolle über die für den
-			Betrieb technisch erforderlichen Ausnahmen hinaus. Sollte künftig
+			Zurzeit werden keine Zugriffsprotokolle gespeichert. Sollte künftig
 			Sicherheitsprotokollierung (Zeitstempel, IP-Adresse, angeforderte URL,
 			HTTP-Status, Browser-Kennung) zur Abwehr von Missbrauch aktiviert werden,
 			geschieht dies auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO; die Einträge
 			werden spätestens nach 14 Tagen gelöscht.
 		</p>
-		<h2>4. Was wir nicht tun</h2>
+		<h2>4. Merkmale der Anwendung</h2>
 		<ul>
 			<li>
-				<strong>Keine Werbung, keine Skripte und Embeds von Dritten.</strong>{' '}
-				Keine Werbenetzwerke, keine Analyse-Drittanbieter, keine
-				fremden Inhalte. Die einzige Analyse ist die first-party
-				Produkt-Analyse aus Abschnitt 3.
+				Die Anwendung ist werbefrei und besteht vollständig aus eigener
+				Software.
 			</li>
 			<li>
-				<strong>Keine Cookies.</strong> Die Site setzt keine Cookies.
-				Der Browserspeicher ist auf die in Abschnitt 3 gelisteten
-				Schlüssel beschränkt; für die zwingend erforderlichen
-				(Anmeldung, Entwürfe) stützen wir uns auf § 25 Abs. 2 TDDDG,
-				für die Analyse-Schlüssel erheben wir keinen
-				Ausnahme-Anspruch — siehe Abschnitt 3.
+				Die Site arbeitet ohne Cookies; der Browserspeicher besteht aus den in
+				Abschnitt 3 gelisteten Schlüsseln.
 			</li>
-			<li>
-				<strong>Kein Verkauf, keine Weitergabe</strong> von Daten an Dritte zu
-				Irgendzweckem.
-			</li>
-			<li>
-				<strong>Keine Passwörter</strong> — wir speichern keine, es gibt in
-				unserer Datenbank nichts derartiges, das leaken könnte.
-			</li>
+			<li>Die erhobenen Daten bleiben auf unserer Infrastruktur.</li>
 		</ul>
 		<h2>5. Auftragsverarbeiter und Hosting</h2>
 		<ul>
@@ -385,9 +367,9 @@ const DatenschutzEN: React.FC = () => (
 		</p>
 		<h3>Passwordless sign-in</h3>
 		<p>
-			There are no passwords — you receive a short-lived code by email. The code
-			is valid for a few minutes and worthless afterwards. Delivery is handled by
-			MailerSend (section 5). Legal basis: Art. 6(1)(b) GDPR.
+			You sign in without a password: you receive a short-lived code by email.
+			The code is valid for a few minutes and worthless afterwards. Delivery is
+			handled by MailerSend (section 5). Legal basis: Art. 6(1)(b) GDPR.
 		</p>
 		<h3>Your content</h3>
 		<p>
@@ -399,8 +381,8 @@ const DatenschutzEN: React.FC = () => (
 		<h3>Session</h3>
 		<p>
 			After sign-in you receive a JSON Web Token stored in your browser's
-			localStorage — not in a cookie. It authenticates you to the API. Legal
-			basis: Art. 6(1)(b) GDPR.
+			localStorage. It authenticates you to the API. Legal basis: Art. 6(1)(b)
+			GDPR.
 		</p>
 		<h3>Local drafts</h3>
 		<p>
@@ -410,48 +392,46 @@ const DatenschutzEN: React.FC = () => (
 		<h3>Captcha</h3>
 		<p>
 			Sign-up and sign-in are protected by a captcha operated by us on our own
-			infrastructure (cap.synth.kitchen). No captcha data is sent to any third
-			party. Legal basis: Art. 6(1)(f) GDPR (abuse protection).
+			infrastructure (cap.synth.kitchen). Legal basis: Art. 6(1)(f) GDPR (abuse
+			protection).
 		</p>
 		<h3>Product analytics</h3>
 		<p>
-			SynthKitchen records first-party product analytics: when a page is
-			visited, when the editor is opened, which patches are viewed, whether
-			saving asks you to sign in, whether a patch is saved or duplicated,
-			and the mapping of a visit to an account at sign-up. The analytics
-			run solely on our own server (Hetzner, EU). No data goes to third
-			parties, there is no cross-site tracking, no profiling, and no sale
-			of data. No IP addresses are stored in the analytics.
+			SynthKitchen records first-party product analytics to understand how the
+			application is used: when a page is visited, when the editor is opened,
+			which patches are viewed, whether saving asks you to sign in, whether a
+			patch is saved or duplicated, and the mapping of a visit to an account at
+			sign-up. The analytics run solely on our own server (Hetzner, EU).
 		</p>
 		<p>
-			Identifier: a random pseudonymous UUID is stored in your browser under{' '}
-			<code>synth.kitchen:visitor</code> — in localStorage, not in a cookie.
-			It builds no personal profile, but under German law (§ 25 TDDDG)
-			accessing pseudonymous data is still a terminal storage access; we
-			claim no exemption for it. Instead we disclose the processing and
-			offer an opt-out. Legal basis: Art. 6(1)(f) GDPR (legitimate interest
-			in understanding product usage); balancing: the privacy-friendly
-			design — minimal data, no IP addresses, EU self-hosting — outweighs
-			that interest.
+			Per event we store: event type, timestamp, the random visitor identifier,
+			the account identifier when you are signed in, optionally a patch
+			identifier, and page context — current page, referrer origin, device type,
+			browser type.
 		</p>
 		<p>
-			Event types recorded: session start, page views, editor and patch
-			views, save prompts, saves, duplications, and account mapping at
-			sign-up.
+			Event types recorded: session start, page views, editor and patch views,
+			save prompts, saves, duplications, and account mapping at sign-up.
 		</p>
 		<p>
-			Opt-out: account holders can switch the analytics off on the account
-			page; the setting is bound to the account, events already linked to
-			the account are deleted with it, and the identifier stored in the
-			browser is replaced with a new random UUID. Without an account
-			there is no opt-out switch — anonymous visits rest on the disclosure
-			above; your right to object under Art. 21 GDPR remains at all times
-			(section 7).
+			The visitor identifier is a random pseudonymous UUID in localStorage (key{' '}
+			<code>synth.kitchen:visitor</code>). Accessing it falls under § 25 TDDDG;
+			the processing is documented here and can be switched off via the opt-out.
+			Legal basis: Art. 6(1)(f) GDPR (legitimate interest in understanding
+			product usage); the privacy-friendly design — minimal data, EU
+			self-hosting — outweighs that interest.
+		</p>
+		<p>
+			Opt-out: account holders switch the analytics off on the account page; that
+			deletes events linked to the account and replaces the visitor identifier
+			with a new random UUID. The switch is bound to the account; for anonymous
+			visits the disclosure above applies, and the right to object under Art. 21
+			GDPR remains available at all times (section 7).
 		</p>
 		<h3>Browser storage</h3>
 		<p>
-			The app stores the following keys in your browser (in localStorage
-			unless noted otherwise):
+			The app stores the following keys in your browser (in localStorage unless
+			noted otherwise):
 		</p>
 		<ul>
 			<li>
@@ -469,37 +449,27 @@ const DatenschutzEN: React.FC = () => (
 				<code>synth.kitchen:draft:&lt;patch&gt;</code> — local drafts.
 			</li>
 			<li>
-				<code>synth.kitchen:session</code> (sessionStorage) — marker for
-				the recorded session start.
+				<code>synth.kitchen:session</code> (sessionStorage) — marker for the
+				recorded session start.
 			</li>
 		</ul>
 		<h3>Server logs</h3>
 		<p>
-			The operation keeps no access logs beyond what is technically necessary to
-			run the service. Should security logging (timestamp, IP address, requested
-			URL, HTTP status, user agent) ever be enabled to fight abuse, it rests on
-			Art. 6(1)(f) GDPR and entries are deleted after at most 14 days.
+			No access logs are kept at this time. Should security logging (timestamp,
+			IP address, requested URL, HTTP status, user agent) ever be enabled to
+			fight abuse, it rests on Art. 6(1)(f) GDPR and entries are deleted after
+			at most 14 days.
 		</p>
-		<h2>4. What we do NOT do</h2>
+		<h2>4. Properties of the application</h2>
 		<ul>
 			<li>
-				<strong>No advertising, no third-party scripts or embeds.</strong> No
-				ad networks, no third-party analytics, no foreign content. The only
-				analytics is the first-party product analytics of section 3.
+				The application is ad-free and consists entirely of our own software.
 			</li>
 			<li>
-				<strong>No cookies.</strong> The site sets no cookies. Browser
-				storage is limited to the keys listed in section 3; for the
-				essential ones (sign-in, drafts) we rely on § 25(2) TDDDG, and
-				for the analytics keys we claim no exemption — see section 3.
+				The site works without cookies; browser storage consists of the keys
+				listed in section 3.
 			</li>
-			<li>
-				<strong>No sale or sharing</strong> of data with anyone, for any purpose.
-			</li>
-			<li>
-				<strong>No passwords</strong> — we store none; there is nothing of the
-				kind in our database to leak.
-			</li>
+			<li>Collected data stays on our own infrastructure.</li>
 		</ul>
 		<h2>5. Processors and hosting</h2>
 		<ul>
@@ -526,20 +496,19 @@ const DatenschutzEN: React.FC = () => (
 			Account and content: until deletion. In-app account deletion removes account,
 			patches, and states immediately; individual patches can be deleted
 			separately. Deletion by email is possible at any time, no reason needed.
-			Sign-in codes: minutes. Raw product-analytics events: at most 12
-			months, then aggregated or deleted. Log data: as in section 3. If the
-			project is ever shut down, personal data will be deleted — there is no
-			successor organisation.
+			Sign-in codes: minutes. Raw product-analytics events: at most 12 months,
+			then aggregated or deleted. Log data: as in section 3. If the project is
+			ever shut down, personal data will be deleted — there is no successor
+			organisation.
 		</p>
 		<h2>7. Your rights</h2>
 		<p>
 			You have the right to access (Art. 15), rectification (Art. 16), erasure
 			(Art. 17), restriction (Art. 18), portability (Art. 20 — patch data is
 			exportable from the app), and objection (Art. 21). Exercise via in-app
-			deletion or email contact@synth.kitchen; we answer within one month.
-			You may object to the product analytics at any time (Art. 21 GDPR);
-			account holders also have the opt-out switch on the account page
-			(section 3).
+			deletion or email contact@synth.kitchen; we answer within one month. You
+			may object to the product analytics at any time (Art. 21 GDPR); account
+			holders also have the opt-out switch on the account page (section 3).
 		</p>
 		<p>You may also lodge a complaint with a supervisory authority, in particular:</p>
 		<blockquote>
