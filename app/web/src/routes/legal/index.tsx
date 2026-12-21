@@ -171,8 +171,7 @@ const DatenschutzDE: React.FC = () => (
 		<h3>Anmeldung ohne Passwort</h3>
 		<p>
 			SynthKitchen meldet sich ohne Passwort an: Sie erhalten einen kurzlebigen
-			Code per E-Mail. Der Code ist nur wenige Minuten gültig und danach
-			wertlos. Die Zustellung erfolgt über MailerSend (siehe Abschnitt 5).
+			Code per E-Mail. Der Code ist nur wenige Minuten gültig. Die Zustellung erfolgt über MailerSend (siehe Abschnitt 5).
 			Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 		</p>
 		<h3>Ihre Inhalte</h3>
@@ -368,7 +367,7 @@ const DatenschutzEN: React.FC = () => (
 		<h3>Passwordless sign-in</h3>
 		<p>
 			You sign in without a password: you receive a short-lived code by email.
-			The code is valid for a few minutes and worthless afterwards. Delivery is
+			The code is valid for a few minutes. Delivery is
 			handled by MailerSend (section 5). Legal basis: Art. 6(1)(b) GDPR.
 		</p>
 		<h3>Your content</h3>
