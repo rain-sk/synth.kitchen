@@ -49,6 +49,9 @@ export class Patch implements SharedPatch {
   @OneToMany(() => Patch, (patch) => patch.forkedFrom)
   forks: Promise<Patch[]>;
 
-  @ManyToOne(() => Patch, (patch) => patch.forks, { eager: true })
+  @ManyToOne(() => Patch, (patch) => patch.forks, {
+    eager: true,
+    onDelete: "SET NULL",
+  })
   forkedFrom: Patch;
 }

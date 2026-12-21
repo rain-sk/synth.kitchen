@@ -31,6 +31,7 @@ import { UserCreatedAt1795040317722 } from "./migration/1795040317722-UserCreate
 import { DropPasswordAndAddEmailCodes1795040317723 } from "./migration/1795040317723-DropPasswordAndAddEmailCodes";
 import { AddAnalyticsAndErrorEvents1797426696214 } from "./migration/1797426696214-AddAnalyticsAndErrorEvents";
 import { SeedE2EAdmin1797433414117 } from "./migration/1797433414117-SeedE2EAdmin";
+import { SetNullForkLineageFks1797856808491 } from "./migration/1797856808491-SetNullForkLineageFks";
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -62,6 +63,7 @@ export const AppDataSource = new DataSource({
     DropPasswordAndAddEmailCodes1795040317723,
     AddAnalyticsAndErrorEvents1797426696214,
     SeedE2EAdmin1797433414117,
+    SetNullForkLineageFks1797856808491,
   ],
   logging,
 });

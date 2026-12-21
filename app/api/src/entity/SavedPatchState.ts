@@ -29,7 +29,8 @@ export class SavedPatchState implements SharedSavedPatchState {
 
   @ManyToOne(
     () => SavedPatchState,
-    (savedPatchState) => savedPatchState.descendants
+    (savedPatchState) => savedPatchState.descendants,
+    { onDelete: "SET NULL" },
   )
   @JoinColumn()
   ancestor: SavedPatchState;
