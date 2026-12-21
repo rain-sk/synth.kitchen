@@ -6,12 +6,18 @@ const EMAIL = "e2e-toasts@synth.kitchen";
 const PASSWORD = "password123";
 
 describe("patch: toasts", () => {
+	let jwt = "";
+
 	before(() => {
-		(cy as any).loginByApi(EMAIL, PASSWORD);
+		(cy as any).loginByApi(EMAIL, PASSWORD).then((t: string) => {
+			jwt = t;
+		});
 	});
 
 	beforeEach(() => {
-		(cy as any).visitEditor("/patch/new");
+		(cy as any).visitEditor("/patch/new", {
+			onBeforeLoad: (win: Window) => win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+		});
 	});
 
 	after(() => {

@@ -70,7 +70,18 @@ describe("dashboard patch preview", () => {
 		(cy as any).deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	const visit = () => cy.visit("/dashboard");
+	let jwt = "";
+	const visit = () => {
+		if (jwt) {
+			return cy.visit("/dashboard", {
+				onBeforeLoad: (win: Window) => win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+			});
+		}
+		return (cy as any).loginByApi(EMAIL, PASSWORD).then((t: string) => {
+			jwt = t;
+			cy.visit("/dashboard");
+		});
+	};
 
 	it("gives every card a preview toggle that stays on the dashboard", () => {
 		visit().then(() => {
