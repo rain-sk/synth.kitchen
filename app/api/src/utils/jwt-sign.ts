@@ -13,6 +13,7 @@ export const jwtSign = async (user: JwtPayload | User) => {
         email: user.email,
         username: user.username,
         verified: user.verified,
+        analyticsOptOut: user.analyticsOptOut === true,
       }
     : {
         id: user.id,
@@ -20,6 +21,7 @@ export const jwtSign = async (user: JwtPayload | User) => {
         email: user.email,
         username: user.username,
         verified: user.verified,
+        analyticsOptOut: user.analyticsOptOut === true,
       };
   return await jsonwebtoken.sign(data, jwtSecret, { expiresIn: "1d" });
 };

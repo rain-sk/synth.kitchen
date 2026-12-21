@@ -13,7 +13,7 @@ import { apiBase, appOrigin, healthRoute } from "./env";
 
 const ServerRouter = express.Router();
 ServerRouter.use(`/${healthRoute}`, ServerStatusRouter);
-ServerRouter.use("/analytics", AnalyticsRouter);
+ServerRouter.use("/beat", AnalyticsRouter);
 ServerRouter.use("/admin", AdminRouter);
 ServerRouter.use("/auth", AuthRouter);
 ServerRouter.use("/patch", PatchRouter);

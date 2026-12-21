@@ -3,7 +3,7 @@ describe("analytics instrumentation (anonymous)", () => {
 	const META_KEYS = ["page", "referrer", "device", "browser"];
 
 	beforeEach(() => {
-		cy.intercept("POST", "**/api/analytics/event").as("analytics");
+		cy.intercept("POST", "**/api/beat").as("analytics");
 	});
 
 	it("emits session_start + page_view with a persisted v4 visitor id, contract-only meta, no patch content", () => {
@@ -35,7 +35,7 @@ describe("analytics instrumentation (anonymous)", () => {
 
 	it("pings patch_view on a seeded patch load and gate_hit on the anonymous save gate", () => {
 		const seen: string[] = [];
-		cy.intercept("POST", "**/api/analytics/event", (req) => {
+		cy.intercept("POST", "**/api/beat", (req) => {
 			const body = req.body as { type: string; patchId?: string };
 			seen.push(body.type);
 			if (body.type === "patch_view") {

@@ -1,4 +1,4 @@
-import React, { PropsWithChildren, useCallback, useRef } from 'react';
+import React, { PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 import { CodeRequestResponse } from 'synth.kitchen-shared';
 
 import { AuthContext } from './context';
@@ -6,7 +6,11 @@ import { useJwt } from './useJwt';
 import { useUser } from './useUser';
 import { apiBase } from '../uri';
 import { fetchWithJwt } from '../../lib/shared/utils';
-import { clearVisitorId, getVisitorId } from '../../lib/analytics';
+import {
+	clearVisitorId,
+	getVisitorId,
+	setTrackingOptOut,
+} from '../../lib/analytics';
 
 export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 	children,
@@ -112,6 +116,30 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 		deleteRef.current = false;
 	}, []);
 
+	useEffect(() => {
+		if (user) {
+			setTrackingOptOut(user.analyticsOptOut);
+		}
+	}, [user]);
+
+	const setAnalyticsOptOut = useCallback(async (value: boolean) => {
+		try {
+			const response = await fetchWithJwt(`${apiBase}/auth/user`, {
+				method: 'PATCH',
+				headers: {
+					Accept: 'application/json',
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ analyticsOptOut: value }),
+			});
+			if (response.status === 200) {
+				setTrackingOptOut(value);
+			}
+		} catch (error) {
+			console.error(error);
+		}
+	}, []);
+
 	return (
 		<AuthContext.Provider
 			value={{
@@ -121,6 +149,7 @@ export const AuthContextProvider: React.FC<PropsWithChildren> = ({
 				verifyCode,
 				logout,
 				deleteUser,
+				setAnalyticsOptOut,
 			}}
 		>
 			{children}

@@ -32,6 +32,7 @@ import { DropPasswordAndAddEmailCodes1795040317723 } from "./migration/179504031
 import { AddAnalyticsAndErrorEvents1797426696214 } from "./migration/1797426696214-AddAnalyticsAndErrorEvents";
 import { SeedE2EAdmin1797433414117 } from "./migration/1797433414117-SeedE2EAdmin";
 import { SetNullForkLineageFks1797856808491 } from "./migration/1797856808491-SetNullForkLineageFks";
+import { AddUserAnalyticsOptOut1797876604607 } from "./migration/1797876604607-AddUserAnalyticsOptOut";
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -64,6 +65,7 @@ export const AppDataSource = new DataSource({
     AddAnalyticsAndErrorEvents1797426696214,
     SeedE2EAdmin1797433414117,
     SetNullForkLineageFks1797856808491,
+    AddUserAnalyticsOptOut1797876604607,
   ],
   logging,
 });

@@ -31,6 +31,9 @@ export class User implements UserInfoAuthenticated {
   @Column({ type: "boolean", default: false })
   verified: boolean;
 
+  @Column({ type: "boolean", default: false })
+  analyticsOptOut: boolean;
+
   @CreateDateColumn({ type: "timestamp" })
   createdAt!: Date;
 

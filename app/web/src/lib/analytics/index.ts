@@ -8,8 +8,32 @@ import { apiBase } from '../../api/uri';
 
 const VISITOR_KEY = 'synth.kitchen:visitor';
 const SESSION_KEY = 'synth.kitchen:session';
+const OPTOUT_KEY = 'synth.kitchen:tracking-optout';
 const JWT_KEY = 'jwt';
 const META_VALUE_MAX = 200;
+
+export const isTrackingOptOut = (): boolean => {
+	try {
+		return localStorage.getItem(OPTOUT_KEY) === 'true';
+	} catch {
+		return false;
+	}
+};
+
+export const setTrackingOptOut = (value: boolean): void => {
+	try {
+		if (value) {
+			if (localStorage.getItem(OPTOUT_KEY) === 'true') {
+				return;
+			}
+			localStorage.setItem(OPTOUT_KEY, 'true');
+			localStorage.setItem(VISITOR_KEY, crypto.randomUUID());
+		} else {
+			localStorage.removeItem(OPTOUT_KEY);
+		}
+	} catch {
+	}
+};
 
 export const getVisitorId = (): string => {
 	try {
@@ -90,6 +114,8 @@ const buildMeta = (): Partial<Record<AnalyticsMetaKey, string>> => ({
 
 export const track = (type: AnalyticsEventType, patchId?: string): void => {
 	try {
+		if (isTrackingOptOut()) return;
+
 		const visitorId = getVisitorId();
 		if (!visitorId) return;
 
@@ -100,7 +126,7 @@ export const track = (type: AnalyticsEventType, patchId?: string): void => {
 		const jwt = readJwt();
 		if (jwt) headers.Authorization = `Bearer ${jwt}`;
 
-		void fetch(`${apiBase}/analytics/event`, {
+		void fetch(`${apiBase}/beat`, {
 			method: 'post',
 			headers,
 			body: JSON.stringify(body),

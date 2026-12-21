@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
 
+import { AppDataSource } from "../data-source";
+import { User } from "../entity/User";
 import {
   insertAnalyticsEvent,
   validateAnalyticsInput,
@@ -15,9 +17,18 @@ export const AnalyticsController = {
       return;
     }
     try {
+      let userId: string | null = req.auth?.id ?? null;
+      if (userId) {
+        const user = await AppDataSource.getRepository(User).findOne({
+          where: { id: userId },
+        });
+        if (!user || user.analyticsOptOut) {
+          userId = null;
+        }
+      }
       await insertAnalyticsEvent({
         ...validation.event,
-        userId: req.auth?.id ?? null,
+        userId,
       });
       res.sendStatus(204);
     } catch (error) {

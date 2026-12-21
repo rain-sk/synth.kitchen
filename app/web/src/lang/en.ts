@@ -69,6 +69,11 @@ export const en = {
 		retry: 'try again',
 		session: 'session',
 		signOut: 'sign out',
+		privacy: 'privacy',
+		trackingToggle: 'collect anonymous product analytics',
+		trackingHint:
+			'turning this off stops recording product events for your account and deletes the events already linked to it; you can turn it back on at any time.',
+		trackingPolicy: 'read the privacy policy',
 		danger: 'danger zone',
 		delete: 'delete your account',
 		deleteHint: 'deleting removes your account and every patch you saved.',

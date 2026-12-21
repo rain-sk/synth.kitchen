@@ -218,14 +218,14 @@ describe("admin stats dashboard", () => {
 			.its("status")
 			.should("eq", 401);
 		const landingVisitor = crypto.randomUUID();
-		cy.request("POST", "/api/analytics/event", {
+		cy.request("POST", "/api/beat", {
 			visitorId: landingVisitor,
 			type: "page_view",
 			meta: { page: "/landing-test" },
 		})
 			.its("status")
 			.should("eq", 204);
-		cy.request("POST", "/api/analytics/event", {
+		cy.request("POST", "/api/beat", {
 			visitorId: landingVisitor,
 			type: "editor_view",
 		})
@@ -277,20 +277,20 @@ describe("admin stats dashboard", () => {
 			.should("eq", 401);
 		const visitorId = crypto.randomUUID();
 		const patchId = crypto.randomUUID();
-		cy.request("POST", "/api/analytics/event", {
+		cy.request("POST", "/api/beat", {
 			visitorId,
 			type: "page_view",
 			meta: { page: "/timeline-a" },
 		})
 			.its("status")
 			.should("eq", 204);
-		cy.request("POST", "/api/analytics/event", {
+		cy.request("POST", "/api/beat", {
 			visitorId,
 			type: "editor_view",
 		})
 			.its("status")
 			.should("eq", 204);
-		cy.request("POST", "/api/analytics/event", {
+		cy.request("POST", "/api/beat", {
 			visitorId,
 			type: "patch_save",
 			patchId,

@@ -17,6 +17,7 @@ export type UserInfoAuthenticated = UserInfo & {
   verified: boolean;
   email: string;
   admin: boolean;
+  analyticsOptOut: boolean;
 };
 
 export type AdminUser = UserInfoAuthenticated & {

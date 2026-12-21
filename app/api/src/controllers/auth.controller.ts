@@ -1,6 +1,8 @@
 import { Request as JwtRequest } from "express-jwt";
 import { UserInfoAuthenticated, CodeRequestResponse, VerifyCodeResponse, ANALYTICS_VISITOR_ID_V4 } from "synth.kitchen-shared";
 
+import { AppDataSource } from "../data-source";
+import { AnalyticsEvent } from "../entity/AnalyticsEvent";
 import { User } from "../entity/User";
 import { jwtSign } from "../utils/jwt-sign";
 
@@ -10,6 +12,15 @@ import { insertAnalyticsEvent } from "../services/analytics.service";
 
 const isEmailShape = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+const toAuthorizedUser = (user: User): UserInfoAuthenticated => ({
+  id: user.id,
+  email: user.email,
+  username: user.username,
+  verified: user.verified,
+  admin: user.admin,
+  analyticsOptOut: user.analyticsOptOut,
+});
 
 export class AuthController {
   static getUser = async (req: JwtRequest, res) => {
@@ -24,13 +35,7 @@ export class AuthController {
 
       const user = await UserService.getUser({ id: req.auth.id });
 
-      const authorizedUser: UserInfoAuthenticated = {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        verified: user.verified,
-        admin: user.admin,
-      };
+      const authorizedUser: UserInfoAuthenticated = toAuthorizedUser(user!);
 
       res.json({
         user: authorizedUser,
@@ -38,6 +43,44 @@ export class AuthController {
     } catch (error) {
       console.error(error);
       res.status(500).json({ error });
+    }
+  };
+
+  static updateUser = async (req: JwtRequest, res) => {
+    const value = req.body?.analyticsOptOut;
+    if (typeof value !== "boolean") {
+      res.status(400).json({ error: "Invalid request." });
+      return;
+    }
+    try {
+      if (
+        !req.auth ||
+        !req.auth.id ||
+        !(await UserService.userExists({ id: req.auth.id }))
+      ) {
+        throw new Error("JWT represents non-existent user");
+      }
+      const userId = req.auth.id;
+      await AppDataSource.transaction(async (manager) => {
+        await manager
+          .getRepository(User)
+          .update({ id: userId }, { analyticsOptOut: value });
+        if (value) {
+          await manager
+            .getRepository(AnalyticsEvent)
+            .createQueryBuilder()
+            .delete()
+            .from(AnalyticsEvent)
+            .where('"userId" = :userId', { userId })
+            .execute();
+        }
+      });
+
+      const user = await UserService.getUser({ id: userId });
+      res.status(200).json({ user: toAuthorizedUser(user!) });
+    } catch (error) {
+      console.error(error);
+      res.sendStatus(500);
     }
   };
 
@@ -93,11 +136,14 @@ export class AuthController {
       const result = await CodeService.verifyCode(loginCodeId, code);
       if ("jwt" in result) {
         if (visitorId) {
-          insertAnalyticsEvent({
-            visitorId,
-            userId: result.userId,
-            type: "visitor_identified",
-          }).catch((error) => console.error(error));
+          const user = await UserService.getUser({ id: result.userId });
+          if (user && !user.analyticsOptOut) {
+            insertAnalyticsEvent({
+              visitorId,
+              userId: result.userId,
+              type: "visitor_identified",
+            }).catch((error) => console.error(error));
+          }
         }
         res.status(200).json({ jwt: result.jwt });
         return;

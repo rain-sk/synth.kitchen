@@ -17,6 +17,7 @@ type AuthContextValue = {
 	) => Promise<VerifyCodeResponse | void>;
 	logout: () => void;
 	deleteUser: () => Promise<true | void>;
+	setAnalyticsOptOut: (value: boolean) => Promise<void>;
 };
 
 const defaultContextValue: AuthContextValue = {
@@ -25,6 +26,7 @@ const defaultContextValue: AuthContextValue = {
 	verifyCode: async () => {},
 	logout: () => {},
 	deleteUser: async () => {},
+	setAnalyticsOptOut: async () => {},
 };
 
 export const AuthContext =

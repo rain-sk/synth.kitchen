@@ -6,4 +6,4 @@ import { AnalyticsController } from "../controllers/analytics.controller";
 
 export const AnalyticsRouter = express.Router();
 
-AnalyticsRouter.post("/event", analyticsIngestLimit, optionalJwt, AnalyticsController.ingest);
+AnalyticsRouter.post("/", analyticsIngestLimit, optionalJwt, AnalyticsController.ingest);

@@ -162,6 +162,28 @@
 	margin-top: 0.35rem;
 }
 
+.account-tracking {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	color: var(--ink);
+	font-size: 0.9rem;
+	cursor: pointer;
+}
+
+.account-tracking input {
+	margin-top: 0.15rem;
+	accent-color: var(--signal);
+	width: 1rem;
+	height: 1rem;
+	cursor: pointer;
+}
+
+.account-tracking input:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
 .account-btn {
 	display: inline-flex;
 	align-items: center;

@@ -11,7 +11,8 @@ import './styles.css';
 
 export const AccountRoute: React.FC = () => {
 	useTitle('synth.kitchen | account');
-	const { user, loading, deleteUser, logout } = useContext(AuthContext);
+	const { user, loading, deleteUser, logout, setAnalyticsOptOut } =
+		useContext(AuthContext);
 	const { getPatches } = useApi();
 
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -19,6 +20,24 @@ export const AccountRoute: React.FC = () => {
 	const [patchCount, setPatchCount] = useState<number | null>(null);
 	const [patchesFailed, setPatchesFailed] = useState(false);
 	const [reloadKey, setReloadKey] = useState(0);
+	const [optOut, setOptOut] = useState(user?.analyticsOptOut ?? false);
+	const [savingOptOut, setSavingOptOut] = useState(false);
+
+	useEffect(() => {
+		if (user) {
+			setOptOut(user.analyticsOptOut);
+		}
+	}, [user]);
+
+	const onToggleTracking = useCallback(() => {
+		if (savingOptOut) {
+			return;
+		}
+		const next = !optOut;
+		setOptOut(next);
+		setSavingOptOut(true);
+		void setAnalyticsOptOut(next).finally(() => setSavingOptOut(false));
+	}, [optOut, savingOptOut, setAnalyticsOptOut]);
 
 	useEffect(() => {
 		if (!user?.id) {
@@ -137,6 +156,26 @@ export const AccountRoute: React.FC = () => {
 					<button id="account-signout" type="button" className="account-btn" onClick={logout}>
 						{t('account.signOut')}
 					</button>
+				</section>
+
+				<section className="account-panel">
+					<h2>{t('account.privacy')}</h2>
+					<label className="account-tracking">
+						<input
+							id="tracking-toggle"
+							type="checkbox"
+							checked={optOut}
+							disabled={savingOptOut}
+							onChange={onToggleTracking}
+						/>
+						<span>{t('account.trackingToggle')}</span>
+					</label>
+					<p className="account-hint">{t('account.trackingHint')}</p>
+					<div className="account-actions">
+						<Link className="account-btn" to="/datenschutz">
+							{t('account.trackingPolicy')}
+						</Link>
+					</div>
 				</section>
 
 				<section className="account-panel account-danger">
