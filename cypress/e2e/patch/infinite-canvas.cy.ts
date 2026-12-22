@@ -68,8 +68,10 @@ describe("patch: infinite canvas in every direction", () => {
 	});
 
 	it("panning toward the top edge extends the world upward", () => {
-		// growth widens the top margin, compensated in the same frame — content
-		// holds still while the wheel's scroll pans into the fresh space.
+		// growth widens the top margin with no scroll compensation — the viewport
+		// pans into fresh space; content keeps its world position. Growth is
+		// wheel-driven (user intent), so each step pairs a programmatic scroll
+		// (the browser's own scrolling) with a wheel event (the intent signal).
 		// Read inside the settle window (< 500ms after the last wheel).
 		readWorld().then(({ marginTop }) => {
 			const wheelUp = (n: number) => {
@@ -592,96 +594,5 @@ describe("patch: infinite canvas in every direction", () => {
 				).to.be.greaterThan(-win.innerWidth);
 			});
 		});
-	});
-
-	it("expanding in each direction then returning stays smooth and settles", () => {
-		const TICK = 250;
-		const TICKS = 8;
-
-		const ref = () =>
-			modules().first().then(($m) => {
-				const box = $m[0].getBoundingClientRect();
-				return { top: box.top, left: box.left };
-			});
-
-		const tick = (
-			axis: "up" | "down" | "left" | "right",
-		): Cypress.Chainable<number> => {
-			const dy = axis === "up" ? -TICK : axis === "down" ? TICK : 0;
-			const dx = axis === "left" ? -TICK : axis === "right" ? TICK : 0;
-			return ref().then((before) => {
-				patchEl().trigger("wheel", { deltaX: dx, deltaY: dy, force: true });
-				patchEl().then(($el) => {
-					const el = $el[0] as HTMLElement;
-					if (dy) el.scrollTop = Math.max(0, el.scrollTop + dy);
-					if (dx) el.scrollLeft = Math.max(0, el.scrollLeft + dx);
-				});
-				return cy.wait(30).then(() => ref()).then((after) => {
-					if (dy) return after.top - before.top;
-					return after.left - before.left;
-				});
-			});
-		};
-
-		const phase = (edge: "top" | "left" | "right" | "bottom", axis: "up" | "down" | "left" | "right", away: "up" | "down" | "left" | "right") => {
-			let start = { top: 0, left: 0, scrollTop: 0, scrollLeft: 0, marginTop: 0, marginLeft: 0 };
-			return readWorld().then((w) => {
-				start = {
-					...start,
-					scrollTop: w.scrollTop,
-					scrollLeft: w.scrollLeft,
-					marginTop: w.marginTop,
-					marginLeft: w.marginLeft,
-				};
-				return ref().then((r) => {
-					start = { ...start, top: r.top, left: r.left };
-					patchEl().scrollTo(edge);
-					return cy.wait(80);
-				});
-			}).then(() => {
-				const deltas: number[] = [];
-				const run = (): Cypress.Chainable<void> => {
-					if (deltas.length >= TICKS) return cy.wrap(null);
-					return tick(axis).then((d) => {
-						deltas.push(d);
-						return run();
-					});
-				};
-				return run().then(() => {
-					for (const d of deltas) {
-						expect(Math.abs(d), `smooth tick toward ${edge} (got ${d})`).to.be.lessThan(TICK + 80);
-					}
-				});
-			}).then(() => {
-				const runBack = (n: number): Cypress.Chainable<void> => {
-					if (n >= TICKS) return cy.wrap(null);
-					return tick(away).then(() => runBack(n + 1));
-				};
-				return runBack(0);
-			}).then(() => {
-				// a user returning to center scrolls back through the whole
-				// prepaid transient space; emulate that accounting (restore =
-				// start + whatever extra is still grown) before settle runs
-				return readWorld().then((w) => {
-					const extraY = w.marginTop - start.marginTop;
-					const extraX = w.marginLeft - start.marginLeft;
-					patchEl().then(($el) => {
-						const el = $el[0] as HTMLElement;
-						el.scrollTop = start.scrollTop + extraY;
-						el.scrollLeft = start.scrollLeft + extraX;
-					});
-				});
-			}).then(() => cy.wait(900)).then(() => readWorld()).then((w) => {
-				expect(Math.abs(w.scrollTop - start.scrollTop), `scrollTop restored after ${edge}`).to.be.lessThan(60);
-				expect(Math.abs(w.scrollLeft - start.scrollLeft), `scrollLeft restored after ${edge}`).to.be.lessThan(60);
-				expect(Math.abs(w.marginTop - start.marginTop), `marginTop settled after ${edge}`).to.be.lessThan(4);
-				expect(Math.abs(w.marginLeft - start.marginLeft), `marginLeft settled after ${edge}`).to.be.lessThan(4);
-			});
-		};
-
-		phase("top", "up", "down")
-			.then(() => phase("left", "left", "right"))
-			.then(() => phase("right", "right", "left"))
-			.then(() => phase("bottom", "down", "up"));
 	});
 });

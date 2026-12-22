@@ -183,32 +183,22 @@ export const ModuleCanvasBackdrop: React.FC<
 				Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft;
 			const nearRight =
 				Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight;
-			// each wheel event toward an edge adds one quantum; growth is
-			// compensated in the same frame (content holds still, the wheel's
-			// own scroll pans into the fresh space), so growing up/left feels
-			// exactly like growing down/right
-			let grownX = 0;
-			let grownY = 0;
+			// each wheel event toward an edge adds one quantum; growth moves the
+			// spacer away, but the pinned check keeps a held wheel growing
 			if (nearTop && e.deltaY < 0) {
 				scrollExtra.current.y += window.innerHeight;
-				grownY = window.innerHeight;
 			}
 			if (nearBottom && e.deltaY > 0) {
 				scrollExtra.current.y += window.innerHeight;
-				grownY = window.innerHeight;
 			}
 			if (nearLeft && e.deltaX < 0) {
 				scrollExtra.current.x += window.innerWidth;
-				grownX = window.innerWidth;
 			}
 			if (nearRight && e.deltaX > 0) {
 				scrollExtra.current.x += window.innerWidth;
-				grownX = window.innerWidth;
 			}
-			if (grownX !== 0 || grownY !== 0) {
+			if (scrollExtra.current.x !== 0 || scrollExtra.current.y !== 0) {
 				applyWorld();
-				container.scrollTop += grownY;
-				container.scrollLeft += grownX;
 			}
 		},
 		[applyWorld, settle],
