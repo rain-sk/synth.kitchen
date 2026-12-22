@@ -6,9 +6,9 @@ import {
   AnalyticsMeta,
 } from "synth.kitchen-shared";
 
-import { AppDataSource } from "../data-source";
-import { AnalyticsEvent } from "../entity/AnalyticsEvent";
-import { ErrorEvent } from "../entity/ErrorEvent";
+import { AppDataSource } from "../data-source.js";
+import { AnalyticsEvent } from "../entity/AnalyticsEvent.js";
+import { ErrorEvent } from "../entity/ErrorEvent.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

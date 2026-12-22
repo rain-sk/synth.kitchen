@@ -1,9 +1,9 @@
 import jsonwebtoken, { JwtPayload } from "jsonwebtoken";
 import type { AdminUser, UserInfoAuthenticated } from "synth.kitchen-shared";
 
-import { User } from "../entity/User";
+import { User } from "../entity/User.js";
 
-import { jwtSecret } from "../env";
+import { jwtSecret } from "../env.js";
 
 export const jwtSign = async (user: JwtPayload | User) => {
   const data: UserInfoAuthenticated | AdminUser = user.admin

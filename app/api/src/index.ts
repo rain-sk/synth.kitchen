@@ -5,11 +5,11 @@ import {
 } from "synth.kitchen-shared";
 import { IsNull } from "typeorm";
 
-import { apiHost, apiPort } from "./env";
-import { AppDataSource } from "./data-source";
-import { SavedPatchState } from "./entity/SavedPatchState";
-import { server } from "./server";
-import { AppInfo } from "./entity/AppInfo";
+import { apiHost, apiPort } from "./env.js";
+import { AppDataSource } from "./data-source.js";
+import { SavedPatchState } from "./entity/SavedPatchState.js";
+import { server } from "./server.js";
+import { AppInfo } from "./entity/AppInfo.js";
 
 const NUM_RETRIES = 100;
 

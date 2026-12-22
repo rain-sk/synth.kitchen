@@ -1,11 +1,11 @@
 import { createHash, randomInt } from "crypto";
-import { AppDataSource } from "../data-source";
-import { EmailCode } from "../entity/EmailCode";
-import { User } from "../entity/User";
-import { UserService } from "./user.service";
-import { sendCodeEmail } from "../utils/send-email";
-import { jwtSign } from "../utils/jwt-sign";
-import { appOrigin } from "../env";
+import { AppDataSource } from "../data-source.js";
+import { EmailCode } from "../entity/EmailCode.js";
+import { User } from "../entity/User.js";
+import { UserService } from "./user.service.js";
+import { sendCodeEmail } from "../utils/send-email.js";
+import { jwtSign } from "../utils/jwt-sign.js";
+import { appOrigin } from "../env.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const latencyFloorEnv = parseInt(process.env.REQUEST_CODE_MIN_LATENCY_MS ?? "", 10);
@@ -75,7 +75,7 @@ export class CodeService {
       return { error: "Something went wrong, try again." };
     }
 
-    let emailCode: EmailCode | undefined;
+    let emailCode: EmailCode | null = null;
     try {
       emailCode = await repo.findOne({
         where: { id: loginCodeId },

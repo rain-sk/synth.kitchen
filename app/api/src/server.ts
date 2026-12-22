@@ -1,15 +1,15 @@
 import express from "express";
 import cors from "cors";
 
-import { AdminRouter } from "./routes/admin.router";
-import { AnalyticsRouter } from "./routes/analytics.router";
-import { AuthRouter } from "./routes/auth.router";
-import { PatchRouter } from "./routes/patch.router";
-import { ServerStatusRouter } from "./routes/status.router";
-import { TokenRouter } from "./routes/token.router";
-import { recordErrorEvent } from "./services/analytics.service";
+import { AdminRouter } from "./routes/admin.router.js";
+import { AnalyticsRouter } from "./routes/analytics.router.js";
+import { AuthRouter } from "./routes/auth.router.js";
+import { PatchRouter } from "./routes/patch.router.js";
+import { ServerStatusRouter } from "./routes/status.router.js";
+import { TokenRouter } from "./routes/token.router.js";
+import { recordErrorEvent } from "./services/analytics.service.js";
 
-import { apiBase, appOrigin, healthRoute } from "./env";
+import { apiBase, appOrigin, healthRoute } from "./env.js";
 
 const ServerRouter = express.Router();
 ServerRouter.use(`/${healthRoute}`, ServerStatusRouter);

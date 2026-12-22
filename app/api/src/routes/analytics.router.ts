@@ -1,8 +1,8 @@
 import express from "express";
 
-import { optionalJwt } from "../middleware/jwt";
-import { analyticsIngestLimit } from "../middleware/rate-limit";
-import { AnalyticsController } from "../controllers/analytics.controller";
+import { optionalJwt } from "../middleware/jwt.js";
+import { analyticsIngestLimit } from "../middleware/rate-limit.js";
+import { AnalyticsController } from "../controllers/analytics.controller.js";
 
 export const AnalyticsRouter = express.Router();
 

@@ -1,18 +1,18 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToMany } from "typeorm";
 import { Sample as SharedSample } from "synth.kitchen-shared";
-import { Patch } from "./Patch";
+import { Patch } from "./Patch.js";
 
 @Entity()
 export class Sample implements SharedSample {
   @PrimaryGeneratedColumn("uuid")
-  id: string;
+  id!: string;
 
   @Column({ type: "text" })
-  name: string;
+  name!: string;
 
   @Column({ type: "bytea" })
-  data: Buffer;
+  data!: Buffer;
 
   @ManyToMany(() => Patch, (patch) => patch.samples)
-  patches: Promise<Patch[]>;
+  patches!: Promise<Patch[]>;
 }

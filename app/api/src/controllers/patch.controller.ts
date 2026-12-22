@@ -1,11 +1,12 @@
+import { Request as ExpressRequest, Response } from "express";
 import { Request as JwtRequest } from "express-jwt";
 import { PatchQuery } from "synth.kitchen-shared";
 
-import { Patch } from "../entity/Patch";
-import { PatchService } from "../services/patch.service";
+import { Patch } from "../entity/Patch.js";
+import { PatchService } from "../services/patch.service.js";
 
 export class PatchController {
-  static getUniquePatchId = async (req, res) => {
+  static getUniquePatchId = async (req: ExpressRequest, res: Response) => {
     try {
       const patchIdInfo = await PatchService.getUniquePatchId();
       res.json(patchIdInfo);
@@ -16,7 +17,7 @@ export class PatchController {
     res.status(500).send("");
   };
 
-  static getPatch = async (req, res) => {
+  static getPatch = async (req: ExpressRequest, res: Response) => {
     try {
       const query: Exclude<PatchQuery, "random"> = req.query;
 
@@ -48,7 +49,7 @@ export class PatchController {
     res.status(500).send("");
   };
 
-  static getPatchInfo = async (req, res) => {
+  static getPatchInfo = async (req: ExpressRequest, res: Response) => {
     try {
       const query: PatchQuery = req.query;
 
@@ -85,8 +86,12 @@ export class PatchController {
     res.status(500).send("");
   };
 
-  static createPatch = async (req: JwtRequest, res) => {
+  static createPatch = async (req: JwtRequest, res: Response) => {
     try {
+      if (!req.auth?.id) {
+        res.sendStatus(401);
+        return;
+      }
       const userId = req.auth.id;
       const patchData: Partial<Patch> = req.body;
       const savedPatch = await PatchService.savePatch(userId, patchData);
@@ -97,8 +102,12 @@ export class PatchController {
     }
   };
 
-  static updatePatch = async (req: JwtRequest, res) => {
+  static updatePatch = async (req: JwtRequest, res: Response) => {
     try {
+      if (!req.auth?.id) {
+        res.sendStatus(401);
+        return;
+      }
       const userId = req.auth.id;
       const patchId: string = req.params.id;
       const patchData: Partial<Patch> = req.body;
@@ -107,11 +116,13 @@ export class PatchController {
       const existingPatch = await PatchService.getPatch({ id: patchId });
 
       if (!existingPatch || Array.isArray(existingPatch)) {
-        return res.sendStatus(404);
+        res.sendStatus(404);
+        return;
       }
 
       if (existingPatch.creator.id !== userId) {
-        return res.sendStatus(401);
+        res.sendStatus(401);
+        return;
       }
 
       // Update the patch
@@ -128,8 +139,12 @@ export class PatchController {
     }
   };
 
-  static deletePatch = async (req: JwtRequest, res) => {
+  static deletePatch = async (req: JwtRequest, res: Response) => {
     try {
+      if (!req.auth?.id) {
+        res.sendStatus(401);
+        return;
+      }
       const userId = req.auth.id;
       const patchId: string = req.params.id;
       await PatchService.deletePatch(userId, patchId);
@@ -140,9 +155,13 @@ export class PatchController {
     }
   };
 
-  static forkPatch = async (req: JwtRequest, res) => {
+  static forkPatch = async (req: JwtRequest, res: Response) => {
     try {
       const patchId: string = req.params.id;
+      if (!req.auth?.id) {
+        res.sendStatus(401);
+        return;
+      }
       const userId: string = req.auth.id;
 
       const forkedPatch = await PatchService.forkPatch(userId, patchId);

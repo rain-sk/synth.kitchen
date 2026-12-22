@@ -3,7 +3,7 @@ import jsonwebtoken from "jsonwebtoken";
 
 import { expressjwt } from "express-jwt";
 
-import { jwtSecret } from "../env";
+import { jwtSecret } from "../env.js";
 
 export const jwt = expressjwt({
   secret: jwtSecret,

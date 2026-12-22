@@ -6,7 +6,7 @@ import {
   smtpPort,
   smtpUsername,
   transactionalEmail,
-} from "../env";
+} from "../env.js";
 
 const transporter =
   smtpHost && mailEnabled

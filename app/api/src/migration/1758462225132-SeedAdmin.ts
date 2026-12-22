@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-import { adminEmail } from "../env";
+import { adminEmail } from "../env.js";
 
 export class SeedAdmin1758462225132 implements MigrationInterface {
   name = "SeedAdmin1758462225132";

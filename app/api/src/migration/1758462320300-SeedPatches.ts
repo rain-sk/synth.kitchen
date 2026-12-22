@@ -1,11 +1,11 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-import { Patch } from "../entity/Patch";
-import { User } from "../entity/User";
+import { Patch } from "../entity/Patch.js";
+import { User } from "../entity/User.js";
 
-import { adminEmail } from "../env";
-import { patches } from "./seeds/patches";
-import { SavedPatchState } from "../entity/SavedPatchState";
+import { adminEmail } from "../env.js";
+import { patches } from "./seeds/patches.js";
+import { SavedPatchState } from "../entity/SavedPatchState.js";
 
 export class SeedPatches1758462320300 implements MigrationInterface {
   name = "SeedPatches1758462320300";
@@ -15,6 +15,9 @@ export class SeedPatches1758462320300 implements MigrationInterface {
     const admin = await userRepository.findOne({
       where: { email: adminEmail },
     });
+    if (!admin) {
+      throw new Error("SeedPatches: admin user not found");
+    }
     const patchStateRepository =
       queryRunner.manager.getRepository(SavedPatchState);
     const patchRepository = queryRunner.manager.getRepository(Patch);

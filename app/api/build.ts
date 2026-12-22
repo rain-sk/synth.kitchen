@@ -13,7 +13,7 @@ import {
   healthRoute,
   apiHost,
   apiBase,
-} from "./src/env";
+} from "./src/env.js";
 
 esbuild
   .build({

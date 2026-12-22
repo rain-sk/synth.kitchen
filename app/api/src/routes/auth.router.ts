@@ -1,10 +1,10 @@
 import express from "express";
 
-import { jwt } from "../middleware/jwt";
-import { captchaRequired } from "../middleware/captcha";
-import { codeRateLimit } from "../middleware/rate-limit";
+import { jwt } from "../middleware/jwt.js";
+import { captchaRequired } from "../middleware/captcha.js";
+import { codeRateLimit } from "../middleware/rate-limit.js";
 
-import { AuthController } from "../controllers/auth.controller";
+import { AuthController } from "../controllers/auth.controller.js";
 
 export const AuthRouter = express.Router();
 

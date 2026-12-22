@@ -1,8 +1,8 @@
 import express from "express";
 import { patchStateNeedsUpgrade } from "synth.kitchen-shared";
 
-import { AppDataSource } from "../data-source";
-import { SavedPatchState } from "../entity/SavedPatchState";
+import { AppDataSource } from "../data-source.js";
+import { SavedPatchState } from "../entity/SavedPatchState.js";
 
 async function pendingStateUpgrades() {
   return (await AppDataSource.getRepository(SavedPatchState).find()).filter(

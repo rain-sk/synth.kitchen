@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
-import { AppInfo } from "../entity/AppInfo";
+import { AppInfo } from "../entity/AppInfo.js";
 
 export class AppInfo1761908857941 implements MigrationInterface {
   name = "AppInfo1761908857941";

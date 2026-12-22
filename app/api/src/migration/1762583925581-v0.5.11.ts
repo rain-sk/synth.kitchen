@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
-import { AppInfo } from "../entity/AppInfo";
+import { AppInfo } from "../entity/AppInfo.js";
 import { APP_STATE_VERSION } from "synth.kitchen-shared";
 
 export class v0_5_11_1762583925581 implements MigrationInterface {

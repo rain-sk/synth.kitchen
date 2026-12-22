@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 
-import { AppDataSource } from "../data-source";
+import { AppDataSource } from "../data-source.js";
 
 export async function requireAdmin(
   req: Request,

@@ -10,14 +10,13 @@ import {
 } from "typeorm";
 import {
   PatchState,
-  SavedPatchState as SharedSavedPatchState,
   PATCH_STATE_VERSIONS,
 } from "synth.kitchen-shared";
 
-import { Patch } from "./Patch";
+import { Patch } from "./Patch.js";
 
 @Entity()
-export class SavedPatchState implements SharedSavedPatchState {
+export class SavedPatchState {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
@@ -33,16 +32,16 @@ export class SavedPatchState implements SharedSavedPatchState {
     { onDelete: "SET NULL" },
   )
   @JoinColumn()
-  ancestor: SavedPatchState;
+  ancestor!: SavedPatchState | null;
 
   @OneToMany(
     () => SavedPatchState,
     (savedPatchState) => savedPatchState.ancestor
   )
   @JoinColumn()
-  descendants: SavedPatchState[];
+  descendants!: SavedPatchState[];
 
   @ManyToOne(() => Patch, (patch) => patch.states)
   @JoinColumn()
-  patch: Patch;
+  patch!: Patch | null;
 }

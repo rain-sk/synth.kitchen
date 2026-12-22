@@ -1,7 +1,7 @@
 import express from "express";
 
-import { jwt } from "../middleware/jwt";
-import { PatchController } from "../controllers/patch.controller";
+import { jwt } from "../middleware/jwt.js";
+import { PatchController } from "../controllers/patch.controller.js";
 
 export const PatchRouter = express.Router();
 

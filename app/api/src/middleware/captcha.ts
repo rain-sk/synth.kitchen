@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 
-import { CaptchaService } from "../services/captcha.service";
+import { CaptchaService } from "../services/captcha.service.js";
 
 export const captchaRequired = async (
   req: Request,

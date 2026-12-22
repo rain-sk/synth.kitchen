@@ -6,22 +6,22 @@ import { AnalyticsEventType, AnalyticsMeta } from "synth.kitchen-shared";
 @Index("IDX_analytics_event_visitor_ts", ["visitorId", "ts"])
 export class AnalyticsEvent {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
-  id: string;
+  id!: string;
 
   @Column({ type: "timestamptz", default: () => "now()" })
-  ts: Date;
+  ts!: Date;
 
   @Column({ type: "uuid" })
-  visitorId: string;
+  visitorId!: string;
 
   @Column({ type: "uuid", nullable: true })
-  userId: string | null;
+  userId!: string | null;
 
   @Column({ type: "text" })
   type: AnalyticsEventType;
 
   @Column({ type: "uuid", nullable: true })
-  patchId: string | null;
+  patchId!: string | null;
 
   @Column({ type: "jsonb", nullable: true })
   meta: AnalyticsMeta | null;

@@ -1,4 +1,4 @@
-import { captchaEnabled, captchaEndpoint, captchaSecret } from "../env";
+import { captchaEnabled, captchaEndpoint, captchaSecret } from "../env.js";
 
 const verificationTimeout = 8000;
 

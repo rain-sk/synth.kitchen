@@ -7,10 +7,10 @@ import {
   upgradePatchState,
 } from "synth.kitchen-shared";
 
-import { AppDataSource } from "../data-source";
-import { Patch } from "../entity/Patch";
-import { User } from "../entity/User";
-import { SavedPatchState } from "../entity/SavedPatchState";
+import { AppDataSource } from "../data-source.js";
+import { Patch } from "../entity/Patch.js";
+import { User } from "../entity/User.js";
+import { SavedPatchState } from "../entity/SavedPatchState.js";
 import { UnauthorizedError } from "express-jwt";
 
 const uniquePatchId = async () => {
@@ -23,7 +23,9 @@ const uniquePatchId = async () => {
   throw new Error("too many retries");
 };
 
-const uniquePatchNameAndSlug = async (id: string) => {
+const uniquePatchNameAndSlug = async (
+  id: string,
+): Promise<{ name: string; slug: string }> => {
   for (let i = 0; i < 10; i++) {
     const name = randomName();
     const idPart = id.split("-")[0];
@@ -33,42 +35,39 @@ const uniquePatchNameAndSlug = async (id: string) => {
       return { name, slug };
     }
   }
+  throw new Error("too many retries");
 };
 
 const getPatchParams = (query: PatchQuery): [string, PatchQuery] => {
-  let where: string;
-  let params: PatchQuery;
   if ("id" in query) {
-    where = "patch.id = :id";
-    params = { id: query.id };
-  } else if ("slug" in query) {
-    where = "patch.slug = :slug";
-    params = { slug: query.slug };
-  } else if ("creatorId" in query) {
-    where = "patch.creatorId = :creatorId";
-    params = { creatorId: query.creatorId };
+    return ["patch.id = :id", { id: query.id }];
   }
-  return [where, params];
+  if ("slug" in query) {
+    return ["patch.slug = :slug", { slug: query.slug }];
+  }
+  if ("creatorId" in query) {
+    return ["patch.creatorId = :creatorId", { creatorId: query.creatorId }];
+  }
+  throw new Error("Unsupported patch query");
 };
 
-const sanitizeCreator = (patch) => {
-  if (!patch || !patch.creator) return patch;
+const sanitizeCreator = (patch: Patch): Patch => {
+  if (!patch.creator) return patch;
   return {
     ...patch,
-    creator: {
-      id: patch.creator.id,
-    },
+    creator: { id: patch.creator.id } as Patch["creator"],
   };
 };
 
-const sanitizePatch = (patch) => {
-  if (!patch) return patch;
+const sanitizePatch = (patch: Patch): Patch => {
   const p = sanitizeCreator(patch);
   if (p.state) {
     p.state = {
       ...p.state,
       patch: p.state.patch ? sanitizePatch(p.state.patch) : null,
-      ancestor: p.state.ancestor ? sanitizeSavedPatchState(p.state.ancestor) : null,
+      ancestor: p.state.ancestor
+        ? sanitizeSavedPatchState(p.state.ancestor)
+        : null,
       descendants: (p.state.descendants ?? []).map((d) =>
         sanitizeSavedPatchState(d)
       ),
@@ -77,18 +76,23 @@ const sanitizePatch = (patch) => {
   return p;
 };
 
-const sanitizeSavedPatchState = (state) => {
-  if (!state) return state;
+const sanitizeSavedPatchState = (
+  state: SavedPatchState,
+): SavedPatchState => {
   return {
     ...state,
     patch: state.patch ? sanitizePatch(state.patch) : null,
-    ancestor: state.ancestor ? sanitizeSavedPatchState(state.ancestor) : null,
-    descendants: (state.descendants ?? []).map((d) => sanitizeSavedPatchState(d)),
+    ancestor: state.ancestor
+      ? sanitizeSavedPatchState(state.ancestor)
+      : null,
+    descendants: (state.descendants ?? []).map((d) =>
+      sanitizeSavedPatchState(d)
+    ),
   };
 };
 
-const sanitizePatches = (patches) =>
-  Array.isArray(patches) ? patches.map((p) => sanitizePatch(p)) : patches;
+const sanitizePatches = (patches: Patch[]): Patch[] =>
+  patches.map((p) => sanitizePatch(p));
 
 const validatePatchState = (
   state: any,
@@ -187,10 +191,12 @@ export class PatchService {
         .leftJoinAndSelect("patch.creator", "creator")
         .leftJoinAndSelect("patch.state", "state")
         .where(where, params);
-      const result = query.creatorId
-        ? await queryBuilder.getMany()
-        : await queryBuilder.getOneOrFail();
-      return query.creatorId ? sanitizePatches(result) : sanitizePatch(result);
+      if (query.creatorId) {
+        const results = await queryBuilder.getMany();
+        return sanitizePatches(results);
+      }
+      const result = await queryBuilder.getOneOrFail();
+      return sanitizePatch(result);
     } catch (error) {
       console.error(error);
     }
@@ -199,21 +205,23 @@ export class PatchService {
   static getPatchInfo = async (
     query: PatchQuery
   ): Promise<PatchInfo | PatchInfo[] | undefined> => {
-    const [where, params] = getPatchParams(query);
-
     if (query.random) {
       return await this.getRandomPatch();
     }
+
+    const [where, params] = getPatchParams(query);
 
     try {
       const queryBuilder = AppDataSource.getRepository(Patch)
         .createQueryBuilder("patch")
         .leftJoinAndSelect("patch.creator", "creator")
         .where(where, params);
-      const result = query.creatorId
-        ? await queryBuilder.getMany()
-        : await queryBuilder.getOneOrFail();
-      return query.creatorId ? sanitizePatches(result) : sanitizePatch(result);
+      if (query.creatorId) {
+        const results = await queryBuilder.getMany();
+        return sanitizePatches(results);
+      }
+      const result = await queryBuilder.getOneOrFail();
+      return sanitizePatch(result);
     } catch (error) {
       console.error(error);
     }
@@ -228,7 +236,7 @@ export class PatchService {
         .andWhere("patch.stateId IS NOT NULL")
         .orderBy("RANDOM()")
         .getOne();
-      return sanitizePatch(result);
+      return result ? sanitizePatch(result) : null;
     } catch (error) {
       console.error(error);
       return null;
@@ -255,6 +263,10 @@ export class PatchService {
       patch.id = id;
       patch.name = name;
       patch.slug = slug;
+    }
+
+    if (!patch.state) {
+      throw new Error("invalid patch state");
     }
 
     if (patchStateNeedsUpgrade(patch.state.state)) {
@@ -291,7 +303,7 @@ export class PatchService {
     const patchRepository = AppDataSource.getRepository(Patch);
     const stateRepository = AppDataSource.getRepository(SavedPatchState);
 
-    const existingPatch: Patch =
+    const existingPatch =
       typeof patchOrId === "string"
         ? await patchRepository.findOne({ where: { id: patchOrId } })
         : patchOrId;
@@ -308,6 +320,12 @@ export class PatchService {
     }
 
     if ("state" in patchData) {
+      if (!existingPatch.state) {
+        throw new Error("Patch not found");
+      }
+      if (!patchData.state) {
+        throw new Error("invalid patch state");
+      }
       const existingState = await stateRepository.findOneOrFail({
         where: { id: existingPatch.state.id },
       });
@@ -334,7 +352,7 @@ export class PatchService {
     console.log("patch updated", { userId, patchId: existingPatch.id });
 
     const patch = await this.getPatch({ id: existingPatch.id });
-    return Array.isArray(patch) ? patch[0] : patch;
+    return (Array.isArray(patch) ? patch[0] : patch) as Patch;
   };
 
   static deletePatch = async (

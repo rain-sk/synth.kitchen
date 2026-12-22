@@ -1,12 +1,13 @@
+import { Response } from "express";
 import { Request as JwtRequest } from "express-jwt";
 import jsonwebtoken from "jsonwebtoken";
 
-import { jwtSign } from "../utils/jwt-sign";
+import { jwtSign } from "../utils/jwt-sign.js";
 
-import { jwtSecret } from "../env";
+import { jwtSecret } from "../env.js";
 
 export class TokenController {
-  static checkToken = async (req: JwtRequest, res) => {
+  static checkToken = async (req: JwtRequest, res: Response) => {
     if (req.auth) {
       res.status(200).send("OK");
     } else {
@@ -14,7 +15,7 @@ export class TokenController {
     }
   };
 
-  static refreshToken = async (req: JwtRequest, res) => {
+  static refreshToken = async (req: JwtRequest, res: Response) => {
     const authorization = req.headers.authorization;
     if (!authorization) {
       res.status(401).send("Missing authorization header.");

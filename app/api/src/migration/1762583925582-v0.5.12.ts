@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
-import { AppInfo } from "../entity/AppInfo";
+import { AppInfo } from "../entity/AppInfo.js";
 
 export class v0_5_12_1762583925582 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {

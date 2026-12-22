@@ -1,14 +1,15 @@
+import { Request as ExpressRequest, Response } from "express";
 import { Request as JwtRequest } from "express-jwt";
 import { UserInfoAuthenticated, CodeRequestResponse, VerifyCodeResponse, ANALYTICS_VISITOR_ID_V4 } from "synth.kitchen-shared";
 
-import { AppDataSource } from "../data-source";
-import { AnalyticsEvent } from "../entity/AnalyticsEvent";
-import { User } from "../entity/User";
-import { jwtSign } from "../utils/jwt-sign";
+import { AppDataSource } from "../data-source.js";
+import { AnalyticsEvent } from "../entity/AnalyticsEvent.js";
+import { User } from "../entity/User.js";
+import { jwtSign } from "../utils/jwt-sign.js";
 
-import { UserService } from "../services/user.service";
-import { CodeService } from "../services/code.service";
-import { insertAnalyticsEvent } from "../services/analytics.service";
+import { UserService } from "../services/user.service.js";
+import { CodeService } from "../services/code.service.js";
+import { insertAnalyticsEvent } from "../services/analytics.service.js";
 
 const isEmailShape = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -23,7 +24,7 @@ const toAuthorizedUser = (user: User): UserInfoAuthenticated => ({
 });
 
 export class AuthController {
-  static getUser = async (req: JwtRequest, res) => {
+  static getUser = async (req: JwtRequest, res: Response) => {
     try {
       if (
         !req.auth ||
@@ -46,7 +47,7 @@ export class AuthController {
     }
   };
 
-  static updateUser = async (req: JwtRequest, res) => {
+  static updateUser = async (req: JwtRequest, res: Response) => {
     const value = req.body?.analyticsOptOut;
     if (typeof value !== "boolean") {
       res.status(400).json({ error: "Invalid request." });
@@ -84,7 +85,7 @@ export class AuthController {
     }
   };
 
-  static requestCode = async (req, res) => {
+  static requestCode = async (req: ExpressRequest, res: Response) => {
     const email = req.body.email;
 
     if (!email || typeof email !== "string") {
@@ -117,7 +118,7 @@ export class AuthController {
     res.status(200).json(echoCode ? { ...response, code: echoCode } : response);
   };
 
-  static verifyCode = async (req, res) => {
+  static verifyCode = async (req: ExpressRequest, res: Response) => {
     const code = req.body.code;
     const loginCodeId =
       typeof req.body.loginCodeId === "string" ? req.body.loginCodeId : undefined;
@@ -156,8 +157,12 @@ export class AuthController {
     }
   };
 
-  static deleteUser = async (req: JwtRequest, res) => {
+  static deleteUser = async (req: JwtRequest, res: Response) => {
     try {
+      if (!req.auth?.id) {
+        res.sendStatus(401);
+        return;
+      }
       const success = await UserService.deleteUser(req.auth.id);
       if (!success) {
         res.sendStatus(500);

@@ -1,6 +1,6 @@
 import { AnalyticsEventType } from "synth.kitchen-shared";
 
-import { AppDataSource } from "../data-source";
+import { AppDataSource } from "../data-source.js";
 
 type Row = Record<string, string>;
 
@@ -384,7 +384,7 @@ export const getTimeline = async (
     ts: new Date(String(r.ts)).toISOString(),
     type: String(r.type),
     patchId: r.patchId ? String(r.patchId) : null,
-    meta: (r.meta ?? {}) as Record<string, unknown>,
+    meta: (r.meta ?? {}) as unknown as Record<string, unknown>,
   }));
 };
 

@@ -20,7 +20,7 @@ import {
   getTrafficSplit,
   getUnverified,
   getUniqueVisitors,
-} from "../services/stats.service";
+} from "../services/stats.service.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

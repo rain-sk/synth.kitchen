@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
 
-import { AppDataSource } from "../data-source";
-import { User } from "../entity/User";
+import { AppDataSource } from "../data-source.js";
+import { User } from "../entity/User.js";
 import {
   insertAnalyticsEvent,
   validateAnalyticsInput,
-} from "../services/analytics.service";
+} from "../services/analytics.service.js";
 
 type OptionalAuthRequest = Request & { auth?: { id: string } };
 

@@ -1,27 +1,21 @@
-import { AppDataSource } from "../data-source";
-import { User } from "../entity/User";
-import { EmailCode } from "../entity/EmailCode";
-import { SavedPatchState } from "../entity/SavedPatchState";
-import { Patch } from "../entity/Patch";
-import { PatchService } from "./patch.service";
+import { AppDataSource } from "../data-source.js";
+import { User } from "../entity/User.js";
+import { EmailCode } from "../entity/EmailCode.js";
+import { SavedPatchState } from "../entity/SavedPatchState.js";
+import { Patch } from "../entity/Patch.js";
+import { PatchService } from "./patch.service.js";
 import { PatchInfo } from "synth.kitchen-shared";
 
 type GetUserInfo = { id: string } | { email: string } | { username: string };
 
 const getUserParams = (getUserInfo: GetUserInfo): [string, GetUserInfo] => {
-  let where: string;
-  let params: GetUserInfo;
   if ("id" in getUserInfo) {
-    where = "user.id = :id";
-    params = { id: getUserInfo.id };
-  } else if ("email" in getUserInfo) {
-    where = "user.email = :email";
-    params = { email: getUserInfo.email };
-  } else if ("username" in getUserInfo) {
-    where = "user.username = :username";
-    params = { username: getUserInfo.username };
+    return ["user.id = :id", { id: getUserInfo.id }];
   }
-  return [where, params];
+  if ("email" in getUserInfo) {
+    return ["user.email = :email", { email: getUserInfo.email }];
+  }
+  return ["user.username = :username", { username: getUserInfo.username }];
 };
 
 export class UserService {

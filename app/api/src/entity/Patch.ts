@@ -9,14 +9,12 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
-import { Patch as SharedPatch } from "synth.kitchen-shared";
-
-import { User } from "./User";
-import { Sample } from "./Sample";
-import { SavedPatchState } from "./SavedPatchState";
+import { User } from "./User.js";
+import { Sample } from "./Sample.js";
+import { SavedPatchState } from "./SavedPatchState.js";
 
 @Entity()
-export class Patch implements SharedPatch {
+export class Patch {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
@@ -24,34 +22,34 @@ export class Patch implements SharedPatch {
   createdAt!: Date;
 
   @Column({ type: "text" })
-  name: string;
+  name!: string;
 
   @Column({ type: "text" })
-  slug: string;
+  slug!: string;
 
   @OneToOne(() => SavedPatchState, (savedPatchState) => savedPatchState.patch)
   @JoinColumn()
-  state: SavedPatchState;
+  state!: SavedPatchState | null;
 
   @OneToMany(() => SavedPatchState, (savedPatchState) => savedPatchState.patch)
-  states: Promise<SavedPatchState[]>;
+  states!: Promise<SavedPatchState[]>;
 
   @ManyToMany(() => Sample, (sample) => sample.patches, { eager: true })
-  samples: Sample[];
+  samples!: Sample[];
 
   @Column({ type: "boolean", default: true })
-  public: boolean;
+  public!: boolean;
 
   @ManyToOne(() => User, (user) => user.patches)
   @JoinColumn()
-  creator: User;
+  creator!: User;
 
   @OneToMany(() => Patch, (patch) => patch.forkedFrom)
-  forks: Promise<Patch[]>;
+  forks!: Promise<Patch[]>;
 
   @ManyToOne(() => Patch, (patch) => patch.forks, {
     eager: true,
     onDelete: "SET NULL",
   })
-  forkedFrom: Patch;
+  forkedFrom!: Patch | null;
 }

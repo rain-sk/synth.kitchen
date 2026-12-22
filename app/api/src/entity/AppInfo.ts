@@ -11,5 +11,5 @@ export class AppInfo {
   updatedAt!: Date;
 
   @Column("varchar")
-  data: string;
+  data!: string;
 }

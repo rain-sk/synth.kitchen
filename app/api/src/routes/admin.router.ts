@@ -1,7 +1,7 @@
 import express from "express";
 
-import { jwt } from "../middleware/jwt";
-import { requireAdmin } from "../middleware/require-admin";
+import { jwt } from "../middleware/jwt.js";
+import { requireAdmin } from "../middleware/require-admin.js";
 
 import {
   crosstabs,
@@ -9,7 +9,7 @@ import {
   overview,
   series,
   timeline,
-} from "../controllers/stats.controller";
+} from "../controllers/stats.controller.js";
 
 export const AdminRouter = express.Router();
 

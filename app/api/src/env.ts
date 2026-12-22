@@ -22,7 +22,7 @@ export const captchaEndpoint = process.env.CAPTCHA_ENDPOINT || "";
 export const captchaSecret = process.env.CAPTCHA_SECRET || "";
 export const transactionalEmail =
   process.env.TRANSACTIONAL_EMAIL || "api@synth.kitchen";
-export const jwtSecret = process.env.JWT_SECRET;
+export const jwtSecret = process.env.JWT_SECRET as string;
 
 const errors: string[] = [];
 if (!pgHost) {

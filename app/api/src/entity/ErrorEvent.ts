@@ -4,20 +4,20 @@ import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 @Index("IDX_error_event_ts", ["ts"])
 export class ErrorEvent {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
-  id: string;
+  id!: string;
 
   @Column({ type: "timestamptz", default: () => "now()" })
-  ts: Date;
+  ts!: Date;
 
   @Column({ type: "text" })
-  method: string;
+  method!: string;
 
   @Column({ type: "text" })
-  route: string;
+  route!: string;
 
   @Column({ type: "integer" })
-  statusCode: number;
+  statusCode!: number;
 
   @Column({ type: "text" })
-  message: string;
+  message!: string;
 }

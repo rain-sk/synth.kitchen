@@ -1,7 +1,7 @@
 import express from "express";
 
-import { TokenController } from "../controllers/token.controller";
-import { jwt } from "../middleware/jwt";
+import { TokenController } from "../controllers/token.controller.js";
+import { jwt } from "../middleware/jwt.js";
 
 export const TokenRouter = express.Router();
 
