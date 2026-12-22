@@ -26,8 +26,6 @@ const verifyLimiter = createRateLimiter({
 });
 
 export function verifyCodeRateLimit(req: Request, res: Response, next: NextFunction) {
-  // app-side companion to the nginx login zone (WO-1): distributed IPs get
-  // caught here; wrong codes already burn the code itself (single-use delete)
   const result = verifyLimiter.check(req.ip ?? "unknown");
   if (result.allowed === false) {
     res.set("Retry-After", String(result.retryAfter));

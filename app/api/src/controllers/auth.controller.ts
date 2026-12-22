@@ -129,7 +129,6 @@ export class AuthController {
         : undefined;
 
     if (!loginCodeId || !code || typeof code !== "string") {
-      // same shape as the service-level failure branches (WO-1 oracle)
       res.status(400).json({ error: GENERIC_AUTH_ERROR });
       return;
     }

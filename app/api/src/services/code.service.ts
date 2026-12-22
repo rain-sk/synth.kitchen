@@ -15,9 +15,8 @@ const verifyLatencyFloorEnv = parseInt(
   process.env.VERIFY_CODE_MIN_LATENCY_MS ?? "",
   10,
 );
-// Timing-oracle equalizer (WO-1): verify-code branches differ in DB shape
-// (miss vs hit vs wrong-code-delete), so their latency bands do not overlap
-// on their own; a floor wide enough to cover the spread makes them indistinguishable.
+// Latency floor: verify-code failure branches differ in DB shape, so their
+// timings are indistinguishable only behind a floor covering the spread.
 const VERIFY_CODE_MIN_LATENCY_MS = Number.isFinite(verifyLatencyFloorEnv)
   ? verifyLatencyFloorEnv
   : 500;
