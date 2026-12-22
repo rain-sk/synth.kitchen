@@ -1,2 +1,13 @@
 #!/bin/sh
-exec python3 "$(git rev-parse --show-toplevel)/scripts/check-comments"
+set -e
+ROOT="$(git rev-parse --show-toplevel)"
+python3 "$ROOT/scripts/check-comments"
+if [ ! -d "$ROOT/app/shared/build" ]; then
+  (cd "$ROOT/app/shared" && npm run build)
+fi
+for d in shared api web; do
+  if ! (cd "$ROOT/app/$d" && npx tsc --noEmit); then
+    echo "pre-push: typecheck failed in app/$d" >&2
+    exit 1
+  fi
+done
