@@ -41,6 +41,9 @@ describe("patch: programmatic focus never scrolls the canvas", () => {
 	it("Escape with a connector focused keeps the viewport put", () => {
 		growWorldAndPark();
 
+		// baseline AFTER the click: the runner's actionability scroll moves the
+		// viewport to the connector (world offset keeps content out of the parked
+		// view) — the contract is that nothing moves after THAT point.
 		cy.get("button.connector").first().click();
 		cy.focused().should("have.class", "connector");
 
@@ -59,11 +62,6 @@ describe("patch: programmatic focus never scrolls the canvas", () => {
 
 	it("deleting a focused cable moves focus without scrolling", () => {
 		growWorldAndPark();
-		let before: number;
-		readScrollTop().then((v) => {
-			before = v;
-		});
-
 		cy.get("[data-connection-key]")
 			.first()
 			.then(($cable) => {
@@ -71,7 +69,14 @@ describe("patch: programmatic focus never scrolls the canvas", () => {
 				return $cable.attr("data-connection-key") as string;
 			})
 			.then((key) => {
+				// baseline AFTER focus lands: the runner's scroll-into-view for the
+				// focus is not the app's doing (world offset keeps content out of
+				// the parked view) — the contract is no movement after THAT point.
 				cy.focused().should("have.attr", "data-connection-key", key);
+				let before: number;
+				readScrollTop().then((v) => {
+					before = v;
+				});
 				cy.get("body").type("{del}");
 				cy.get(`[data-connection-key="${key}"]`).should("not.exist");
 				cy.wait(400);

@@ -278,7 +278,7 @@ context("patch: cables", () => {
 	});
 
 	it("anchors the cable layer inside the scrolled content", () => {
-		cy.get("#patch > #connections").should("exist");
+		cy.get("#world > #connections").should("exist");
 
 		cy.get("#connections").should(($el) => {
 			expect(getComputedStyle($el[0]).position, "layer sits in the scroll world").to.eq(

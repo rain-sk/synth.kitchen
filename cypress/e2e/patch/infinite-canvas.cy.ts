@@ -1,0 +1,465 @@
+const EMAIL = "e2e-infinite-canvas@synth.kitchen";
+const PASSWORD = "***";
+const SEEDED_SLUG = "agile-able-attitude-c090f09e";
+
+const modules = () => cy.get("#module-canvas > div");
+
+const patchEl = () => cy.get("#patch");
+
+const readWorld = () =>
+	patchEl().then(($el) => {
+		const world = $el[0].querySelector("#world") as HTMLElement;
+		const patch = $el[0];
+		return {
+			marginTop: parseFloat(world.style.marginTop) || 0,
+			marginLeft: parseFloat(world.style.marginLeft) || 0,
+			scrollTop: patch.scrollTop,
+			scrollLeft: patch.scrollLeft,
+			spacerTop: world.querySelector("#spacer")!.getBoundingClientRect().top,
+			winH: window.innerHeight,
+			winW: window.innerWidth,
+		};
+	});
+
+describe("patch: infinite canvas in every direction", () => {
+	beforeEach(() => {
+		cy.clearAllLocalStorage();
+		cy.deleteUserByApi(EMAIL, PASSWORD);
+		cy.loginByApi(EMAIL, PASSWORD);
+		(cy as any).visitEditor(`/patch/${SEEDED_SLUG}`);
+		cy.get("[data-connection-key]").should("have.length.gt", 0);
+		modules().should("have.length.gt", 1);
+	});
+
+	after(() => {
+		cy.deleteUserByApi(EMAIL, PASSWORD);
+	});
+
+	it("opens centered on the patch's modules", () => {
+		// a patch greets you looking at its content: scroll centered on the modules' bbox
+		patchEl().then(($el) => {
+			const world = $el[0].querySelector("#world") as HTMLElement;
+			const offX = parseFloat(world.style.marginLeft) || 0;
+			const offY = parseFloat(world.style.marginTop) || 0;
+			expect(offX, "world carries a left margin").to.be.greaterThan(0);
+			expect(offY, "world carries a top margin").to.be.greaterThan(0);
+
+			let minX = Infinity;
+			let minY = Infinity;
+			let maxX = -Infinity;
+			let maxY = -Infinity;
+			world.querySelectorAll(".module").forEach((m) => {
+				minX = Math.min(minX, m.offsetLeft);
+				minY = Math.min(minY, m.offsetTop);
+				maxX = Math.max(maxX, m.offsetLeft);
+				maxY = Math.max(maxY, m.offsetTop);
+			});
+			const wantLeft =
+				offX + (minX + maxX) / 2 - $el[0].clientWidth / 2;
+			const wantTop =
+				offY + (minY + maxY) / 2 - $el[0].clientHeight / 2;
+			expect($el[0].scrollLeft, "centered on content X").to.be.closeTo(
+				Math.max(0, wantLeft),
+				40,
+			);
+			expect($el[0].scrollTop, "centered on content Y").to.be.closeTo(
+				Math.max(0, wantTop),
+				40,
+			);
+		});
+	});
+
+	it("approaching the top edge extends the world upward without moving content", () => {
+		// growth widens the top margin and compensates scrollTop in the same frame — content does not move
+		readWorld().then(({ marginTop }) => {
+			patchEl().then(($el) => {
+				$el[0].scrollTop = marginTop - 400;
+			});
+		});
+		cy.wait(150);
+
+		readWorld().then(({ marginTop, spacerTop, scrollTop }) => {
+			const assigned = marginTop - 100;
+			const movedBy = assigned - scrollTop;
+			patchEl().then(($el) => {
+				$el[0].scrollTop = assigned;
+			});
+			cy.wait(300);
+
+			readWorld().then((after) => {
+				expect(after.marginTop, "top margin grew").to.be.greaterThan(marginTop);
+				expect(after.scrollTop, "scroll compensated — no flight to origin").to.be.greaterThan(0);
+				expect(
+					Math.abs(after.spacerTop - spacerTop + movedBy),
+					"no jump beyond the user's own scroll",
+				).to.be.lessThan(50);
+			});
+		});
+	});
+
+	it("approaching the left edge extends the world leftward", () => {
+		// same mechanics on x: margin widens, scrollLeft compensates, content stays put
+		readWorld().then(({ marginLeft }) => {
+			patchEl().then(($el) => {
+				$el[0].scrollLeft = marginLeft - 400;
+			});
+		});
+		cy.wait(150);
+
+		readWorld().then(({ marginLeft }) => {
+			patchEl().then(($el) => {
+				$el[0].scrollLeft = marginLeft - 100;
+			});
+			cy.wait(300);
+
+			readWorld().then((after) => {
+				expect(after.marginLeft, "left margin grew").to.be.greaterThan(marginLeft);
+				expect(after.scrollLeft, "scroll compensated").to.be.greaterThan(0);
+			});
+		});
+	});
+
+	it("scrolling into the bottom edge still extends the world downward", () => {
+		// bottom growth rides the spacer — scroll space can extend past content downward
+		let before = 0;
+		patchEl().then(($el) => {
+			before = $el[0].querySelector("#spacer")!.getBoundingClientRect().height;
+		});
+		patchEl().scrollTo("bottom");
+		cy.wait(200);
+		patchEl().scrollTo("bottom");
+		cy.wait(300);
+		patchEl().then(($el) => {
+			const after = $el[0].querySelector("#spacer")!.getBoundingClientRect().height;
+			expect(after, "world grew downward").to.be.greaterThan(before + 100);
+		});
+	});
+
+	it("marquee selection maps mouse coordinates onto modules under the offset", () => {
+		// the offset wrapper maps mouse space onto world space; selection must follow the mapped rect
+		cy.get("#patch")
+			.trigger("mousedown", 40, 40, { button: 0 })
+			.trigger("mousemove", 1000, 560, { button: 0, force: true })
+			.trigger("mouseup", 1000, 560, { button: 0, force: true });
+		cy.wait(300);
+		cy.get(".module.selected").should("have.length.greaterThan", 0);
+	});
+
+	const edgeHoldPoints = () =>
+		cy.get("#patch").then(($el) => {
+			const p = $el[0] as HTMLElement;
+			const r = p.getBoundingClientRect();
+			const mods = Array.from(p.querySelectorAll(".module")).map((m) =>
+				m.getBoundingClientRect(),
+			);
+			const clear = (x: number, y: number) =>
+				!mods.some(
+					(m) =>
+						x + r.x >= m.left - 20 &&
+						x + r.x <= m.right + 20 &&
+						y + r.y >= m.top - 20 &&
+						y + r.y <= m.bottom + 20,
+				);
+			const right: [number, number][] = [];
+			for (let y = 60; y < r.height - 30; y += 30) {
+				right.push([r.width - 50, y]);
+			}
+			const rightFree = right.find(([x, y]) => clear(x, y));
+			const cornerFree =
+				[
+					[r.width - 50, r.height - 35],
+					[r.width - 50, r.height - 65],
+					[r.width - 80, r.height - 35],
+					[r.width - 80, r.height - 65],
+				].find(([x, y]) => clear(x, y)) ?? rightFree;
+			return { right: rightFree ?? [r.width - 50, 300], corner: cornerFree! };
+		});
+
+	it("held marquee near the right edge scrolls right with a ramping speed", () => {
+		// speed ramps up from the floor on a sustained hold — early ticks stay small
+		const readLeft = () =>
+			cy.get("#patch").then(($el) => ($el[0] as HTMLElement).scrollLeft);
+
+		let s0 = 0;
+		let s1 = 0;
+		let pt: [number, number] = [940, 300];
+		edgeHoldPoints().then((v) => {
+			pt = v.right;
+		});
+		cy.then(() => {
+			readLeft().then((v) => {
+				s0 = v;
+			});
+			cy.get("#patch")
+				.trigger("mousedown", pt[0], pt[1], { button: 0 })
+				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
+			cy.wait(400);
+			readLeft().then((v) => {
+				s1 = v;
+			});
+			cy.wait(1100);
+			readLeft().then((s2) => {
+				cy.get("#patch").trigger("mouseup", pt[0], pt[1], {
+					button: 0,
+					force: true,
+				});
+				expect(s1 - s0, "scrolling started").to.be.greaterThan(5);
+				expect(s2 - s0, "a held edge drag travels").to.be.greaterThan(50);
+				expect(
+					s2 - s1,
+					"speed ramps up the longer the edge is held",
+				).to.be.greaterThan((s1 - s0) * 1.5);
+			});
+		});
+	});
+
+	it("a brief stray drag near the edge only crawls", () => {
+		// a hold shorter than the ramp's warm-up crawls instead of flying
+		let s0 = 0;
+		let pt: [number, number] = [950, 300];
+		edgeHoldPoints().then((v) => {
+			pt = v.right;
+		});
+		cy.then(() => {
+			cy.get("#patch").then(($el) => {
+				s0 = ($el[0] as HTMLElement).scrollLeft;
+			});
+			cy.get("#patch")
+				.trigger("mousedown", pt[0], pt[1], { button: 0 })
+				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
+			cy.wait(350);
+			cy.get("#patch").then(($el) => {
+				const moved = ($el[0] as HTMLElement).scrollLeft - s0;
+				cy.get("#patch").trigger("mouseup", pt[0], pt[1], {
+					button: 0,
+					force: true,
+				});
+				expect(
+					moved,
+					"ramp floor keeps short edge holds local",
+				).to.be.lessThan(100);
+			});
+		});
+	});
+
+	it("a marquee sweeping over modules keeps scrolling at the edge", () => {
+		// selection keeps tracking the mouse as the world slides beneath it
+		const points = () =>
+			cy.get("#patch").then(($el) => {
+				const p = $el[0] as HTMLElement;
+				const r = p.getBoundingClientRect();
+				const mods = Array.from(p.querySelectorAll(".module")).map((m) =>
+					m.getBoundingClientRect(),
+				);
+				const clear = (x: number, y: number) =>
+					!mods.some(
+						(m) =>
+							x + r.x >= m.left - 20 &&
+							x + r.x <= m.right + 20 &&
+							y + r.y >= m.top - 20 &&
+							y + r.y <= m.bottom + 20,
+					);
+				let press: [number, number] | null = null;
+				for (let x = 120; x < 600 && !press; x += 40) {
+					for (let y = 100; y < 400; y += 40) {
+						if (clear(x, y)) {
+							press = [x, y];
+							break;
+						}
+					}
+				}
+				const right = edgeHoldPoints().then((v) => v.right);
+				return right.then((rp) => ({ press: press ?? [140, 160], rp }));
+			});
+
+		let s0 = 0;
+		points().then(({ press, rp }) => {
+			cy.get("#patch").then(($el) => {
+				s0 = ($el[0] as HTMLElement).scrollLeft;
+			});
+			cy.get("#patch")
+				.trigger("mousedown", press[0], press[1], { button: 0 })
+				.trigger("mousemove", rp[0], rp[1], { button: 0, force: true });
+			cy.wait(700);
+			cy.get("#patch").then(($el) => {
+				const moved = ($el[0] as HTMLElement).scrollLeft - s0;
+				cy.get("#patch").trigger("mouseup", rp[0], rp[1], {
+					button: 0,
+					force: true,
+				});
+				expect(moved, "marquee scrolls over module-covered canvas").to.be.greaterThan(20);
+				cy.get(".module.selected").should("have.length.greaterThan", 0);
+			});
+		});
+	});
+
+	it("dragging a module into the edge auto-scrolls and the module follows", () => {
+		cy.get("#patch").then(($el) => {
+			const p = $el[0] as HTMLElement;
+			const r = p.getBoundingClientRect();
+			const mods = Array.from(
+				p.querySelectorAll("#module-canvas .module"),
+			) as HTMLElement[];
+			const el =
+				mods.find((m) => {
+					const mr = m.getBoundingClientRect();
+					return (
+						mr.left > r.left + 40 &&
+						mr.right < r.right - 40 &&
+						mr.top > r.top + 40 &&
+						mr.bottom < r.bottom - 40
+					);
+				}) ?? mods[0];
+
+			cy.wrap(el)
+				.trigger("mousedown", 20, 8, { button: 0 })
+				.then(() => {
+					cy.get("body").trigger("mousemove", 950, 240, {
+						button: 0,
+						force: true,
+					});
+					// baseline after the drag's own displacement settles
+					cy.wait(400);
+					let s0 = 0;
+					let x0 = 0;
+					cy.get("#patch").then(($p2) => {
+						s0 = ($p2[0] as HTMLElement).scrollLeft;
+						x0 = el.getBoundingClientRect().x;
+					});
+					cy.wait(500);
+					cy.get("#patch").then(($p2) => {
+						const moved = ($p2[0] as HTMLElement).scrollLeft - s0;
+						const x1 = el.getBoundingClientRect().x;
+						cy.get("body").trigger("mouseup", 950, 240, {
+							button: 0,
+							force: true,
+						});
+						expect(
+							moved,
+							"module drag auto-scrolls at the edge",
+						).to.be.greaterThan(20);
+						expect(
+							Math.abs(x1 - x0),
+							"the dragged module stays under the mouse",
+						).to.be.lessThan(15);
+					});
+				});
+		});
+	});
+
+	it("edge auto-scroll carries a multi-selection together", () => {
+		cy.get("#patch").then(($el) => {
+			const p = $el[0] as HTMLElement;
+			const r = p.getBoundingClientRect();
+			const mods = Array.from(
+				p.querySelectorAll("#module-canvas .module"),
+			) as HTMLElement[];
+			const visible = mods.filter((m) => {
+				const mr = m.getBoundingClientRect();
+				return (
+					mr.left > r.left + 40 &&
+					mr.right < r.right - 40 &&
+					mr.top > r.top + 40 &&
+					mr.bottom < r.bottom - 40
+				);
+			});
+			const [a, b] = visible;
+
+			// marquee-select both modules (the mapping test proves marquee
+			// selection commits on mouseup)
+			const ax = Math.min(a.getBoundingClientRect().x, b.getBoundingClientRect().x) - 10;
+			const ay = Math.min(a.getBoundingClientRect().y, b.getBoundingClientRect().y) - 10;
+			const bx = Math.max(a.getBoundingClientRect().x, b.getBoundingClientRect().x) + a.offsetWidth + 10;
+			const by = Math.max(a.getBoundingClientRect().y, b.getBoundingClientRect().y) + a.offsetHeight + 10;
+			cy.get("#patch")
+				.trigger("mousedown", ax - p.getBoundingClientRect().x, ay - p.getBoundingClientRect().y, { button: 0 })
+				.then(() => {
+					cy.get("body")
+						.trigger("mousemove", bx - p.getBoundingClientRect().x, by - p.getBoundingClientRect().y, { button: 0, force: true });
+					cy.get("body")
+						.trigger("mouseup", bx - p.getBoundingClientRect().x, by - p.getBoundingClientRect().y, { button: 0, force: true });
+				});
+			cy.get("#module-canvas .module.selected").should("have.length.gte", 2);
+
+			cy.wrap(a)
+				.trigger("mousedown", 20, 8, { button: 0 })
+				.then(() => {
+					cy.get("body").trigger("mousemove", 950, 240, {
+						button: 0,
+						force: true,
+					});
+					cy.wait(400);
+					let s0 = 0;
+					let xa0 = 0;
+					let xb0 = 0;
+					cy.get("#patch").then(($p2) => {
+						s0 = ($p2[0] as HTMLElement).scrollLeft;
+						xa0 = a.getBoundingClientRect().x;
+						xb0 = b.getBoundingClientRect().x;
+					});
+					cy.wait(500);
+					cy.get("#patch").then(($p2) => {
+						const moved = ($p2[0] as HTMLElement).scrollLeft - s0;
+						const dxa = a.getBoundingClientRect().x - xa0;
+						const dxb = b.getBoundingClientRect().x - xb0;
+						cy.get("body").trigger("mouseup", 950, 240, {
+							button: 0,
+							force: true,
+						});
+						// with the mouse held still, the whole selection stays
+						// screen-glued while the world scrolls beneath it — every
+						// member rides the same delta, none lags behind
+						expect(
+							moved,
+							"multi-drag auto-scrolls at the edge",
+						).to.be.greaterThan(20);
+						expect(
+							Math.abs(dxa),
+							"the grabbed module stays under the mouse",
+						).to.be.lessThan(15);
+						expect(
+							Math.abs(dxb),
+							"the other selected module rides along",
+						).to.be.lessThan(15);
+						expect(
+							Math.abs(dxa - dxb),
+							"the selection moves together",
+						).to.be.lessThan(10);
+					});
+				});
+		});
+	});
+
+	it("a corner-held marquee scrolls diagonally", () => {
+		// both axes engage at once near a corner
+		let s0 = { x: 0, y: 0 };
+		let pt: [number, number] = [950, 540];
+		edgeHoldPoints().then((v) => {
+			pt = v.corner;
+		});
+		cy.then(() => {
+			cy.get("#patch").then(($el) => {
+				s0 = {
+					x: ($el[0] as HTMLElement).scrollLeft,
+					y: ($el[0] as HTMLElement).scrollTop,
+				};
+			});
+			cy.get("#patch")
+				.trigger("mousedown", pt[0], pt[1], { button: 0 })
+				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
+			cy.wait(700);
+			cy.get("#patch").then(($el) => {
+				const moved = {
+					x: ($el[0] as HTMLElement).scrollLeft - s0.x,
+					y: ($el[0] as HTMLElement).scrollTop - s0.y,
+				};
+				cy.get("#patch").trigger("mouseup", pt[0], pt[1], {
+					button: 0,
+					force: true,
+				});
+				expect(moved.x, "corner drag scrolls right").to.be.greaterThan(20);
+				expect(moved.y, "corner drag scrolls down").to.be.greaterThan(20);
+			});
+		});
+	});
+});

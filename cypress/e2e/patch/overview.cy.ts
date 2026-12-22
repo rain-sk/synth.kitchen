@@ -14,7 +14,8 @@ context("patch: overview minimap", () => {
 		cy.window().then((win) => {
 			const main = win.document.getElementById("patch") as HTMLElement;
 			const scrub = win.document.getElementById("scrub-area") as HTMLElement;
-			const outline = win.document.getElementById("scrub-outline") as HTMLElement;
+			// Fit-to-union contract: frame shows content AND viewport outline;
+const outline = win.document.getElementById("scrub-outline") as HTMLElement;
 
 			const box = outline.getBoundingClientRect();
 			const wantRatio = main.clientWidth / main.clientHeight;
@@ -25,12 +26,14 @@ context("patch: overview minimap", () => {
 				`outline ratio ${gotRatio.toFixed(3)} vs viewport ratio ${wantRatio.toFixed(3)}`,
 			).to.be.lessThan(0.02);
 
-			expect(box.width, "outline must not span the full scrub width").to.be.lessThan(
-				scrub.clientWidth,
-			);
-			expect(box.height, "outline must not span the full scrub height").to.be.lessThan(
-				scrub.clientHeight,
-			);
+			const s = scrub.getBoundingClientRect();
+			expect(
+				box.left >= s.left - 1 &&
+					box.top >= s.top - 1 &&
+					box.right <= s.right + 1 &&
+					box.bottom <= s.bottom + 1,
+				"outline stays inside the scrub frame",
+			).to.be.true;
 			expect(box.width, "outline must be visible").to.be.greaterThan(0);
 		});
 	});
@@ -100,28 +103,37 @@ context("patch: overview minimap", () => {
 		const assertFraming = ({ win, img }: any) => {
 			const main = win.document.getElementById("patch") as HTMLElement;
 			const scrub = win.document.getElementById("scrub-area") as HTMLElement;
+			const world = win.document.getElementById("world") as HTMLElement;
 			const outline = win.document.getElementById(
 				"scrub-outline",
 			) as HTMLElement;
 			const s = scrub.getBoundingClientRect();
 			const o = outline.getBoundingClientRect();
 
+			// scale is the union's, nothing clamped. Content space = scroll
+			// space minus the world margin offset.
 			const worldW = img.naturalWidth;
 			const worldH = img.naturalHeight;
-			const scale = Math.min(scrub.clientWidth / worldW, scrub.clientHeight / worldH);
-			const offsetX = (scrub.clientWidth - worldW * scale) / 2;
-			const offsetY = (scrub.clientHeight - worldH * scale) / 2;
+			const offX = parseFloat(world.style.marginLeft) || 0;
+			const offY = parseFloat(world.style.marginTop) || 0;
 
-			const clamp0 = (v: number, m: number) => Math.max(0, Math.min(v, m));
-			const viewLeft = clamp0(main.scrollLeft, worldW);
-			const viewTop = clamp0(main.scrollTop, worldH);
-			const viewRight = clamp0(main.scrollLeft + main.clientWidth, worldW);
-			const viewBottom = clamp0(main.scrollTop + main.clientHeight, worldH);
+			const viewLeft = main.scrollLeft - offX;
+			const viewTop = main.scrollTop - offY;
+			const viewRight = viewLeft + main.clientWidth;
+			const viewBottom = viewTop + main.clientHeight;
 
-			const wantLeft = clamp0(offsetX + viewLeft * scale, scrub.clientWidth);
-			const wantTop = clamp0(offsetY + viewTop * scale, scrub.clientHeight);
-			const wantRight = clamp0(offsetX + viewRight * scale, scrub.clientWidth);
-			const wantBottom = clamp0(offsetY + viewBottom * scale, scrub.clientHeight);
+			const x0 = Math.min(0, viewLeft);
+			const y0 = Math.min(0, viewTop);
+			const unionW = Math.max(worldW, viewRight) - x0;
+			const unionH = Math.max(worldH, viewBottom) - y0;
+			const scale = Math.min(scrub.clientWidth / unionW, scrub.clientHeight / unionH);
+			const offsetX = (scrub.clientWidth - unionW * scale) / 2 - x0 * scale;
+			const offsetY = (scrub.clientHeight - unionH * scale) / 2 - y0 * scale;
+
+			const wantLeft = offsetX + viewLeft * scale;
+			const wantTop = offsetY + viewTop * scale;
+			const wantRight = offsetX + viewRight * scale;
+			const wantBottom = offsetY + viewBottom * scale;
 
 			const modules = Array.from(
 				win.document.querySelectorAll("#module-canvas .module"),

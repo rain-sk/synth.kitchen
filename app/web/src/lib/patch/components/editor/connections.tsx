@@ -10,6 +10,7 @@ import { IPatchAction } from '../../state/actions';
 import { IPatchState } from '../../state/types/patch';
 import { getMain } from '../../../shared/utils';
 import { Modifier } from '../../constants/key';
+import { worldOffset } from '../../state/constants/world';
 
 const line = (start: [number, number], end: [number, number]) =>
 	`M ${start[0]} ${start[1]} L ${end[0]} ${end[1]}`;
@@ -83,12 +84,28 @@ const Cables: React.FC<{
 				}
 				const rect = button.getBoundingClientRect();
 				endpoints[connectorKey] = [
-					Math.floor(rect.left - mainRect.left + el.scrollLeft + rect.width / 2),
-					Math.floor(rect.top - mainRect.top + el.scrollTop + rect.height / 2),
+					Math.floor(
+						rect.left -
+							mainRect.left +
+							el.scrollLeft -
+							worldOffset.x +
+							rect.width / 2,
+					),
+					Math.floor(
+						rect.top -
+							mainRect.top +
+							el.scrollTop -
+							worldOffset.y +
+							rect.height / 2,
+					),
 				];
 			}
 
-			const next = { endpoints, width: el.scrollWidth, height: el.scrollHeight };
+			const next = {
+				endpoints,
+				width: el.scrollWidth - worldOffset.x,
+				height: el.scrollHeight - worldOffset.y,
+			};
 			const json = JSON.stringify(next);
 			if (json !== layerJson.current) {
 				layerJson.current = json;
@@ -293,8 +310,8 @@ const Cables: React.FC<{
 					className="cable-accent pending"
 					d={line(
 						[
-							Math.floor(mouse.elX + el.scrollLeft),
-							Math.floor(mouse.elY + el.scrollTop),
+							Math.floor(mouse.elX + el.scrollLeft - worldOffset.x),
+							Math.floor(mouse.elY + el.scrollTop - worldOffset.y),
 						],
 						activeEnd,
 					)}

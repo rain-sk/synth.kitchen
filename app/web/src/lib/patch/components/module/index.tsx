@@ -14,6 +14,7 @@ import { Modifier } from '../../constants/key';
 import { PatchContext } from '../../contexts/patch';
 import { ModuleHeader } from '../module-ui/module-header';
 import { queueAnimation, useRefBackedState } from '../../../shared/utils';
+import { createEdgeAutoScroll } from '../editor/utils/edge-autoscroll';
 import { IPatchAction, patchActions } from '../../state/actions';
 import { IPatchState } from '../../state/types/patch';
 
@@ -79,8 +80,40 @@ const useDragAndDrop = (
 
 	const dragOffset = useRef({ x: 0, y: 0 });
 
+	// Edge auto-scroll while dragging a module: the world scrolls when the
+	// held mouse nears a viewport edge (same mechanics as the marquee), and
+	// scrollComp carries the dragged module along so it tracks the mouse even
+	// while the mouse never moves.
+	const dragMouse = useRef<{ x: number; y: number } | null>(null);
+	const scrollComp = useRef({ x: 0, y: 0 });
+	const dragStep = useRef<(dx: number, dy: number) => void>(() => {});
+	const moduleAutoScroll = useRef<ReturnType<
+		typeof createEdgeAutoScroll
+	> | null>(null);
+	if (!moduleAutoScroll.current) {
+		moduleAutoScroll.current = createEdgeAutoScroll({
+			getContainer: () =>
+				document.getElementById('patch') as HTMLElement | null,
+			getMouse: () => dragMouse.current,
+			onStep: (dx, dy) => dragStep.current(dx, dy),
+		});
+	}
+	dragStep.current = (dx: number, dy: number) => {
+		scrollComp.current.x += dx;
+		scrollComp.current.y += dy;
+		const dragged: ModulePosition = [
+			position.current[0] + dx,
+			position.current[1] + dy,
+		];
+		position.current = dragged;
+		moveContainerRef(containerRef, dragged);
+		updateModulePosition(dragged);
+	};
+
 	const stopDragging = () => {
 		setIsDragging(false);
+		moduleAutoScroll.current?.stop();
+		dragMouse.current = null;
 		dragOffset.current.x = 0;
 		dragOffset.current.y = 0;
 		dispatch(patchActions.unblockHistoryAction());
@@ -91,8 +124,9 @@ const useDragAndDrop = (
 		if (e.buttons === 0) {
 			stopDragging();
 		} else {
-			const x = e.clientX - dragOffset.current.x;
-			const y = e.clientY - dragOffset.current.y;
+			dragMouse.current = { x: e.clientX, y: e.clientY };
+			const x = e.clientX - dragOffset.current.x + scrollComp.current.x;
+			const y = e.clientY - dragOffset.current.y + scrollComp.current.y;
 			const newPosition: ModulePosition = [x, y];
 
 			moveContainerRef(containerRef, newPosition);
@@ -113,6 +147,10 @@ const useDragAndDrop = (
 
 			dragOffset.current.x = e.clientX - x;
 			dragOffset.current.y = e.clientY - y;
+
+			dragMouse.current = { x: e.clientX, y: e.clientY };
+			scrollComp.current = { x: 0, y: 0 };
+			moduleAutoScroll.current?.start();
 
 			const onMouseUp = () => {
 				stopDragging();

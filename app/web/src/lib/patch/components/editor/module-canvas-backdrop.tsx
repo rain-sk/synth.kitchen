@@ -13,7 +13,8 @@ import { queueAnimation, useRefBackedState } from '../../../shared/utils';
 import { UseScrollContext } from '../../contexts/use-scroll';
 import { INVALID_POSITION } from '../../state/constants/positions';
 import { clearActiveConnectorAction } from '../../state/actions/clear-active-connector';
-import { positionFromMouseEvent } from './utils/position-from-mouse-event';
+import { worldOffset } from '../../state/constants/world';
+import { createEdgeAutoScroll } from './utils/edge-autoscroll';
 
 export type ModuleCanvasBackdropProps = {
 	state: IPatchState;
@@ -23,7 +24,7 @@ export type ModuleCanvasBackdropProps = {
 export const ModuleCanvasBackdrop: React.FC<
 	React.PropsWithChildren<ModuleCanvasBackdropProps>
 > = ({
-	state: { blockHistory, modules, modulePositions, selectedModules },
+	state: { blockHistory, modules, modulePositions, selectedModules, loadEpoch },
 	dispatch,
 	children,
 }) => {
@@ -31,6 +32,9 @@ export const ModuleCanvasBackdrop: React.FC<
 		null,
 	);
 	const spacer = useRef<HTMLDivElement | undefined>(undefined);
+	const world = useRef<HTMLDivElement | undefined>(undefined);
+	const wasNear = useRef({ top: true, left: true });
+	const centeredEpoch = useRef(-1);
 	const selection = useRef({
 		element: undefined as HTMLDivElement | undefined,
 		start: INVALID_POSITION,
@@ -101,22 +105,41 @@ export const ModuleCanvasBackdrop: React.FC<
 				const mainRect = containerRef.current.getBoundingClientRect();
 				const spacerRect = spacer.current.getBoundingClientRect();
 
-				const expandTop = spacerRect.top - mainRect.top < 300;
-				const expandBottom = spacerRect.bottom - mainRect.bottom < 300;
-				const expandLeft = spacerRect.left - mainRect.left < 300;
-				const expandRight = spacerRect.right - mainRect.right < 300;
+				const nearTop = spacerRect.top - mainRect.top < 300;
+				const nearBottom = spacerRect.bottom - mainRect.bottom < 300;
+				const nearLeft = spacerRect.left - mainRect.left < 300;
+				const nearRight = spacerRect.right - mainRect.right < 300;
 
-				if (expandRight) {
+				const worldEl = world.current;
+				if (worldEl) {
+					// Top/left edges: scroll space cannot extend past the scroll
+					// origin, so growth = widen #world's margin and compensate the
+					// scroll in the same frame (content stays put). Rising-edge only:
+					// compensation keeps the near-distance unchanged, so firing while
+					// still near would re-fire on every compensation event.
+					if (nearTop && !wasNear.current.top) {
+						const step = window.innerHeight;
+						const next = (parseFloat(worldEl.style.marginTop) || 0) + step;
+						worldEl.style.marginTop = `${next}px`;
+						worldOffset.y = next;
+						containerRef.current.scrollTop += step;
+					}
+					if (nearLeft && !wasNear.current.left) {
+						const step = window.innerWidth;
+						const next = (parseFloat(worldEl.style.marginLeft) || 0) + step;
+						worldEl.style.marginLeft = `${next}px`;
+						worldOffset.x = next;
+						containerRef.current.scrollLeft += step;
+					}
+					wasNear.current.top = nearTop;
+					wasNear.current.left = nearLeft;
+				}
+
+				if (nearRight) {
 					spacer.current.style.width = `calc(${spacerRect.width}px + 100vw)`;
 				}
-				if (expandBottom) {
+				if (nearBottom) {
 					spacer.current.style.height = `calc(${spacerRect.height}px + 100vh)`;
-				}
-				if (expandLeft) {
-					// console.log({ expandLeft });
-				}
-				if (expandTop) {
-					// console.log({ expandTop });
 				}
 			}
 		}, 'scroll');
@@ -142,6 +165,110 @@ export const ModuleCanvasBackdrop: React.FC<
 		}
 	}, [initialized, onResize]);
 
+	// World margin init: only on (re)initialization — growth mutates the
+	// margin afterwards, so a position-driven re-run must NOT reset it.
+	useEffect(() => {
+		const worldEl = world.current;
+		const container = containerRef.current;
+		if (!initialized || !worldEl || !container) {
+			return;
+		}
+		worldOffset.x = window.innerWidth;
+		worldOffset.y = window.innerHeight;
+		worldEl.style.marginTop = `${worldOffset.y}px`;
+		worldEl.style.marginLeft = `${worldOffset.x}px`;
+	}, [initialized, loadEpoch]);
+
+	useEffect(() => {
+		const container = containerRef.current;
+		if (!initialized || !container) {
+			return;
+		}
+
+		// Open centered on the patch's modules (Rain): a patch should greet you
+		// looking at its content, not at the world origin. The initial load
+		// does NOT bump loadEpoch, so positions arriving async must be able to
+		// trigger this again; drags change positions, never the epoch, and the
+		// guard makes each epoch center exactly once.
+		const positions = Object.values(modulePositions);
+		if (positions.length === 0) {
+			container.scrollTo(worldOffset.x, worldOffset.y);
+			return;
+		}
+		if (centeredEpoch.current === loadEpoch) {
+			return;
+		}
+		let minX = Infinity;
+		let minY = Infinity;
+		let maxX = -Infinity;
+		let maxY = -Infinity;
+		for (const [x, y] of positions) {
+			minX = Math.min(minX, x);
+			minY = Math.min(minY, y);
+			maxX = Math.max(maxX, x);
+			maxY = Math.max(maxY, y);
+		}
+		const targetLeft =
+			worldOffset.x + (minX + maxX) / 2 - container.clientWidth / 2;
+		const targetTop =
+			worldOffset.y + (minY + maxY) / 2 - container.clientHeight / 2;
+		container.scrollTo(Math.max(0, targetLeft), Math.max(0, targetTop));
+		centeredEpoch.current = loadEpoch;
+	}, [initialized, loadEpoch, modulePositions]);
+
+	const worldPositionFrom = (
+		clientX: number,
+		clientY: number,
+	): [number, number] => {
+		const container = containerRef.current as HTMLElement;
+		return [
+			clientX +
+				container.scrollLeft -
+				container.getBoundingClientRect().x -
+				worldOffset.x,
+			clientY + container.scrollTop - worldOffset.y,
+		];
+	};
+
+	const worldPosition = (e: MouseEvent): [number, number] =>
+		worldPositionFrom(e.clientX, e.clientY);
+
+	const lastMouse = useRef<{ x: number; y: number } | null>(null);
+	const marqueeStep = useRef<() => void>(() => {});
+	const marqueeAutoScroll = useRef<ReturnType<
+		typeof createEdgeAutoScroll
+	> | null>(null);
+	if (!marqueeAutoScroll.current) {
+		// Marquee auto-scroll: while a selection drag is held, the mouse near a
+		// viewport edge scrolls that way (both axes at once near a corner); the
+		// marquee's far end tracks the mouse as the world slides. Shared mechanics
+		// live in utils/edge-autoscroll (module drags use the same helper).
+		marqueeAutoScroll.current = createEdgeAutoScroll({
+			getContainer: () => containerRef.current,
+			getMouse: () => lastMouse.current,
+			onStep: () => marqueeStep.current(),
+		});
+	}
+	marqueeStep.current = () => {
+		const mouse = lastMouse.current;
+		if (!mouse || selection.current.start === INVALID_POSITION) {
+			return;
+		}
+		selection.current.end = worldPositionFrom(mouse.x, mouse.y);
+		queueAnimation(drawSelection);
+		dispatch(
+			patchActions.selectionDragContinueAction(selection.current.end),
+		);
+	};
+
+	const stopAutoScroll = useCallback(() => {
+		marqueeAutoScroll.current?.stop();
+	}, []);
+
+	const startAutoScroll = useCallback(() => {
+		marqueeAutoScroll.current?.start();
+	}, []);
+
 	const onDrag = useCallback(
 		(e: MouseEvent) => {
 			const container = containerRef.current;
@@ -149,7 +276,8 @@ export const ModuleCanvasBackdrop: React.FC<
 				detachBodyHandlers();
 				return;
 			}
-			selection.current.end = positionFromMouseEvent(e, container);
+			lastMouse.current = { x: e.clientX, y: e.clientY };
+			selection.current.end = worldPosition(e);
 
 			queueAnimation(drawSelection);
 
@@ -166,7 +294,9 @@ export const ModuleCanvasBackdrop: React.FC<
 				detachBodyHandlers();
 				return;
 			}
-			dispatch(patchActions.selectionDragEndAction(positionFromMouseEvent(e, container)));
+			dispatch(
+				patchActions.selectionDragEndAction(worldPosition(e)),
+			);
 
 			if (
 				Math.abs(selection.current.start[0] - selection.current.end[0]) < 5 &&
@@ -179,11 +309,13 @@ export const ModuleCanvasBackdrop: React.FC<
 
 			queueAnimation(clearSelection);
 
+			stopAutoScroll();
+
 			document.body.removeEventListener('mouseup', onMouseUp);
 			document.body.removeEventListener('mouseleave', onMouseUp);
 			document.body.removeEventListener('mousemove', onDrag);
 		},
-		[dispatch],
+		[dispatch, stopAutoScroll],
 	);
 
 	const onMouseDown = useCallback(
@@ -192,7 +324,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			if (!container) {
 				return;
 			}
-			const position = positionFromMouseEvent(e.nativeEvent, container);
+			const position = worldPosition(e.nativeEvent);
 
 			selection.current.start = position;
 
@@ -203,17 +335,24 @@ export const ModuleCanvasBackdrop: React.FC<
 				document.body.addEventListener('mouseleave', onMouseUp);
 				document.body.addEventListener('mousemove', onDrag);
 
+				lastMouse.current = {
+					x: e.nativeEvent.clientX,
+					y: e.nativeEvent.clientY,
+				};
+				startAutoScroll();
+
 				onDrag(e.nativeEvent);
 			}
 		},
-		[dispatch],
+		[dispatch, startAutoScroll],
 	);
 
 	const detachBodyHandlers = useCallback(() => {
+		stopAutoScroll();
 		document.body.removeEventListener('mouseup', onMouseUp);
 		document.body.removeEventListener('mouseleave', onMouseUp);
 		document.body.removeEventListener('mousemove', onDrag);
-	}, [onMouseUp, onDrag]);
+	}, [onMouseUp, onDrag, stopAutoScroll]);
 
 	useEffect(() => detachBodyHandlers, [detachBodyHandlers]);
 
@@ -241,6 +380,12 @@ export const ModuleCanvasBackdrop: React.FC<
 				onMouseDown={initialized ? onMouseDown : () => {}}
 				onScroll={initialized ? onResize : () => {}}
 			>
+			<div
+				id="world"
+				ref={(div) => {
+					world.current = div ?? undefined;
+				}}
+			>
 				<div
 					id="selection"
 					ref={(div) => {
@@ -263,7 +408,8 @@ export const ModuleCanvasBackdrop: React.FC<
 							dismiss={() => setDeviceButtonPosition(INVALID_POSITION)}
 						/>
 					)}
-			</main>
+			</div>
+		</main>
 		</UseScrollContext.Provider>
 	);
 };

@@ -396,6 +396,11 @@ button {
 	border-radius: 3px;
 }
 
+#world {
+	position: relative;
+	overflow-anchor: none;
+}
+
 #spacer {
 	position: relative;
 	min-width: calc(100vw + 300px);

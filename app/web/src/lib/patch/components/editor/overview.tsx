@@ -10,6 +10,7 @@ import { useEffectOnce, useScroll } from 'react-use';
 import { Module, ModulePosition } from 'synth.kitchen-shared';
 
 import { recomputeOverview } from './utils/recompute-overview';
+import { worldOffset } from '../../state/constants/world';
 import { useRefBackedState } from '../../../shared/utils';
 
 const main = () => document.getElementById('patch');
@@ -22,33 +23,43 @@ const computeVisibleBounds = (
 
 	const scrubWidth = scrubContainer.clientWidth;
 	const scrubHeight = scrubContainer.clientHeight;
-
-	const useSnapshot = !!snapshot && snapshot.width > 1 && snapshot.height > 1;
-	const worldWidth = useSnapshot ? snapshot!.width : main.scrollWidth;
-	const worldHeight = useSnapshot ? snapshot!.height : main.scrollHeight;
-
-	if (!worldWidth || !worldHeight || !scrubWidth || !scrubHeight) {
-		return { top: 0, left: 0, right: 0, bottom: 0 };
+	if (!scrubWidth || !scrubHeight) {
+		return null;
 	}
 
-	const scale = Math.min(scrubWidth / worldWidth, scrubHeight / worldHeight);
+	const viewLeft = scrollLeft - worldOffset.x;
+	const viewTop = scrollTop - worldOffset.y;
+	const viewRight = viewLeft + clientWidth;
+	const viewBottom = viewTop + clientHeight;
 
-	const offsetX = (scrubWidth - worldWidth * scale) / 2;
-	const offsetY = (scrubHeight - worldHeight * scale) / 2;
+	// Fit-to-union minimap: the frame always shows BOTH the content snapshot and
+// the viewport outline, so the scale is the union's, never clamped — the map
+// zooms out as the world grows and the outline keeps the viewport's aspect.
+// Content space = #patch scroll space minus the world offset.
+const hasSnapshot = !!snapshot && snapshot.width > 1 && snapshot.height > 1;
+	const contentWidth = hasSnapshot ? snapshot!.width : Math.max(viewRight, 1);
+	const contentHeight = hasSnapshot ? snapshot!.height : Math.max(viewBottom, 1);
 
-	const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
+	const x0 = Math.min(0, viewLeft);
+	const y0 = Math.min(0, viewTop);
+	const unionWidth = Math.max(contentWidth, viewRight) - x0;
+	const unionHeight = Math.max(contentHeight, viewBottom) - y0;
 
-	const viewLeft = clamp(scrollLeft, worldWidth);
-	const viewTop = clamp(scrollTop, worldHeight);
-	const viewRight = clamp(scrollLeft + clientWidth, worldWidth);
-	const viewBottom = clamp(scrollTop + clientHeight, worldHeight);
+	const scale = Math.min(scrubWidth / unionWidth, scrubHeight / unionHeight);
+	const offsetX = (scrubWidth - unionWidth * scale) / 2 - x0 * scale;
+	const offsetY = (scrubHeight - unionHeight * scale) / 2 - y0 * scale;
 
-	const left = clamp(offsetX + viewLeft * scale, scrubWidth);
-	const top = clamp(offsetY + viewTop * scale, scrubHeight);
-	const right = clamp(offsetX + viewRight * scale, scrubWidth);
-	const bottom = clamp(offsetY + viewBottom * scale, scrubHeight);
-
-	return { top, left, right, bottom };
+	return {
+		top: offsetY + viewTop * scale,
+		left: offsetX + viewLeft * scale,
+		width: clientWidth * scale,
+		height: clientHeight * scale,
+		scale,
+		offsetX,
+		offsetY,
+		contentWidth,
+		contentHeight,
+	};
 };
 
 const noop = () => {};
@@ -67,12 +78,9 @@ export const Overview: React.FC<{
 	const [overviewSize, setOverviewSize] = useState({ width: 1, height: 1 });
 	const scroll = useScroll(mainRef as React.RefObject<HTMLElement>);
 
-	const [visibleBounds, setVisibleBounds] = useState({
-		top: 0,
-		left: 0,
-		right: 0,
-		bottom: 0,
-	});
+	const [visibleBounds, setVisibleBounds] = useState<
+		NonNullable<ReturnType<typeof computeVisibleBounds>> | null
+	>(null);
 
 	useLayoutEffect(() => {
 		const patch = mainRef.current;
@@ -82,7 +90,12 @@ export const Overview: React.FC<{
 			return;
 		}
 
-		setVisibleBounds(computeVisibleBounds(patch, scrub, overviewSize));
+		const bounds = computeVisibleBounds(patch, scrub, overviewSize);
+		setVisibleBounds(bounds);
+		if (bounds) {
+			scrub.style.backgroundSize = `${bounds.contentWidth * bounds.scale}px ${bounds.contentHeight * bounds.scale}px`;
+			scrub.style.backgroundPosition = `${bounds.offsetX}px ${bounds.offsetY}px`;
+		}
 	}, [
 		connectionsCount,
 		modulesCount,
@@ -184,12 +197,16 @@ export const Overview: React.FC<{
 				/>
 				<div
 					id="scrub-outline"
-					style={{
-						top: `${visibleBounds.top}px`,
-						left: `${visibleBounds.left}px`,
-						width: `${visibleBounds.right - visibleBounds.left}px`,
-						height: `${visibleBounds.bottom - visibleBounds.top}px`,
-					}}
+					style={
+						visibleBounds
+							? {
+									top: `${visibleBounds.top}px`,
+									left: `${visibleBounds.left}px`,
+									width: `${visibleBounds.width}px`,
+									height: `${visibleBounds.height}px`,
+								}
+							: { display: 'none' }
+					}
 				/>
 			</span>
 		</div>
