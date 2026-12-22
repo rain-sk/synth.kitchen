@@ -10,20 +10,36 @@ import hhmmss from 'hhmmss';
 
 import { audioContext, resampling } from '../../audio';
 import { PatchContext } from '../../contexts/patch';
+import { PausedContext } from '../../contexts/paused';
 import { useRefBackedState } from '../../../shared/utils';
 
 export const Record: React.FC = () => {
 	const state = useContext(PatchContext);
+	const paused = useContext(PausedContext);
 	const mediaRecorder = useRef<IMediaRecorder>(undefined);
 	const chunks = useRef<Blob[]>(undefined);
+	const pausedAtRef = useRef(0);
+	const pausedTotalRef = useRef(0);
+
+	const elapsed = useCallback(
+		() =>
+			audioContext.currentTime -
+			recordingStartTimeRef.current -
+			pausedTotalRef.current -
+			(pausedAtRef.current
+				? audioContext.currentTime - pausedAtRef.current
+				: 0),
+		[],
+	);
 
 	const [recordingRef, recording, setRecording] = useRefBackedState(false);
 
 	const recordingStartTimeRef = useRef(0);
 	const [recordingTime, setRecordingTime] = useState(0);
-	const streamDestinationRef = useRef<
-		ReturnType<typeof audioContext.current.createMediaStreamDestination>
-	>(undefined);
+	const streamDestinationRef =
+		useRef<
+			ReturnType<typeof audioContext.current.createMediaStreamDestination>
+		>(undefined);
 	const nameRef = useRef(state.name);
 
 	useEffect(() => {
@@ -32,12 +48,28 @@ export const Record: React.FC = () => {
 
 	useEffect(() => {
 		if (!recording) return;
-		setRecordingTime(audioContext.currentTime - recordingStartTimeRef.current);
+		setRecordingTime(elapsed());
 		const id = setInterval(() => {
-			setRecordingTime(audioContext.currentTime - recordingStartTimeRef.current);
+			setRecordingTime(elapsed());
 		}, 500);
 		return () => clearInterval(id);
-	}, [recording]);
+	}, [recording, elapsed]);
+
+	useEffect(() => {
+		const recorder = mediaRecorder.current;
+		if (!recorder) return;
+		if (paused && recorder.state === 'recording') {
+			pausedAtRef.current = audioContext.currentTime;
+			recorder.pause();
+		} else if (!paused && recorder.state === 'paused') {
+			if (pausedAtRef.current) {
+				pausedTotalRef.current +=
+					audioContext.currentTime - pausedAtRef.current;
+				pausedAtRef.current = 0;
+			}
+			recorder.resume();
+		}
+	}, [paused]);
 
 	const handleUnload = useCallback((e: BeforeUnloadEvent) => {
 		if (recordingRef.current) {
@@ -50,6 +82,8 @@ export const Record: React.FC = () => {
 	const handleStop = useCallback(() => {
 		if (mediaRecorder.current) {
 			recordingStartTimeRef.current = 0;
+			pausedAtRef.current = 0;
+			pausedTotalRef.current = 0;
 			window.removeEventListener('beforeunload', handleUnload);
 			setRecording(false);
 			setRecordingTime(0);
@@ -79,6 +113,8 @@ export const Record: React.FC = () => {
 
 	const handleRecord = useCallback(() => {
 		setRecording(true);
+		pausedAtRef.current = 0;
+		pausedTotalRef.current = 0;
 		window.addEventListener('beforeunload', handleUnload);
 		recordingStartTimeRef.current = audioContext.currentTime;
 		const streamDestination =
@@ -90,16 +126,18 @@ export const Record: React.FC = () => {
 		chunks.current = [];
 		mediaRecorder.current.ondataavailable = (chunk: BlobEvent) => {
 			chunks.current?.push(chunk.data);
-			setRecordingTime(
-				audioContext.currentTime - recordingStartTimeRef.current,
-			);
+			setRecordingTime(elapsed());
 		};
 		resampling.current.connect(streamDestination);
 		mediaRecorder.current.start();
 	}, []);
 
 	return (
-		<button type="button" id="record" onClick={recording ? handleStop : handleRecord}>
+		<button
+			type="button"
+			id="record"
+			onClick={recording ? handleStop : handleRecord}
+		>
 			{recording ? `stop (${hhmmss(recordingTime)})` : 'record'}
 		</button>
 	);

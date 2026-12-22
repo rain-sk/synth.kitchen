@@ -6,6 +6,7 @@ import { blankPatch } from '../../state';
 import { patchReducer } from '../../state/reducers';
 import { DerivedConnectionStateContextProvider } from '../../contexts/derived-connection-state';
 import { MidiContextProvider } from '../../contexts/midi';
+import { PausedContextProvider } from '../../contexts/paused';
 import { ModuleCanvas } from './module-canvas';
 import { PatchContextProvider } from '../../contexts/patch';
 import { crashHooksEnabled, crashKind } from '../../../../crash-hooks';
@@ -73,12 +74,12 @@ export const PatchEditor: React.FC<{
 	const name = loading
 		? '...'
 		: state.name
-		? state.name
-		: randomPatch
-		? 'random'
-		: patchInfo && patchInfo.name
-		? patchInfo.name
-		: 'untitled';
+			? state.name
+			: randomPatch
+				? 'random'
+				: patchInfo && patchInfo.name
+					? patchInfo.name
+					: 'untitled';
 
 	useTitle(`patch/${name}`);
 
@@ -107,42 +108,42 @@ export const PatchEditor: React.FC<{
 	const minimal = !!preset;
 
 	return (
-		<PatchContextProvider {...state} dispatch={dispatch}>
-			<DraftContextProvider value={draftValue}>
-			<AsyncQueueDispatcher
-				asyncActionQueue={state.asyncActionQueue}
-				dispatch={dispatch}
-			/>
-			<DerivedConnectionStateContextProvider {...state}>
-				<MidiContextProvider>
-					{!initialized ? (
-						<Init
-							loading={loading}
-							name={name}
-							status={status}
-							init={init}
-							askWithoutMidi={askWithoutMidi}
-							startWithoutMidi={startWithoutMidi}
-						/>
-					) : (
-						<ErrorBoundary region="canvas" getState={() => state}>
-							{crashHooksEnabled && crashKind() === 'canvas' ? (
-								<ThrowOnPurpose />
-							) : (
-								<ModuleCanvas
-									state={state}
-									dispatch={dispatch}
-									minimal={minimal}
+		<PausedContextProvider paused={paused}>
+			<PatchContextProvider {...state} dispatch={dispatch}>
+				<DraftContextProvider value={draftValue}>
+					<AsyncQueueDispatcher
+						asyncActionQueue={state.asyncActionQueue}
+						dispatch={dispatch}
+					/>
+					<DerivedConnectionStateContextProvider {...state}>
+						<MidiContextProvider>
+							{!initialized ? (
+								<Init
+									loading={loading}
+									name={name}
+									status={status}
+									init={init}
+									askWithoutMidi={askWithoutMidi}
+									startWithoutMidi={startWithoutMidi}
 								/>
+							) : (
+								<ErrorBoundary region="canvas" getState={() => state}>
+									{crashHooksEnabled && crashKind() === 'canvas' ? (
+										<ThrowOnPurpose />
+									) : (
+										<ModuleCanvas
+											state={state}
+											dispatch={dispatch}
+											minimal={minimal}
+										/>
+									)}
+								</ErrorBoundary>
 							)}
-						</ErrorBoundary>
-					)}
-					{initialized && paused && (
-						<PausedOverlay onPlay={resume} />
-					)}
-				</MidiContextProvider>
-			</DerivedConnectionStateContextProvider>
-			</DraftContextProvider>
-		</PatchContextProvider>
+							{initialized && paused && <PausedOverlay onPlay={resume} />}
+						</MidiContextProvider>
+					</DerivedConnectionStateContextProvider>
+				</DraftContextProvider>
+			</PatchContextProvider>
+		</PausedContextProvider>
 	);
 };

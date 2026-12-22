@@ -163,4 +163,38 @@ describe("spacebar playback", () => {
 		cy.get("#paused-toggle").trigger("mouseover", { bubbles: true }).click();
 		cy.get("#paused-overlay").should("not.exist");
 	});
+
+	it("editor pause freezes the recording clock and resumes it", () => {
+		(cy as any).visitEditor(`/patch/${slug}`, {
+			onBeforeLoad: (win: Window) =>
+				win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+		});
+		cy.get("#module-canvas")
+			.children()
+			.should("have.length.at.least", 1, { timeout: 15000 });
+
+		cy.get("#record").click();
+		cy.get("#record").should("contain", "stop (");
+
+		cy.get("body").type(" ");
+		cy.get("#paused-overlay").should("exist");
+
+		cy.wait(700);
+		cy.get("#record").invoke("text").then((frozen) => {
+			cy.wait(2200);
+			cy.get("#record")
+				.invoke("text")
+				.should("equal", frozen, "recording clock frozen while paused");
+
+			cy.get("#paused-toggle").trigger("mouseover", { bubbles: true }).click();
+			cy.get("#paused-overlay").should("not.exist");
+			cy.wait(2200);
+			cy.get("#record")
+				.invoke("text")
+				.should("not.equal", frozen, "recording clock resumes");
+
+			cy.get("#record").click();
+			cy.get("#record").should("contain", "record");
+		});
+	});
 });
