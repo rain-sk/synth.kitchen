@@ -11,6 +11,18 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const latencyFloorEnv = parseInt(process.env.REQUEST_CODE_MIN_LATENCY_MS ?? "", 10);
 const REQUEST_CODE_MIN_LATENCY_MS = Number.isFinite(latencyFloorEnv) ? latencyFloorEnv : 2000;
 const CODE_LENGTH = 6;
+const verifyLatencyFloorEnv = parseInt(
+  process.env.VERIFY_CODE_MIN_LATENCY_MS ?? "",
+  10,
+);
+// Timing-oracle equalizer (WO-1): verify-code branches differ in DB shape
+// (miss vs hit vs wrong-code-delete), so their latency bands do not overlap
+// on their own; a floor wide enough to cover the spread makes them indistinguishable.
+const VERIFY_CODE_MIN_LATENCY_MS = Number.isFinite(verifyLatencyFloorEnv)
+  ? verifyLatencyFloorEnv
+  : 500;
+
+export const GENERIC_AUTH_ERROR = "Something went wrong, try again.";
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -69,10 +81,21 @@ export class CodeService {
     loginCodeId: string,
     code: string,
   ): Promise<{ jwt: string; userId: string } | { error: string }> => {
+    const [result] = await Promise.all([
+      CodeService.verifyCodeOnce(loginCodeId, code),
+      wait(VERIFY_CODE_MIN_LATENCY_MS),
+    ]);
+    return result;
+  };
+
+  private static verifyCodeOnce = async (
+    loginCodeId: string,
+    code: string,
+  ): Promise<{ jwt: string; userId: string } | { error: string }> => {
     const repo = AppDataSource.getRepository(EmailCode);
 
     if (!loginCodeId || typeof loginCodeId !== "string") {
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     let emailCode: EmailCode | null = null;
@@ -86,24 +109,24 @@ export class CodeService {
     }
 
     if (!emailCode || emailCode.expiresAt < new Date()) {
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     const userId = emailCode.user?.id;
     if (!userId) {
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     const user = await UserService.getUser({ id: userId });
     if (!user) {
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     const valid = hashCode(code, user.id) === emailCode.codeHash;
 
     if (!valid) {
       await repo.delete(emailCode.id).catch((e) => console.error(e));
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     try {
@@ -112,7 +135,7 @@ export class CodeService {
       await AppDataSource.getRepository(User).save(user);
     } catch (e) {
       console.error(e);
-      return { error: "Something went wrong, try again." };
+      return { error: GENERIC_AUTH_ERROR };
     }
 
     const jwt = await jwtSign(user);

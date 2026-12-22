@@ -8,7 +8,7 @@ import { User } from "../entity/User.js";
 import { jwtSign } from "../utils/jwt-sign.js";
 
 import { UserService } from "../services/user.service.js";
-import { CodeService } from "../services/code.service.js";
+import { CodeService, GENERIC_AUTH_ERROR } from "../services/code.service.js";
 import { insertAnalyticsEvent } from "../services/analytics.service.js";
 
 const isEmailShape = (value: string) =>
@@ -129,7 +129,8 @@ export class AuthController {
         : undefined;
 
     if (!loginCodeId || !code || typeof code !== "string") {
-      res.status(400).send("");
+      // same shape as the service-level failure branches (WO-1 oracle)
+      res.status(400).json({ error: GENERIC_AUTH_ERROR });
       return;
     }
 
