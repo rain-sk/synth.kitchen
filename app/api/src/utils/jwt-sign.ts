@@ -5,7 +5,10 @@ import { User } from "../entity/User.js";
 
 import { jwtSecret } from "../env.js";
 
-export const jwtSign = async (user: JwtPayload | User) => {
+export const jwtSign = async (
+  user: JwtPayload | User,
+  opts?: { authedAt?: number },
+) => {
   const data: UserInfoAuthenticated | AdminUser = user.admin
     ? {
         id: user.id,
@@ -23,5 +26,9 @@ export const jwtSign = async (user: JwtPayload | User) => {
         verified: user.verified,
         analyticsOptOut: user.analyticsOptOut === true,
       };
-  return await jsonwebtoken.sign(data, jwtSecret, { expiresIn: "1d" });
+  const claims: JwtPayload = { ...data };
+  if (opts?.authedAt !== undefined) {
+    claims.authedAt = opts.authedAt;
+  }
+  return await jsonwebtoken.sign(claims, jwtSecret, { expiresIn: "1d" });
 };

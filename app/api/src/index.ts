@@ -70,27 +70,35 @@ const upgradePatchStates = async () =>
     console.log(`Upgrading ${numberOfStatesToUpgrade} saved patch states`);
 
     const repo = AppDataSource.getRepository(SavedPatchState);
+    const failed: SavedPatchState[] = [];
     for (const entry of statesToUpgrade) {
-      entry.state = upgradePatchState(entry.state);
+      try {
+        entry.state = upgradePatchState(entry.state);
+      } catch (e) {
+        console.error(
+          `Patch state upgrade threw for patch ${entry.patch?.id ?? entry.id}: ${e instanceof Error ? e.message : e}`,
+        );
+        failed.push(entry);
+        continue;
+      }
+      if (patchStateNeedsUpgrade(entry.state)) {
+        console.error(
+          `Patch state upgrade incomplete for patch ${entry.patch?.id ?? entry.id}`,
+        );
+        failed.push(entry);
+      }
     }
 
-    const remainingUpgrades = statesToUpgrade.filter((entry) =>
-      patchStateNeedsUpgrade(entry.state)
+    const upgradable = statesToUpgrade.filter(
+      (entry) => !failed.includes(entry),
     );
-    if (remainingUpgrades.length > 0) {
-      throw new Error(
-        `Failed to upgrade all patch states: ${remainingUpgrades.length} upgrades failed`,
-        {
-          cause: { remainingUpgrades },
-        }
-      );
-    }
-
-    for (const entry of statesToUpgrade) {
+    for (const entry of upgradable) {
       await repo.save(entry);
     }
 
-    console.log(`Upgraded ${numberOfStatesToUpgrade} patch states`);
+    console.log(
+      `Upgraded ${upgradable.length} patch states${failed.length > 0 ? `; skipped ${failed.length} (left un-upgraded, see errors above)` : ""}`,
+    );
   });
 
 

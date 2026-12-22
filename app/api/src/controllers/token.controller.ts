@@ -6,6 +6,13 @@ import { jwtSign } from "../utils/jwt-sign.js";
 
 import { jwtSecret } from "../env.js";
 
+const MAX_SESSION_AGE_MS =
+  (parseInt(process.env.JWT_MAX_SESSION_DAYS ?? "", 10) || 30) *
+  24 *
+  60 *
+  60 *
+  1000;
+
 export class TokenController {
   static checkToken = async (req: JwtRequest, res: Response) => {
     if (req.auth) {
@@ -49,9 +56,23 @@ export class TokenController {
       });
       let signature = jwt.signature;
       if (signature && typeof jwt.payload === "object") {
+        const authedAt =
+          typeof jwt.payload.authedAt === "number"
+            ? jwt.payload.authedAt
+            : typeof jwt.payload.iat === "number"
+              ? jwt.payload.iat
+              : undefined;
+        if (
+          authedAt === undefined ||
+          Date.now() - authedAt * 1000 > MAX_SESSION_AGE_MS
+        ) {
+          res.status(401).send("Token Invalid or Expired");
+          return;
+        }
         delete jwt.payload.exp;
         delete jwt.payload.iat;
-        signature = await jwtSign(jwt.payload);
+        delete jwt.payload.authedAt;
+        signature = await jwtSign(jwt.payload, { authedAt });
         res.status(200).json({ jwt: signature });
         return;
       }
