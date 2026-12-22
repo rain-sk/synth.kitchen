@@ -107,15 +107,17 @@ export const ModuleCanvasBackdrop: React.FC<
 	const userEngaged = useRef(false);
 	const floorVal = useRef({ x: 0, y: 0 });
 	const spacerFloor = useRef({ x: 0, y: 0 });
-	const scrollExtra = useRef({ x: 0, y: 0 });
+	const scrollExtra = useRef({ top: 0, bottom: 0, left: 0, right: 0 });
 	const idleTimer = useRef(0);
+	const scrollTarget = useRef<{ top: number; left: number } | null>(null);
+	const scrollRaf = useRef(0);
 
 	const applyWorld = useCallback(() => {
 		const worldEl = world.current;
 		const spacerEl = spacer.current;
 		if (worldEl) {
-			const top = floorVal.current.y + scrollExtra.current.y;
-			const left = floorVal.current.x + scrollExtra.current.x;
+			const top = floorVal.current.y + scrollExtra.current.top;
+			const left = floorVal.current.x + scrollExtra.current.left;
 			worldEl.style.marginTop = `${top}px`;
 			worldEl.style.marginLeft = `${left}px`;
 			worldOffset.y = top;
@@ -123,31 +125,60 @@ export const ModuleCanvasBackdrop: React.FC<
 		}
 		if (spacerEl) {
 			spacerEl.style.height = `${
-				spacerFloor.current.y + scrollExtra.current.y
+				spacerFloor.current.y + scrollExtra.current.bottom
 			}px`;
 			spacerEl.style.width = `${
-				spacerFloor.current.x + scrollExtra.current.x
+				spacerFloor.current.x + scrollExtra.current.right
 			}px`;
 		}
 	}, []);
 
+	const kickScrollAnimation = useCallback(() => {
+		if (scrollRaf.current) return;
+		const step = () => {
+			const container = containerRef.current;
+			const target = scrollTarget.current;
+			scrollRaf.current = 0;
+			if (!container || !target) return;
+			const dy = target.top - container.scrollTop;
+			const dx = target.left - container.scrollLeft;
+			if (Math.abs(dy) < 0.5 && Math.abs(dx) < 0.5) {
+				container.scrollTop = target.top;
+				container.scrollLeft = target.left;
+				scrollTarget.current = null;
+				return;
+			}
+			container.scrollTop += dy * 0.25;
+			container.scrollLeft += dx * 0.25;
+			scrollRaf.current = requestAnimationFrame(step);
+		};
+		scrollRaf.current = requestAnimationFrame(step);
+	}, []);
+
 	const settle = useCallback(() => {
 		const dropped = { ...scrollExtra.current };
-		if (dropped.x === 0 && dropped.y === 0) {
+		if (
+			dropped.top === 0 &&
+			dropped.bottom === 0 &&
+			dropped.left === 0 &&
+			dropped.right === 0
+		) {
 			return;
 		}
-		scrollExtra.current = { x: 0, y: 0 };
-		// compensate the shrink so content stays put on screen — the world wraps
-		// back around the modules instead of them jumping (Rain's scenario:
-		// scroll far left, return to the modules, stop → the left region
-		// retracts to one viewport around them)
-		const container = containerRef.current;
-		if (container) {
-			container.scrollTop -= dropped.y;
-			container.scrollLeft -= dropped.x;
-		}
+		scrollExtra.current = { top: 0, bottom: 0, left: 0, right: 0 };
 		applyWorld();
-	}, [applyWorld]);
+		const container = containerRef.current;
+		if (!container) return;
+		const base = scrollTarget.current ?? {
+			top: container.scrollTop,
+			left: container.scrollLeft,
+		};
+		scrollTarget.current = {
+			top: Math.max(0, base.top - dropped.top - dropped.bottom),
+			left: Math.max(0, base.left - dropped.left - dropped.right),
+		};
+		kickScrollAnimation();
+	}, [applyWorld, kickScrollAnimation]);
 
 	// Growth reads WHEEL events, not scroll events: a wheel keeps firing even
 	// when the scroll is pinned at the world edge (the only way "infinite"
@@ -157,6 +188,11 @@ export const ModuleCanvasBackdrop: React.FC<
 	// never grows anything.
 	const onWheel = useCallback(
 		(e: WheelEvent) => {
+			const tag = (e.target as HTMLElement | null)?.tagName;
+			if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+				return;
+			}
+			e.preventDefault();
 			userEngaged.current = true;
 			window.clearTimeout(idleTimer.current);
 			idleTimer.current = window.setTimeout(settle, 500);
@@ -165,6 +201,14 @@ export const ModuleCanvasBackdrop: React.FC<
 			if (!container || !spacerEl) {
 				return;
 			}
+			const unit =
+				e.deltaMode === 1
+					? 16
+					: e.deltaMode === 2
+						? window.innerHeight
+						: 1;
+			const dy = e.deltaY * unit;
+			const dx = e.deltaX * unit;
 			const mainRect = container.getBoundingClientRect();
 			const spacerRect = spacerEl.getBoundingClientRect();
 			const pinnedTop = container.scrollTop <= 300;
@@ -183,25 +227,39 @@ export const ModuleCanvasBackdrop: React.FC<
 				Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft;
 			const nearRight =
 				Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight;
-			// each wheel event toward an edge adds one quantum; growth moves the
-			// spacer away, but the pinned check keeps a held wheel growing
-			if (nearTop && e.deltaY < 0) {
-				scrollExtra.current.y += window.innerHeight;
-			}
-			if (nearBottom && e.deltaY > 0) {
-				scrollExtra.current.y += window.innerHeight;
-			}
-			if (nearLeft && e.deltaX < 0) {
-				scrollExtra.current.x += window.innerWidth;
-			}
-			if (nearRight && e.deltaX > 0) {
-				scrollExtra.current.x += window.innerWidth;
-			}
-			if (scrollExtra.current.x !== 0 || scrollExtra.current.y !== 0) {
+			let grownTop = 0;
+			let grownBottom = 0;
+			let grownLeft = 0;
+			let grownRight = 0;
+			if (nearTop && dy < 0) grownTop = window.innerHeight;
+			if (nearBottom && dy > 0) grownBottom = window.innerHeight;
+			if (nearLeft && dx < 0) grownLeft = window.innerWidth;
+			if (nearRight && dx > 0) grownRight = window.innerWidth;
+			if (
+				grownTop ||
+				grownBottom ||
+				grownLeft ||
+				grownRight
+			) {
+				scrollExtra.current = {
+					top: scrollExtra.current.top + grownTop,
+					bottom: scrollExtra.current.bottom + grownBottom,
+					left: scrollExtra.current.left + grownLeft,
+					right: scrollExtra.current.right + grownRight,
+				};
 				applyWorld();
 			}
+			const base = scrollTarget.current ?? {
+				top: container.scrollTop,
+				left: container.scrollLeft,
+			};
+			scrollTarget.current = {
+				top: base.top + grownTop + dy,
+				left: base.left + grownLeft + dx,
+			};
+			kickScrollAnimation();
 		},
-		[applyWorld, settle],
+		[applyWorld, settle, kickScrollAnimation],
 	);
 
 	const { current: onMouseout } = useRef((/*e: MouseEvent*/) => {});
@@ -214,7 +272,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			document.addEventListener('resize', onResize, false);
 			window.addEventListener('mouseout', onMouseout, false);
 			containerRef.current.addEventListener('wheel', onWheel, {
-				passive: true,
+				passive: false,
 			});
 
 			return () => {
@@ -242,6 +300,8 @@ export const ModuleCanvasBackdrop: React.FC<
 		// and compensate scroll on first mount
 		floorVal.current = { x: worldOffset.x, y: worldOffset.y };
 		spacerFloor.current = { x: 0, y: 0 };
+		scrollExtra.current = { top: 0, bottom: 0, left: 0, right: 0 };
+		scrollTarget.current = null;
 	}, [initialized, loadEpoch]);
 
 	// Position floor (Rain): the scrollable world always extends one viewport
@@ -274,7 +334,7 @@ export const ModuleCanvasBackdrop: React.FC<
 		const fresh = floorEpoch.current !== loadEpoch;
 		floorEpoch.current = loadEpoch;
 		if (fresh) {
-			scrollExtra.current = { x: 0, y: 0 };
+			scrollExtra.current = { top: 0, bottom: 0, left: 0, right: 0 };
 		}
 		const prevFloorY = floorVal.current.y;
 		const prevFloorX = floorVal.current.x;

@@ -68,19 +68,11 @@ describe("patch: infinite canvas in every direction", () => {
 	});
 
 	it("panning toward the top edge extends the world upward", () => {
-		// growth widens the top margin with no scroll compensation — the viewport
-		// pans into fresh space; content keeps its world position. Growth is
-		// wheel-driven (user intent), so each step pairs a programmatic scroll
-		// (the browser's own scrolling) with a wheel event (the intent signal).
 		// Read inside the settle window (< 500ms after the last wheel).
 		readWorld().then(({ marginTop }) => {
 			const wheelUp = (n: number) => {
-				patchEl().then(($el) => {
-					const p = $el[0] as HTMLElement;
-					p.scrollTop = Math.max(0, p.scrollTop - 200);
-				});
 				patchEl().trigger("wheel", { deltaY: -200, force: true });
-				cy.wait(60);
+				cy.wait(350);
 			};
 			wheelUp(1);
 			wheelUp(2);
@@ -95,13 +87,13 @@ describe("patch: infinite canvas in every direction", () => {
 	it("panning toward the left edge extends the world leftward", () => {
 		readWorld().then(({ marginLeft }) => {
 			const wheelLeft = () => {
-				patchEl().then(($el) => {
-					const p = $el[0] as HTMLElement;
-					p.scrollLeft = Math.max(0, p.scrollLeft - 200);
-				});
 				patchEl().trigger("wheel", { deltaX: -200, force: true });
-				cy.wait(60);
+				cy.wait(350);
 			};
+			wheelLeft();
+			wheelLeft();
+			wheelLeft();
+			wheelLeft();
 			wheelLeft();
 			wheelLeft();
 			wheelLeft();
@@ -120,12 +112,8 @@ describe("patch: infinite canvas in every direction", () => {
 		// put), wrapping the modules with one viewport again
 		readWorld().then(({ marginTop }) => {
 			const wheelUp = () => {
-				patchEl().then(($el) => {
-					const p = $el[0] as HTMLElement;
-					p.scrollTop = Math.max(0, p.scrollTop - 200);
-				});
 				patchEl().trigger("wheel", { deltaY: -200, force: true });
-				cy.wait(60);
+				cy.wait(350);
 			};
 			wheelUp();
 			wheelUp();
@@ -158,7 +146,7 @@ describe("patch: infinite canvas in every direction", () => {
 		cy.wait(200);
 		patchEl().scrollTo("bottom");
 		patchEl().trigger("wheel", { deltaY: 200, force: true });
-		cy.wait(120);
+		cy.wait(350);
 		patchEl().then(($el) => {
 			const after = $el[0]
 				.querySelector("#spacer")!
@@ -594,5 +582,114 @@ describe("patch: infinite canvas in every direction", () => {
 				).to.be.greaterThan(-win.innerWidth);
 			});
 		});
+	});
+
+	it("expanding in each direction then returning stays smooth and homes", () => {
+		const TICK = 200;
+		const TICKS = 8;
+
+		const ref = () =>
+			modules().first().then(($m) => {
+				const box = $m[0].getBoundingClientRect();
+				return { top: box.top, left: box.left };
+			});
+
+		const tick = (
+			axis: "up" | "down" | "left" | "right",
+			expected: number,
+		): Cypress.Chainable<void> => {
+			const delta =
+				axis === "up"
+					? { deltaX: 0, deltaY: -TICK }
+					: axis === "down"
+						? { deltaX: 0, deltaY: TICK }
+						: axis === "left"
+							? { deltaX: -TICK, deltaY: 0 }
+							: { deltaX: TICK, deltaY: 0 };
+			return ref().then((before) => {
+				patchEl().trigger("wheel", { ...delta, force: true });
+				return cy.wait(450).then(() => ref()).then((after) => {
+					const moved =
+						axis === "up" || axis === "down"
+							? after.top - before.top
+							: after.left - before.left;
+					expect(
+						Math.abs(moved - expected),
+						`tick toward ${axis} moved ${moved}, expected ${expected}`,
+					).to.be.lessThan(80);
+				});
+			});
+		};
+
+		const run = (
+			axis: "up" | "down" | "left" | "right",
+			expected: number,
+			n: number,
+		): Cypress.Chainable<void> => {
+			if (n >= TICKS) return cy.wrap(null);
+			return tick(axis, expected).then(() => run(axis, expected, n + 1));
+		};
+
+		const phase = (
+			edge: "top" | "left" | "right" | "bottom",
+			toward: "up" | "down" | "left" | "right",
+			towardExpected: number,
+			away: "up" | "down" | "left" | "right",
+			awayExpected: number,
+		) => {
+			let start = {
+				top: 0,
+				left: 0,
+				marginTop: 0,
+				marginLeft: 0,
+			};
+			return patchEl()
+				.scrollTo(edge)
+				.then(() => cy.wait(400))
+				.then(() => ref())
+				.then((r) => {
+					start = { ...r };
+					return readWorld();
+				})
+				.then((w) => {
+					start = {
+						...start,
+						marginTop: w.marginTop,
+						marginLeft: w.marginLeft,
+					};
+				})
+				.then(() => run(toward, towardExpected, 0))
+				.then(() => run(away, awayExpected, 0))
+				.then(() => cy.wait(900))
+				.then(() => ref())
+				.then((after) => {
+					expect(
+						Math.abs(after.top - start.top),
+						`content homes vertically after ${edge}`,
+					).to.be.lessThan(40);
+					expect(
+						Math.abs(after.left - start.left),
+						`content homes horizontally after ${edge}`,
+					).to.be.lessThan(40);
+					return readWorld();
+				})
+				.then((w) => {
+					expect(
+						Math.abs(w.marginTop - start.marginTop),
+						`marginTop settled after ${edge}`,
+					).to.be.lessThan(4);
+					expect(
+						Math.abs(w.marginLeft - start.marginLeft),
+						`marginLeft settled after ${edge}`,
+					).to.be.lessThan(4);
+				});
+		};
+
+		cy.wait(600);
+
+		phase("top", "up", TICK, "down", -TICK)
+			.then(() => phase("left", "left", TICK, "right", -TICK))
+			.then(() => phase("right", "right", -TICK, "left", TICK))
+			.then(() => phase("bottom", "down", -TICK, "up", TICK));
 	});
 });
