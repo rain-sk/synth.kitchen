@@ -72,7 +72,9 @@ export class TokenController {
         delete jwt.payload.exp;
         delete jwt.payload.iat;
         delete jwt.payload.authedAt;
-        signature = await jwtSign(jwt.payload, { authedAt });
+        signature = await jwtSign(jwt.payload, {
+          authedAt: Math.floor(Date.now() / 1000),
+        });
         res.status(200).json({ jwt: signature });
         return;
       }
