@@ -15,6 +15,7 @@ import { INVALID_POSITION } from '../../state/constants/positions';
 import { clearActiveConnectorAction } from '../../state/actions/clear-active-connector';
 import { worldOffset } from '../../state/constants/world';
 import { createEdgeAutoScroll } from './utils/edge-autoscroll';
+import { installCanvasDebugLog } from './canvas-debug-log';
 
 export type ModuleCanvasBackdropProps = {
 	state: IPatchState;
@@ -466,6 +467,10 @@ export const ModuleCanvasBackdrop: React.FC<
 	}, [onMouseUp, onDrag, stopAutoScroll]);
 
 	useEffect(() => detachBodyHandlers, [detachBodyHandlers]);
+
+	useEffect(() => {
+		installCanvasDebugLog();
+	}, []);
 
 	const classNames = [];
 	if (draggingSelection) {
