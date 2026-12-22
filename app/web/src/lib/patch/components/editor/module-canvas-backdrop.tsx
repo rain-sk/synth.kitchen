@@ -33,7 +33,6 @@ export const ModuleCanvasBackdrop: React.FC<
 	);
 	const spacer = useRef<HTMLDivElement | undefined>(undefined);
 	const world = useRef<HTMLDivElement | undefined>(undefined);
-	const wasNear = useRef({ top: true, left: true });
 	const centeredEpoch = useRef(-1);
 	const selection = useRef({
 		element: undefined as HTMLDivElement | undefined,
@@ -99,51 +98,110 @@ export const ModuleCanvasBackdrop: React.FC<
 		});
 	}, [queueAnimation, drawSelection]);
 
-	const onScroll = useCallback(() => {
-		queueAnimation(() => {
-			if (containerRef.current && spacer.current) {
-				const mainRect = containerRef.current.getBoundingClientRect();
-				const spacerRect = spacer.current.getBoundingClientRect();
+	// Scroll-driven growth is transient (Rain): wheeling toward an edge extends
+	// the world while the user pans, then settles back to the position floor a
+	// short timeout after the wheel stops. floorVal/spacerFloor hold the
+	// permanent floors (positions + one viewport); scrollExtra is the transient
+	// part on top.
+	const userEngaged = useRef(false);
+	const floorVal = useRef({ x: 0, y: 0 });
+	const spacerFloor = useRef({ x: 0, y: 0 });
+	const scrollExtra = useRef({ x: 0, y: 0 });
+	const idleTimer = useRef(0);
 
-				const nearTop = spacerRect.top - mainRect.top < 300;
-				const nearBottom = spacerRect.bottom - mainRect.bottom < 300;
-				const nearLeft = spacerRect.left - mainRect.left < 300;
-				const nearRight = spacerRect.right - mainRect.right < 300;
-
-				const worldEl = world.current;
-				if (worldEl) {
-					// Top/left edges: scroll space cannot extend past the scroll
-					// origin, so growth = widen #world's margin and compensate the
-					// scroll in the same frame (content stays put). Rising-edge only:
-					// compensation keeps the near-distance unchanged, so firing while
-					// still near would re-fire on every compensation event.
-					if (nearTop && !wasNear.current.top) {
-						const step = window.innerHeight;
-						const next = (parseFloat(worldEl.style.marginTop) || 0) + step;
-						worldEl.style.marginTop = `${next}px`;
-						worldOffset.y = next;
-						containerRef.current.scrollTop += step;
-					}
-					if (nearLeft && !wasNear.current.left) {
-						const step = window.innerWidth;
-						const next = (parseFloat(worldEl.style.marginLeft) || 0) + step;
-						worldEl.style.marginLeft = `${next}px`;
-						worldOffset.x = next;
-						containerRef.current.scrollLeft += step;
-					}
-					wasNear.current.top = nearTop;
-					wasNear.current.left = nearLeft;
-				}
-
-				if (nearRight) {
-					spacer.current.style.width = `calc(${spacerRect.width}px + 100vw)`;
-				}
-				if (nearBottom) {
-					spacer.current.style.height = `calc(${spacerRect.height}px + 100vh)`;
-				}
-			}
-		}, 'scroll');
+	const applyWorld = useCallback(() => {
+		const worldEl = world.current;
+		const spacerEl = spacer.current;
+		if (worldEl) {
+			const top = floorVal.current.y + scrollExtra.current.y;
+			const left = floorVal.current.x + scrollExtra.current.x;
+			worldEl.style.marginTop = `${top}px`;
+			worldEl.style.marginLeft = `${left}px`;
+			worldOffset.y = top;
+			worldOffset.x = left;
+		}
+		if (spacerEl) {
+			spacerEl.style.height = `${
+				spacerFloor.current.y + scrollExtra.current.y
+			}px`;
+			spacerEl.style.width = `${
+				spacerFloor.current.x + scrollExtra.current.x
+			}px`;
+		}
 	}, []);
+
+	const settle = useCallback(() => {
+		const dropped = { ...scrollExtra.current };
+		if (dropped.x === 0 && dropped.y === 0) {
+			return;
+		}
+		scrollExtra.current = { x: 0, y: 0 };
+		// compensate the shrink so content stays put on screen — the world wraps
+		// back around the modules instead of them jumping (Rain's scenario:
+		// scroll far left, return to the modules, stop → the left region
+		// retracts to one viewport around them)
+		const container = containerRef.current;
+		if (container) {
+			container.scrollTop -= dropped.y;
+			container.scrollLeft -= dropped.x;
+		}
+		applyWorld();
+	}, [applyWorld]);
+
+	// Growth reads WHEEL events, not scroll events: a wheel keeps firing even
+	// when the scroll is pinned at the world edge (the only way "infinite"
+	// panning can continue), carries the user's direction, and programmatic
+	// jumps (open-centering) never produce one. Proximity is two-sided around
+	// the visual edge OR pinned at the world edge, so deep-content panning
+	// never grows anything.
+	const onWheel = useCallback(
+		(e: WheelEvent) => {
+			userEngaged.current = true;
+			window.clearTimeout(idleTimer.current);
+			idleTimer.current = window.setTimeout(settle, 500);
+			const container = containerRef.current;
+			const spacerEl = spacer.current;
+			if (!container || !spacerEl) {
+				return;
+			}
+			const mainRect = container.getBoundingClientRect();
+			const spacerRect = spacerEl.getBoundingClientRect();
+			const pinnedTop = container.scrollTop <= 300;
+			const pinnedBottom =
+				container.scrollHeight - container.scrollTop - container.clientHeight <=
+				300;
+			const pinnedLeft = container.scrollLeft <= 300;
+			const pinnedRight =
+				container.scrollWidth - container.scrollLeft - container.clientWidth <=
+				300;
+			const nearTop =
+				Math.abs(spacerRect.top - mainRect.top) < 300 || pinnedTop;
+			const nearBottom =
+				Math.abs(spacerRect.bottom - mainRect.bottom) < 300 || pinnedBottom;
+			const nearLeft =
+				Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft;
+			const nearRight =
+				Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight;
+			// each wheel event toward an edge adds one quantum; growth moves the
+			// spacer away, but the pinned check keeps a held wheel growing
+			if (nearTop && e.deltaY < 0) {
+				scrollExtra.current.y += window.innerHeight;
+			}
+			if (nearBottom && e.deltaY > 0) {
+				scrollExtra.current.y += window.innerHeight;
+			}
+			if (nearLeft && e.deltaX < 0) {
+				scrollExtra.current.x += window.innerWidth;
+			}
+			if (nearRight && e.deltaX > 0) {
+				scrollExtra.current.x += window.innerWidth;
+			}
+			if (scrollExtra.current.x !== 0 || scrollExtra.current.y !== 0) {
+				applyWorld();
+			}
+		},
+		[applyWorld, settle],
+	);
 
 	const { current: onMouseout } = useRef((/*e: MouseEvent*/) => {});
 
@@ -154,16 +212,18 @@ export const ModuleCanvasBackdrop: React.FC<
 			window.addEventListener('resize', onResize, false);
 			document.addEventListener('resize', onResize, false);
 			window.addEventListener('mouseout', onMouseout, false);
-			containerRef.current.addEventListener('scroll', onScroll, false);
+			containerRef.current.addEventListener('wheel', onWheel, {
+				passive: true,
+			});
 
 			return () => {
 				window.removeEventListener('resize', onResize, false);
 				document.removeEventListener('resize', onResize, false);
 				window.removeEventListener('mouseout', onMouseout, false);
-				containerRef.current?.removeEventListener('scroll', onScroll, false);
+				containerRef.current?.removeEventListener('wheel', onWheel);
 			};
 		}
-	}, [initialized, onResize]);
+	}, [initialized, onResize, onWheel]);
 
 	// World margin init: only on (re)initialization — growth mutates the
 	// margin afterwards, so a position-driven re-run must NOT reset it.
@@ -177,7 +237,62 @@ export const ModuleCanvasBackdrop: React.FC<
 		worldOffset.y = window.innerHeight;
 		worldEl.style.marginTop = `${worldOffset.y}px`;
 		worldEl.style.marginLeft = `${worldOffset.x}px`;
+		// seed the floors so the position-floor effect does not read a stale zero
+		// and compensate scroll on first mount
+		floorVal.current = { x: worldOffset.x, y: worldOffset.y };
+		spacerFloor.current = { x: 0, y: 0 };
 	}, [initialized, loadEpoch]);
+
+	// Position floor (Rain): the scrollable world always extends one viewport
+	// beyond the modules' bbox on every side, so no module can end up outside
+	// the scroll range — recomputed from positions on every change, so a fast
+	// drag cannot outrun it. `fresh` (after load or pause-resume) drops transient
+	// scroll growth and snaps to the exact floor. Margin growth here compensates
+	// scroll in the same frame (content stays steady under the pointer while
+	// dragging).
+	const floorEpoch = useRef(-1);
+	useEffect(() => {
+		const worldEl = world.current;
+		const container = containerRef.current;
+		if (!initialized || !worldEl || !container) {
+			return;
+		}
+		const positions = Object.values(modulePositions);
+		const viewW = window.innerWidth;
+		const viewH = window.innerHeight;
+		let minTop = 0;
+		let minLeft = 0;
+		let maxBottom = 0;
+		let maxRight = 0;
+		for (const [x, y] of positions) {
+			minTop = Math.min(minTop, y);
+			minLeft = Math.min(minLeft, x);
+			maxBottom = Math.max(maxBottom, y);
+			maxRight = Math.max(maxRight, x);
+		}
+		const fresh = floorEpoch.current !== loadEpoch;
+		floorEpoch.current = loadEpoch;
+		if (fresh) {
+			scrollExtra.current = { x: 0, y: 0 };
+		}
+		const prevFloorY = floorVal.current.y;
+		const prevFloorX = floorVal.current.x;
+		floorVal.current = {
+			x: Math.max(viewW, -minLeft + viewW),
+			y: Math.max(viewH, -minTop + viewH),
+		};
+		spacerFloor.current = {
+			x: maxRight + viewW,
+			y: maxBottom + viewH,
+		};
+		if (floorVal.current.y > prevFloorY) {
+			container.scrollTop += floorVal.current.y - prevFloorY;
+		}
+		if (floorVal.current.x > prevFloorX) {
+			container.scrollLeft += floorVal.current.x - prevFloorX;
+		}
+		applyWorld();
+	}, [initialized, loadEpoch, modulePositions, applyWorld]);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -256,9 +371,7 @@ export const ModuleCanvasBackdrop: React.FC<
 		}
 		selection.current.end = worldPositionFrom(mouse.x, mouse.y);
 		queueAnimation(drawSelection);
-		dispatch(
-			patchActions.selectionDragContinueAction(selection.current.end),
-		);
+		dispatch(patchActions.selectionDragContinueAction(selection.current.end));
 	};
 
 	const stopAutoScroll = useCallback(() => {
@@ -294,9 +407,7 @@ export const ModuleCanvasBackdrop: React.FC<
 				detachBodyHandlers();
 				return;
 			}
-			dispatch(
-				patchActions.selectionDragEndAction(worldPosition(e)),
-			);
+			dispatch(patchActions.selectionDragEndAction(worldPosition(e)));
 
 			if (
 				Math.abs(selection.current.start[0] - selection.current.end[0]) < 5 &&
@@ -380,36 +491,36 @@ export const ModuleCanvasBackdrop: React.FC<
 				onMouseDown={initialized ? onMouseDown : () => {}}
 				onScroll={initialized ? onResize : () => {}}
 			>
-			<div
-				id="world"
-				ref={(div) => {
-					world.current = div ?? undefined;
-				}}
-			>
 				<div
-					id="selection"
+					id="world"
 					ref={(div) => {
-						selection.current.element = div ?? undefined;
-						setInitialized(isInitialized());
+						world.current = div ?? undefined;
 					}}
-				/>
-				<div
-					id="spacer"
-					ref={(div) => {
-						spacer.current = div ?? undefined;
-						setInitialized(isInitialized());
-					}}
-				/>
-				{children}
-				{deviceButtonPosition !== INVALID_POSITION &&
-					selectedModules.size === 0 && (
-						<AddModule
-							position={deviceButtonPosition}
-							dismiss={() => setDeviceButtonPosition(INVALID_POSITION)}
-						/>
-					)}
-			</div>
-		</main>
+				>
+					<div
+						id="selection"
+						ref={(div) => {
+							selection.current.element = div ?? undefined;
+							setInitialized(isInitialized());
+						}}
+					/>
+					<div
+						id="spacer"
+						ref={(div) => {
+							spacer.current = div ?? undefined;
+							setInitialized(isInitialized());
+						}}
+					/>
+					{children}
+					{deviceButtonPosition !== INVALID_POSITION &&
+						selectedModules.size === 0 && (
+							<AddModule
+								position={deviceButtonPosition}
+								dismiss={() => setDeviceButtonPosition(INVALID_POSITION)}
+							/>
+						)}
+				</div>
+			</main>
 		</UseScrollContext.Provider>
 	);
 };

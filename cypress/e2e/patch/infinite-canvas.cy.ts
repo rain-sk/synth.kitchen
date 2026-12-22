@@ -54,10 +54,8 @@ describe("patch: infinite canvas in every direction", () => {
 				maxX = Math.max(maxX, m.offsetLeft);
 				maxY = Math.max(maxY, m.offsetTop);
 			});
-			const wantLeft =
-				offX + (minX + maxX) / 2 - $el[0].clientWidth / 2;
-			const wantTop =
-				offY + (minY + maxY) / 2 - $el[0].clientHeight / 2;
+			const wantLeft = offX + (minX + maxX) / 2 - $el[0].clientWidth / 2;
+			const wantTop = offY + (minY + maxY) / 2 - $el[0].clientHeight / 2;
 			expect($el[0].scrollLeft, "centered on content X").to.be.closeTo(
 				Math.max(0, wantLeft),
 				40,
@@ -69,52 +67,83 @@ describe("patch: infinite canvas in every direction", () => {
 		});
 	});
 
-	it("approaching the top edge extends the world upward without moving content", () => {
-		// growth widens the top margin and compensates scrollTop in the same frame — content does not move
+	it("panning toward the top edge extends the world upward", () => {
+		// growth widens the top margin with no scroll compensation — the viewport
+		// pans into fresh space; content keeps its world position. Growth is
+		// wheel-driven (user intent), so each step pairs a programmatic scroll
+		// (the browser's own scrolling) with a wheel event (the intent signal).
+		// Read inside the settle window (< 500ms after the last wheel).
 		readWorld().then(({ marginTop }) => {
-			patchEl().then(($el) => {
-				$el[0].scrollTop = marginTop - 400;
-			});
-		});
-		cy.wait(150);
-
-		readWorld().then(({ marginTop, spacerTop, scrollTop }) => {
-			const assigned = marginTop - 100;
-			const movedBy = assigned - scrollTop;
-			patchEl().then(($el) => {
-				$el[0].scrollTop = assigned;
-			});
-			cy.wait(300);
-
+			const wheelUp = (n: number) => {
+				patchEl().then(($el) => {
+					const p = $el[0] as HTMLElement;
+					p.scrollTop = Math.max(0, p.scrollTop - 200);
+				});
+				patchEl().trigger("wheel", { deltaY: -200, force: true });
+				cy.wait(60);
+			};
+			wheelUp(1);
+			wheelUp(2);
+			wheelUp(3);
+			wheelUp(4);
 			readWorld().then((after) => {
 				expect(after.marginTop, "top margin grew").to.be.greaterThan(marginTop);
-				expect(after.scrollTop, "scroll compensated — no flight to origin").to.be.greaterThan(0);
-				expect(
-					Math.abs(after.spacerTop - spacerTop + movedBy),
-					"no jump beyond the user's own scroll",
-				).to.be.lessThan(50);
 			});
 		});
 	});
 
-	it("approaching the left edge extends the world leftward", () => {
-		// same mechanics on x: margin widens, scrollLeft compensates, content stays put
+	it("panning toward the left edge extends the world leftward", () => {
 		readWorld().then(({ marginLeft }) => {
-			patchEl().then(($el) => {
-				$el[0].scrollLeft = marginLeft - 400;
+			const wheelLeft = () => {
+				patchEl().then(($el) => {
+					const p = $el[0] as HTMLElement;
+					p.scrollLeft = Math.max(0, p.scrollLeft - 200);
+				});
+				patchEl().trigger("wheel", { deltaX: -200, force: true });
+				cy.wait(60);
+			};
+			wheelLeft();
+			wheelLeft();
+			wheelLeft();
+			wheelLeft();
+			readWorld().then((after) => {
+				expect(after.marginLeft, "left margin grew").to.be.greaterThan(
+					marginLeft,
+				);
 			});
 		});
-		cy.wait(150);
+	});
 
-		readWorld().then(({ marginLeft }) => {
-			patchEl().then(($el) => {
-				$el[0].scrollLeft = marginLeft - 100;
+	it("scroll growth settles back to the floor when scrolling stops", () => {
+		// Rain: wheel far toward an edge, the world grows; once the wheel stops
+		// for a short timeout the extra retracts (compensated — content stays
+		// put), wrapping the modules with one viewport again
+		readWorld().then(({ marginTop }) => {
+			const wheelUp = () => {
+				patchEl().then(($el) => {
+					const p = $el[0] as HTMLElement;
+					p.scrollTop = Math.max(0, p.scrollTop - 200);
+				});
+				patchEl().trigger("wheel", { deltaY: -200, force: true });
+				cy.wait(60);
+			};
+			wheelUp();
+			wheelUp();
+			wheelUp();
+			wheelUp();
+			// grew while wheeling...
+			readWorld().then((grown) => {
+				expect(grown.marginTop, "grew while panning").to.be.greaterThan(
+					marginTop,
+				);
 			});
-			cy.wait(300);
-
-			readWorld().then((after) => {
-				expect(after.marginLeft, "left margin grew").to.be.greaterThan(marginLeft);
-				expect(after.scrollLeft, "scroll compensated").to.be.greaterThan(0);
+			// ...and settled once the wheel stopped
+			cy.wait(900);
+			readWorld().then((settled) => {
+				expect(
+					Math.abs(settled.marginTop - marginTop),
+					"retracted to the floor",
+				).to.be.lessThan(4);
 			});
 		});
 	});
@@ -128,9 +157,12 @@ describe("patch: infinite canvas in every direction", () => {
 		patchEl().scrollTo("bottom");
 		cy.wait(200);
 		patchEl().scrollTo("bottom");
-		cy.wait(300);
+		patchEl().trigger("wheel", { deltaY: 200, force: true });
+		cy.wait(120);
 		patchEl().then(($el) => {
-			const after = $el[0].querySelector("#spacer")!.getBoundingClientRect().height;
+			const after = $el[0]
+				.querySelector("#spacer")!
+				.getBoundingClientRect().height;
 			expect(after, "world grew downward").to.be.greaterThan(before + 100);
 		});
 	});
@@ -234,10 +266,9 @@ describe("patch: infinite canvas in every direction", () => {
 					button: 0,
 					force: true,
 				});
-				expect(
-					moved,
-					"ramp floor keeps short edge holds local",
-				).to.be.lessThan(100);
+				expect(moved, "ramp floor keeps short edge holds local").to.be.lessThan(
+					100,
+				);
 			});
 		});
 	});
@@ -287,7 +318,10 @@ describe("patch: infinite canvas in every direction", () => {
 					button: 0,
 					force: true,
 				});
-				expect(moved, "marquee scrolls over module-covered canvas").to.be.greaterThan(20);
+				expect(
+					moved,
+					"marquee scrolls over module-covered canvas",
+				).to.be.greaterThan(20);
 				cy.get(".module.selected").should("have.length.greaterThan", 0);
 			});
 		});
@@ -370,17 +404,38 @@ describe("patch: infinite canvas in every direction", () => {
 
 			// marquee-select both modules (the mapping test proves marquee
 			// selection commits on mouseup)
-			const ax = Math.min(a.getBoundingClientRect().x, b.getBoundingClientRect().x) - 10;
-			const ay = Math.min(a.getBoundingClientRect().y, b.getBoundingClientRect().y) - 10;
-			const bx = Math.max(a.getBoundingClientRect().x, b.getBoundingClientRect().x) + a.offsetWidth + 10;
-			const by = Math.max(a.getBoundingClientRect().y, b.getBoundingClientRect().y) + a.offsetHeight + 10;
+			const ax =
+				Math.min(a.getBoundingClientRect().x, b.getBoundingClientRect().x) - 10;
+			const ay =
+				Math.min(a.getBoundingClientRect().y, b.getBoundingClientRect().y) - 10;
+			const bx =
+				Math.max(a.getBoundingClientRect().x, b.getBoundingClientRect().x) +
+				a.offsetWidth +
+				10;
+			const by =
+				Math.max(a.getBoundingClientRect().y, b.getBoundingClientRect().y) +
+				a.offsetHeight +
+				10;
 			cy.get("#patch")
-				.trigger("mousedown", ax - p.getBoundingClientRect().x, ay - p.getBoundingClientRect().y, { button: 0 })
+				.trigger(
+					"mousedown",
+					ax - p.getBoundingClientRect().x,
+					ay - p.getBoundingClientRect().y,
+					{ button: 0 },
+				)
 				.then(() => {
-					cy.get("body")
-						.trigger("mousemove", bx - p.getBoundingClientRect().x, by - p.getBoundingClientRect().y, { button: 0, force: true });
-					cy.get("body")
-						.trigger("mouseup", bx - p.getBoundingClientRect().x, by - p.getBoundingClientRect().y, { button: 0, force: true });
+					cy.get("body").trigger(
+						"mousemove",
+						bx - p.getBoundingClientRect().x,
+						by - p.getBoundingClientRect().y,
+						{ button: 0, force: true },
+					);
+					cy.get("body").trigger(
+						"mouseup",
+						bx - p.getBoundingClientRect().x,
+						by - p.getBoundingClientRect().y,
+						{ button: 0, force: true },
+					);
 				});
 			cy.get("#module-canvas .module.selected").should("have.length.gte", 2);
 
@@ -464,6 +519,79 @@ describe("patch: infinite canvas in every direction", () => {
 				});
 				expect(moved.x, "corner drag scrolls right").to.be.greaterThan(20);
 				expect(moved.y, "corner drag scrolls down").to.be.greaterThan(20);
+			});
+		});
+	});
+
+	it("a fast up-left drag keeps every module within one viewport of the scroll extreme", () => {
+		// Rain's invariant: no direction lets you scroll more than one viewport
+		// away from any module, while modules drag indefinitely. The rising-edge
+		// margin growth loses that race — a fast drag outruns the
+		// once-per-crossing growth and strands the module above/left of the
+		// scrollable world. Ticks of 1400px, no pauses: each exceeds one growth
+		// quantum, so the old code grows at most a few quanta total.
+		cy.get("#patch").then(($el) => {
+			const p = $el[0] as HTMLElement;
+			const r = p.getBoundingClientRect();
+			const mods = Array.from(
+				p.querySelectorAll("#module-canvas .module"),
+			) as HTMLElement[];
+			const el =
+				mods.find((m) => {
+					const mr = m.getBoundingClientRect();
+					return (
+						mr.left > r.left + 40 &&
+						mr.right < r.right - 40 &&
+						mr.top > r.top + 40 &&
+						mr.bottom < r.bottom - 40
+					);
+				}) ?? mods[0];
+			const gr = el.getBoundingClientRect();
+			const mx = gr.x + 20;
+			const my = gr.y + 8;
+
+			cy.wrap(el)
+				.trigger("mousedown", 20, 8, { button: 0 })
+				.then(() => {
+					cy.get("body")
+						.trigger("mousemove", mx - 1400, my - 1400, {
+							button: 0,
+							force: true,
+						})
+						.trigger("mousemove", mx - 2800, my - 2800, {
+							button: 0,
+							force: true,
+						})
+						.trigger("mousemove", mx - 4200, my - 4200, {
+							button: 0,
+							force: true,
+						})
+						.trigger("mouseup", mx - 4200, my - 4200, {
+							button: 0,
+							force: true,
+						});
+				});
+		});
+		cy.wait(400);
+
+		// at the top-left scroll extreme every module must still lie within one
+		// viewport of the viewport; stranded = stranded by more than that
+		patchEl().then(($el) => {
+			($el[0] as HTMLElement).scrollTop = 0;
+			($el[0] as HTMLElement).scrollLeft = 0;
+		});
+		cy.wait(150);
+		cy.window().then((win) => {
+			modules().each(($m) => {
+				const mr = $m[0].getBoundingClientRect();
+				expect(
+					mr.bottom,
+					"module within one viewport below the top edge at scroll 0",
+				).to.be.greaterThan(-win.innerHeight);
+				expect(
+					mr.right,
+					"module within one viewport right of the left edge at scroll 0",
+				).to.be.greaterThan(-win.innerWidth);
 			});
 		});
 	});

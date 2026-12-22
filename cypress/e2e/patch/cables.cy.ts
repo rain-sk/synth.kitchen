@@ -290,21 +290,30 @@ context("patch: cables", () => {
 	it("scrolls with the canvas instead of tracking the viewport", () => {
 		connect().then(() => {
 			cy.get("#connections [data-connection-key] .cable-hit").then((hit) => {
-				const before = cablePath(hit);
-				const topBefore = hit[0].getBoundingClientRect().top;
+				cy.get("#patch").then(($p0) => {
+					// the world floor is finite (growth is wheel-driven), so park
+					// the scroll where the full 200px step fits instead of
+					// clamping at maxScroll; baseline measured after the park
+					const el = $p0[0] as HTMLElement;
+					el.scrollTop = 100;
+					const before = cablePath(hit);
+					const topBefore = hit[0].getBoundingClientRect().top;
+					el.scrollTop += 200;
 
-				cy.get("#patch").then(($patch) => {
-					($patch[0] as HTMLElement).scrollTop += 200;
+					cy.get("#connections [data-connection-key] .cable-hit").should(
+						($el) => {
+							expect(cablePath($el), "endpoints stay in world space").to.eq(
+								before,
+							);
 
-					cy.get("#connections [data-connection-key] .cable-hit").should(($el) => {
-						expect(cablePath($el), "endpoints stay in world space").to.eq(before);
-
-						const topAfter = ($el[0] as HTMLElement).getBoundingClientRect().top;
-						expect(topAfter, "cable scrolls with content").to.be.closeTo(
-							topBefore - 200,
-							1,
-						);
-					});
+							const topAfter =
+								($el[0] as HTMLElement).getBoundingClientRect().top;
+							expect(topAfter, "cable scrolls with content").to.be.closeTo(
+								topBefore - 200,
+								1,
+							);
+						},
+					);
 				});
 			});
 		});
