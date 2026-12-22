@@ -1060,3 +1060,39 @@ body.auth-modal-open {
 	background-color: #a6d0d9;
 	cursor: not-allowed;
 }
+
+.paused-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(8, 10, 14, 0.55);
+}
+
+.paused-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 10rem;
+	height: 10rem;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.25);
+	background: rgba(255, 255, 255, 0.08);
+	color: rgba(255, 255, 255, 0.45);
+	cursor: default;
+	transition:
+		color 120ms ease,
+		background 120ms ease,
+		border-color 120ms ease,
+		transform 120ms ease;
+}
+
+.paused-toggle.is-armed {
+	color: #b9ffce;
+	background: rgba(255, 255, 255, 0.16);
+	border-color: rgba(185, 255, 206, 0.8);
+	cursor: pointer;
+	transform: scale(1.05);
+}

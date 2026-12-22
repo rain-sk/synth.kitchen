@@ -6,6 +6,7 @@ import { focusInputAction, IFocusInput } from './input-focus';
 import { IKeyboardEvent, keyDownAction, keyUpAction } from './keyboard-event';
 import { ILoadConnections, loadConnectionsAction } from './load-connections';
 import { ILoadPatch, loadPatchAction } from './load-patch';
+import { IRestartPatch, restartPatchAction } from './restart-patch';
 import {
 	deselectAllModulesAction,
 	deselectModuleAction,
@@ -99,6 +100,7 @@ export type IPatchAction =
 	| ILoadConnections
 	| ILoadPatch
 	| IRedo
+	| IRestartPatch
 	| IPushToAsyncQueue
 	| IPushToHistory
 	| IRegisterConnector
@@ -136,6 +138,7 @@ export const patchActions = {
 	pushToHistoryAction,
 	redoAction,
 	registerConnectorAction,
+	restartPatchAction,
 	selectionDragCancelAction,
 	selectionDragContinueAction,
 	selectionDragEndAction,

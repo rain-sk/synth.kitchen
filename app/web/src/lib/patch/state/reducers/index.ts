@@ -8,6 +8,7 @@ import { clearPatchEditor } from './clear-patch-editor';
 import { clickConnector } from './click-connector';
 import { connect, disconnect } from './connection';
 import { registerConnector } from './connector-registration';
+import { restartPatch } from './restart-patch';
 import { flushAsyncQueue, pushToAsyncQueue } from './async-queue';
 import {
 	blockHistory,
@@ -102,6 +103,9 @@ export const patchReducer: React.Reducer<IPatchState, IPatchAction> = (
 		}
 		case 'Redo': {
 			return redo(state);
+		}
+		case 'RestartPatch': {
+			return restartPatch(state, action);
 		}
 		case 'RegisterConnector': {
 			return registerConnector(state, action);

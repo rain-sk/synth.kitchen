@@ -22,6 +22,10 @@ export const en = {
 		reset: 'reset',
 		neverSaved: 'not saved yet',
 	},
+	editor: {
+		paused: 'paused',
+		play: 'play',
+	},
 	dashboard: {
 		title: 'patches',
 		count: '{count} patches',

@@ -16,6 +16,9 @@ import {
 	ThrowOnPurpose,
 } from '../../../shared/components/error-boundary';
 import { useAudioMidiInit } from './utils/use-audio-midi-init';
+import { usePatchPause } from './utils/use-patch-pause';
+import { PausedOverlay } from './paused-overlay';
+import { Key } from '../../constants/key';
 import { useLoadPatch } from './utils/use-load-patch';
 import { useDraft } from './utils/use-draft';
 import { DraftContextProvider } from '../../contexts/draft';
@@ -38,6 +41,7 @@ export const PatchEditor: React.FC<{
 		startWithoutMidi,
 	} = useAudioMidiInit();
 	const [state, dispatch] = useReducer(patchReducer, initialState);
+	const { paused, pause, resume } = usePatchPause(dispatch);
 
 	const { loading, patchInfo } = useLoadPatch(
 		state,
@@ -78,6 +82,28 @@ export const PatchEditor: React.FC<{
 
 	useTitle(`patch/${name}`);
 
+	useEffect(() => {
+		if (!initialized) {
+			return;
+		}
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key !== Key.SPACE) {
+				return;
+			}
+			e.preventDefault();
+			if (e.repeat) {
+				return;
+			}
+			if (paused) {
+				resume();
+			} else {
+				pause();
+			}
+		};
+		document.addEventListener('keydown', onKeyDown);
+		return () => document.removeEventListener('keydown', onKeyDown);
+	}, [initialized, paused, pause, resume]);
+
 	const minimal = !!preset;
 
 	return (
@@ -110,6 +136,9 @@ export const PatchEditor: React.FC<{
 								/>
 							)}
 						</ErrorBoundary>
+					)}
+					{initialized && paused && (
+						<PausedOverlay onPlay={resume} />
 					)}
 				</MidiContextProvider>
 			</DerivedConnectionStateContextProvider>

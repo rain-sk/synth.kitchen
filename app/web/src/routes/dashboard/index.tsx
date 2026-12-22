@@ -109,6 +109,28 @@ export const DashboardRoute = () => {
 		[],
 	);
 
+	useEffect(() => {
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key !== ' ' || e.repeat) {
+				return;
+			}
+			const target = e.target as HTMLElement | null;
+			if (
+				target &&
+				(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+			) {
+				return;
+			}
+			if (!patchPreview.hasPreview) {
+				return;
+			}
+			e.preventDefault();
+			void patchPreview.toggleActive();
+		};
+		document.addEventListener('keydown', onKeyDown);
+		return () => document.removeEventListener('keydown', onKeyDown);
+	}, []);
+
 	const shown = useMemo(() => {
 		const q = query.trim().toLowerCase();
 		const list = q

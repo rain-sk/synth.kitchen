@@ -208,6 +208,10 @@ const buildPreview = (state: PatchState): (() => Promise<void>) => {
 };
 
 let active: { patchId: string; stop: () => Promise<void> } | undefined;
+let lastPlayed: {
+	patchId: string;
+	loadState: () => Promise<PatchState | undefined>;
+} | undefined;
 let requestToken = 0;
 let teardown: Promise<void> | undefined;
 const listeners = new Set<(patchId: string | undefined) => void>();
@@ -222,6 +226,20 @@ const notify = () => {
 export const patchPreview = {
 	get activePatchId(): string | undefined {
 		return active?.patchId;
+	},
+
+	get hasPreview(): boolean {
+		return !!active || !!lastPlayed;
+	},
+
+	toggleActive(): Promise<void> {
+		if (active) {
+			return this.stop();
+		}
+		if (lastPlayed) {
+			return this.toggle(lastPlayed.patchId, lastPlayed.loadState);
+		}
+		return Promise.resolve();
 	},
 
 	subscribe(listener: (patchId: string | undefined) => void): () => void {
@@ -273,6 +291,7 @@ export const patchPreview = {
 		}
 		try {
 			active = { patchId, stop: buildPreview(state) };
+			lastPlayed = { patchId, loadState };
 			notify();
 		} catch (e) {
 			console.error(e);
