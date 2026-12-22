@@ -75,6 +75,41 @@ const connect = () =>
 		return cy.get(out);
 	});
 
+const centre = (sel: string) =>
+	cy.window().then((win) => {
+		const escaped = "#" + win.CSS.escape(sel.slice(1));
+		const box = win.document.querySelector(escaped)!.getBoundingClientRect();
+		return {
+			x: box.left + box.width / 2,
+			y: box.top + box.height / 2,
+		};
+	});
+
+const dragFromTo = (from: string, to: { x: number; y: number }) =>
+	centre(from).then((a) => {
+		cy.get(from).trigger("pointerdown", {
+			button: 0,
+			clientX: a.x,
+			clientY: a.y,
+			bubbles: true,
+		});
+		cy.get("body").trigger("pointermove", {
+			clientX: (a.x + to.x) / 2,
+			clientY: (a.y + to.y) / 2,
+			bubbles: true,
+		});
+		cy.get("body").trigger("pointermove", {
+			clientX: to.x,
+			clientY: to.y,
+			bubbles: true,
+		});
+		cy.get("body").trigger("pointerup", {
+			clientX: to.x,
+			clientY: to.y,
+			bubbles: true,
+		});
+	});
+
 context("patch: cables", () => {
 	beforeEach(() => {
 		(cy as any).visitEditor("/patch/new");
@@ -366,6 +401,56 @@ context("patch: cables", () => {
 			cy.get("[data-connection-key][data-selected=true]").should("have.length", 1);
 
 			cy.get("body").type("{shift}");
+		});
+	});
+
+	it("connects by dragging from an output connector to an input connector", () => {
+		cable().should("have.length", 0);
+
+		oscillatorOutput().then((out) => {
+			cy.get(out)
+				.closest("#module-canvas > div")
+				.then(($m) => {
+					const before = $m[0].getAttribute("style");
+					centre(out).then((a) => {
+						centre(SPEAKER).then((b) => {
+							dragFromTo(out, b);
+							cable().should("have.length", 1);
+							cy.get(out)
+								.closest("#module-canvas > div")
+								.should(($m2) => {
+									expect($m2[0].getAttribute("style")).to.equal(before);
+								});
+						});
+					});
+				});
+		});
+	});
+
+	it("dragging a connector onto nothing leaves no cable and no active connector", () => {
+		cable().should("have.length", 0);
+
+		oscillatorOutput().then((out) => {
+			centre(out).then((a) => {
+				cy.get(out).trigger("pointerdown", {
+					button: 0,
+					clientX: a.x,
+					clientY: a.y,
+					bubbles: true,
+				});
+				cy.get("body").trigger("pointermove", {
+					clientX: a.x + 40,
+					clientY: a.y + 40,
+					bubbles: true,
+				});
+				cy.get("body").trigger("pointerup", {
+					clientX: a.x + 40,
+					clientY: a.y + 40,
+					bubbles: true,
+				});
+				cable().should("have.length", 0);
+				cy.get(out).should("not.have.class", "active");
+			});
 		});
 	});
 
