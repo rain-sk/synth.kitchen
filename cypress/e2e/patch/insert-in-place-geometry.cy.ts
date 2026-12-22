@@ -78,16 +78,17 @@ const analyzeFrames = (frames: Frame[]) => {
 	const detached: string[] = [];
 	const detachedFrames: number[] = [];
 		// Viewport continuity: the reference module's on-screen position may drift
-	// (focus centering is intentional and smooth — Chromium smooth-scroll peaks
-	// ~100px/tick) but must never teleport: an uncorrected world offset would
-	// jump hundreds of px in one tick. Growth compensation keeps content
-	// visually stationary and is invisible here.
+	// (focus centering is intentional and smooth) but must never teleport.
+	// Threshold sized from measured runs: quiet-machine smooth-scroll peaks
+	// ~100px/tick, loaded shards batch up to ~210px/tick (observed 208); the
+	// bug class this catches — an uncorrected world offset — jumps by whole
+	// margin quanta (660px+), so 400 sits between legitimate peak and bug.
 const jumps: string[] = [];
 	for (let i = 1; i < frames.length; i++) {
 		const delta = Math.abs(
 			(frames[i] as any).vpY - (frames[i - 1] as any).vpY,
 		);
-		if (delta > 200) {
+		if (delta > 400) {
 			jumps.push(
 				`frame ${i}: moved ${Math.round(delta)}px margin=${(frames[i] as any).worldMargin} st=${(frames[i] as any).scrollTop}`,
 			);
