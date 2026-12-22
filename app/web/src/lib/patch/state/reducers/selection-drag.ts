@@ -5,6 +5,7 @@ import { Modifier } from '../../constants/key';
 import { ISelectionDrag } from '../actions/selection-drag';
 import { SelectionDragType } from '../actions/selection-drag';
 import { INVALID_POSITION } from '../constants/positions';
+import { worldOffset } from '../constants/world';
 import { cloneAndApply } from '../types/patch';
 import { IPatchState } from '../types/patch';
 import { connectorKey } from '../connection';
@@ -64,24 +65,21 @@ const modulesInRange = (
 ): Set<string> => {
 	const idsInRange = new Set<string>();
 
+	const onePointFourRem = convertRemToPixels(1.4);
+
 	for (let id in modules) {
 		const position = modulePositions[id];
 
-		const navElement = document.getElementsByTagName('nav')[0];
 		const moduleElement = document.getElementById(id);
 
 		const width = moduleElement?.clientWidth ?? 0,
 			height = moduleElement?.clientHeight ?? 0;
 
-		const onePointFourRem = convertRemToPixels(1.4);
-
+		// modules render with their state position as the TOP-LEFT corner
+		// inside the world-offset wrapper — hit-test that exact box
 		const moduleRect = {
-			x: position[0] - width / 2,
-			y:
-				position[1] +
-				(navElement?.clientHeight ?? 0) -
-				height / 2 -
-				onePointFourRem,
+			x: position[0],
+			y: position[1],
 			width,
 			height: height + onePointFourRem,
 		};
@@ -102,7 +100,8 @@ const connectionsInRange = (
 
 	const main = document.getElementById('patch');
 	const mainRect = main?.getBoundingClientRect();
-	rect.x += mainRect?.x ?? 0;
+	rect.x += (mainRect?.x ?? 0) + worldOffset.x;
+	rect.y += worldOffset.y;
 	const scrollX = main?.scrollLeft ?? 0;
 	const scrollY = main?.scrollTop ?? 0;
 	const connectorCache: Record<string, DOMRect> = {};
