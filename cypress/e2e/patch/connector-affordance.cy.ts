@@ -5,6 +5,13 @@ const box = ($el: JQuery<HTMLElement>) => Math.round($el[0].getBoundingClientRec
 const bg = ($el: JQuery<HTMLElement>) => getComputedStyle($el[0]).backgroundColor;
 const pip = ($el: JQuery<HTMLElement>) =>
 	parseFloat(getComputedStyle($el[0], "::before").width);
+const tokenRGB = (name: string) =>
+	cy.window().then((win) =>
+		win
+			.getComputedStyle(win.document.documentElement)
+			.getPropertyValue(name)
+			.trim(),
+	);
 
 const speakerOut = '#0_1_0[data-direction="output"]';
 const oscOut = '.connector[data-direction="output"]:not(#0_1_0)';
@@ -41,11 +48,13 @@ context("connector affordance", () => {
 		const shadow = ($el: JQuery<HTMLElement>) =>
 			getComputedStyle($el[0], "::before").boxShadow;
 
-		cy.get("#0_0_0").then(($el) => {
-			expect(shadow($el), "the pip is not just a flat dot").to.not.equal("none");
-			expect(shadow($el), "ink-coloured, with a blurred falloff").to.match(
-				/rgba\(79, 70, 88, 0?\.8+/,
-			);
+		tokenRGB("--connector-shadow").then((ink) => {
+			cy.get("#0_0_0").then(($el) => {
+				expect(shadow($el), "the pip is not just a flat dot").to.not.equal("none");
+				expect(shadow($el), "ink-coloured, with a blurred falloff").to.match(
+					new RegExp(`rgba\\(${ink}, 0?\\.8+`),
+				);
+			});
 		});
 
 		plugOscToGain();
@@ -133,15 +142,19 @@ context("connector affordance", () => {
 			expect(getComputedStyle($el[0]).animationName).to.equal("none");
 		});
 
-		cy.get(gain).then(($el) => {
-			const colour = getComputedStyle($el[0]).backgroundColor;
-			expect(colour, "keeps the connected colour, just faded").to.match(/232, 106, 136/);
-			cy.wait(700);
-			cy.get(gain).then(($again) => {
-				expect(
-					getComputedStyle($again[0]).backgroundColor,
-					"the alpha is moving",
-				).to.not.equal(colour);
+		tokenRGB("--connector-live").then((live) => {
+			cy.get(gain).then(($el) => {
+				const colour = getComputedStyle($el[0]).backgroundColor;
+				expect(colour, "keeps the connected colour, just faded").to.match(
+					new RegExp(live),
+				);
+				cy.wait(700);
+				cy.get(gain).then(($again) => {
+					expect(
+						getComputedStyle($again[0]).backgroundColor,
+						"the alpha is moving",
+					).to.not.equal(colour);
+				});
 			});
 		});
 
