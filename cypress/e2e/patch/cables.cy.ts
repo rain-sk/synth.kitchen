@@ -85,28 +85,61 @@ const centre = (sel: string) =>
 		};
 	});
 
-const dragFromTo = (from: string, to: { x: number; y: number }) =>
-	centre(from).then((a) => {
-		cy.get(from).trigger("pointerdown", {
+const firePointer = (
+	win: Window & typeof globalThis,
+	target: EventTarget,
+	type: string,
+	x: number,
+	y: number,
+) => {
+	target.dispatchEvent(
+		new win.PointerEvent(type, {
+			pointerType: "mouse",
 			button: 0,
-			clientX: a.x,
-			clientY: a.y,
+			clientX: x,
+			clientY: y,
 			bubbles: true,
+		}),
+	);
+};
+
+const waitScrollStable = (deadline: number): Cypress.Chainable<void> =>
+	cy.window().then((win) => {
+		const p = win.document.getElementById("patch")!;
+		const key = `${p.scrollTop}:${p.scrollLeft}`;
+		const prev = (win as any).__prevScrollKey;
+		(win as any).__prevScrollKey = key;
+		if (prev === key || Date.now() > deadline) return;
+		cy.wait(150);
+		return waitScrollStable(deadline);
+	});
+
+const dragFromTo = (
+	from: string,
+	to: { x: number; y: number },
+	toSel?: string,
+) =>
+	centre(from).then((a) => {
+		cy.window().then((win) => {
+			(win as any).__prevScrollKey = null;
+			firePointer(
+				win,
+				win.document.querySelector("#" + win.CSS.escape(from.slice(1)))!,
+				"pointerdown",
+				a.x,
+				a.y,
+			);
 		});
-		cy.get("body").trigger("pointermove", {
-			clientX: (a.x + to.x) / 2,
-			clientY: (a.y + to.y) / 2,
-			bubbles: true,
-		});
-		cy.get("body").trigger("pointermove", {
-			clientX: to.x,
-			clientY: to.y,
-			bubbles: true,
-		});
-		cy.get("body").trigger("pointerup", {
-			clientX: to.x,
-			clientY: to.y,
-			bubbles: true,
+		const target = toSel
+			? waitScrollStable(Date.now() + 3000).then(() => centre(toSel))
+			: cy.wrap(to);
+		return target.then((b) => {
+			cy.window().then((win) => {
+				const body = win.document.body;
+				firePointer(win, body, "pointermove", (a.x + b.x) / 2, (a.y + b.y) / 2);
+				firePointer(win, body, "pointermove", b.x, b.y);
+				firePointer(win, body, "pointerup", b.x, b.y);
+			});
 		});
 	});
 
@@ -414,7 +447,7 @@ context("patch: cables", () => {
 					const before = $m[0].getAttribute("style");
 					centre(out).then((a) => {
 						centre(SPEAKER).then((b) => {
-							dragFromTo(out, b);
+							dragFromTo(out, b, SPEAKER);
 							cable().should("have.length", 1);
 							cy.get(out)
 								.closest("#module-canvas > div")

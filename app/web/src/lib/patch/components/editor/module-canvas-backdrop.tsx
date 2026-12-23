@@ -15,7 +15,7 @@ import { INVALID_POSITION } from '../../state/constants/positions';
 import { clearActiveConnectorAction } from '../../state/actions/clear-active-connector';
 import { worldOffset } from '../../state/constants/world';
 import { createEdgeAutoScroll } from './utils/edge-autoscroll';
-import { installCanvasDebugLog } from './canvas-debug-log';
+import { installCanvasDebugLog, logCanvas } from './canvas-debug-log';
 
 export type ModuleCanvasBackdropProps = {
 	state: IPatchState;
@@ -162,12 +162,66 @@ export const ModuleCanvasBackdrop: React.FC<
 		scrollRaf.current = requestAnimationFrame(step);
 	}, []);
 
+	const edgeProximity = useCallback(
+		(container: HTMLElement, spacerEl: HTMLElement) => {
+			const mainRect = container.getBoundingClientRect();
+			const spacerRect = spacerEl.getBoundingClientRect();
+			const vh = container.clientHeight;
+			const vw = container.clientWidth;
+			const pinnedTop = container.scrollTop <= vh;
+			const pinnedBottom =
+				container.scrollHeight - container.scrollTop - container.clientHeight <=
+				vh;
+			const pinnedLeft = container.scrollLeft <= vw;
+			const pinnedRight =
+				container.scrollWidth - container.scrollLeft - container.clientWidth <=
+				vw;
+			return {
+				top: Math.abs(spacerRect.top - mainRect.top) < vh || pinnedTop,
+				bottom:
+					Math.abs(spacerRect.bottom - mainRect.bottom) < vh || pinnedBottom,
+				left: Math.abs(spacerRect.left - mainRect.left) < vw || pinnedLeft,
+				right:
+					Math.abs(spacerRect.right - mainRect.right) < vw || pinnedRight,
+			};
+		},
+		[],
+	);
+
 	const settle = useCallback(() => {
 		if (draggingSelection) {
 			idleTimer.current = window.setTimeout(settle, 250);
 			return;
 		}
-		const dropped = { ...scrollExtra.current };
+		const container = containerRef.current;
+		const spacerEl = spacer.current;
+		if (!container || !spacerEl) return;
+		const extra = scrollExtra.current;
+		if (
+			extra.top === 0 &&
+			extra.bottom === 0 &&
+			extra.left === 0 &&
+			extra.right === 0
+		) {
+			return;
+		}
+		const worldEl = world.current;
+		const ml = worldEl ? parseFloat(worldEl.style.marginLeft) || 0 : 0;
+		const mt = worldEl ? parseFloat(worldEl.style.marginTop) || 0 : 0;
+		const contentRight = container.scrollWidth - spacerEl.offsetWidth;
+		const contentBottom = container.scrollHeight - spacerEl.offsetHeight;
+		const dropped = {
+			top: container.scrollTop > mt + container.clientHeight ? extra.top : 0,
+			bottom:
+				container.scrollTop + container.clientHeight < contentBottom - container.clientHeight
+					? extra.bottom
+					: 0,
+			left: container.scrollLeft > ml + container.clientWidth ? extra.left : 0,
+			right:
+				container.scrollLeft + container.clientWidth < contentRight - container.clientWidth
+					? extra.right
+					: 0,
+		};
 		if (
 			dropped.top === 0 &&
 			dropped.bottom === 0 &&
@@ -176,50 +230,38 @@ export const ModuleCanvasBackdrop: React.FC<
 		) {
 			return;
 		}
-		scrollExtra.current = { top: 0, bottom: 0, left: 0, right: 0 };
-		applyWorld();
-		const container = containerRef.current;
-		if (!container) return;
 		const base = scrollTarget.current ?? {
 			top: container.scrollTop,
 			left: container.scrollLeft,
 		};
-		scrollTarget.current = {
-			top: Math.max(0, base.top - dropped.top - dropped.bottom),
-			left: Math.max(0, base.left - dropped.left - dropped.right),
+		const next = {
+			top: Math.max(0, base.top - dropped.top),
+			left: Math.max(0, base.left - dropped.left),
 		};
+		container.scrollTop = next.top;
+		container.scrollLeft = next.left;
+		scrollExtra.current = {
+			top: extra.top - dropped.top,
+			bottom: extra.bottom - dropped.bottom,
+			left: extra.left - dropped.left,
+			right: extra.right - dropped.right,
+		};
+		applyWorld();
+		logCanvas('settle', {
+			dropTop: dropped.top,
+			dropBottom: dropped.bottom,
+			dropLeft: dropped.left,
+			dropRight: dropped.right,
+			fromTop: Math.round(base.top),
+			fromLeft: Math.round(base.left),
+			toTop: Math.round(next.top),
+			toLeft: Math.round(next.left),
+			st: Math.round(container.scrollTop),
+			sl: Math.round(container.scrollLeft),
+		});
+		scrollTarget.current = next;
 		kickScrollAnimation();
 	}, [applyWorld, kickScrollAnimation, draggingSelection]);
-
-	// Growth reads WHEEL events, not scroll events: a wheel keeps firing even
-	// when the scroll is pinned at the world edge (the only way "infinite"
-	// panning can continue), carries the user's direction, and programmatic
-	// jumps (open-centering) never produce one. Proximity is two-sided around
-	// the visual edge OR pinned at the world edge, so deep-content panning
-	// never grows anything.
-	const edgeProximity = useCallback(
-		(container: HTMLElement, spacerEl: HTMLElement) => {
-			const mainRect = container.getBoundingClientRect();
-			const spacerRect = spacerEl.getBoundingClientRect();
-			const pinnedTop = container.scrollTop <= 300;
-			const pinnedBottom =
-				container.scrollHeight - container.scrollTop - container.clientHeight <=
-				300;
-			const pinnedLeft = container.scrollLeft <= 300;
-			const pinnedRight =
-				container.scrollWidth - container.scrollLeft - container.clientWidth <=
-				300;
-			return {
-				top: Math.abs(spacerRect.top - mainRect.top) < 300 || pinnedTop,
-				bottom:
-					Math.abs(spacerRect.bottom - mainRect.bottom) < 300 || pinnedBottom,
-				left: Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft,
-				right:
-					Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight,
-			};
-		},
-		[],
-	);
 
 	const onWheel = useCallback(
 		(e: WheelEvent) => {
@@ -240,6 +282,10 @@ export const ModuleCanvasBackdrop: React.FC<
 						: 1;
 			const dy = e.deltaY * unit;
 			const dx = e.deltaX * unit;
+			const base = scrollTarget.current ?? {
+				top: container.scrollTop,
+				left: container.scrollLeft,
+			};
 			const near = edgeProximity(container, spacerEl);
 			let grownTop = 0;
 			let grownBottom = 0;
@@ -262,11 +308,25 @@ export const ModuleCanvasBackdrop: React.FC<
 					right: scrollExtra.current.right + grownRight,
 				};
 				applyWorld();
+				logCanvas('growth', {
+					grownTop,
+					grownBottom,
+					grownLeft,
+					grownRight,
+					extraTop: scrollExtra.current.top,
+					extraBottom: scrollExtra.current.bottom,
+					extraLeft: scrollExtra.current.left,
+					extraRight: scrollExtra.current.right,
+					st: Math.round(container.scrollTop),
+					sl: Math.round(container.scrollLeft),
+				});
+				if (grownTop) {
+					container.scrollTop += grownTop + dy;
+				}
+				if (grownLeft) {
+					container.scrollLeft += grownLeft + dx;
+				}
 			}
-			const base = scrollTarget.current ?? {
-				top: container.scrollTop,
-				left: container.scrollLeft,
-			};
 			scrollTarget.current = {
 				top: base.top + grownTop + dy,
 				left: base.left + grownLeft + dx,
@@ -333,10 +393,10 @@ export const ModuleCanvasBackdrop: React.FC<
 			};
 			applyWorld();
 			if (grownTop) {
-				container.scrollTop += grownTop;
+				container.scrollTop += grownTop + dy;
 			}
 			if (grownLeft) {
-				container.scrollLeft += grownLeft;
+				container.scrollLeft += grownLeft + dx;
 			}
 		},
 		[applyWorld, settle, edgeProximity],

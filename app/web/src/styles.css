@@ -380,6 +380,7 @@ main {
 
 main#patch {
 	bottom: 2.5rem;
+	overflow-anchor: none;
 }
 
 button {

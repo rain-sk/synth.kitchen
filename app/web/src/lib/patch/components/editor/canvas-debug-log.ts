@@ -41,7 +41,12 @@ const describe = (target: EventTarget | null) => {
 
 const shouldInstall = () =>
 	location.hostname.includes('staging') ||
+	location.hostname === 'localhost' ||
+	location.hostname === '127.0.0.1' ||
 	new URLSearchParams(location.search).has('canvasDebug');
+
+export const logCanvas = (type: string, data?: Record<string, unknown>) =>
+	push(type, data);
 
 export const installCanvasDebugLog = () => {
 	if (installed || !shouldInstall()) return;

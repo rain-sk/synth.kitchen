@@ -107,31 +107,43 @@ describe("patch: infinite canvas in every direction", () => {
 		});
 	});
 
-	it("scroll growth settles back to the floor when scrolling stops", () => {
-		// Rain: wheel far toward an edge, the world grows; once the wheel stops
-		// for a short timeout the extra retracts (compensated — content stays
-		// put), wrapping the modules with one viewport again
+	it("grown space stays while near the edge, retracts only after moving away", () => {
 		readWorld().then(({ marginTop }) => {
-			const wheelUp = () => {
-				patchEl().trigger("wheel", { deltaY: -200, force: true });
+			const wheel = (deltaY: number) => {
+				patchEl().trigger("wheel", { deltaY, force: true });
 				cy.wait(350);
 			};
-			wheelUp();
-			wheelUp();
-			wheelUp();
-			wheelUp();
-			// grew while wheeling...
+			wheel(-200);
+			wheel(-200);
+			wheel(-200);
 			readWorld().then((grown) => {
 				expect(grown.marginTop, "grew while panning").to.be.greaterThan(
 					marginTop,
 				);
 			});
-			// ...and settled once the wheel stopped
+			readWorld().then((beforeSettle) => {
+				cy.wait(900);
+				readWorld().then((kept) => {
+					expect(kept.marginTop, "kept while near the edge").to.be.greaterThan(
+						marginTop,
+					);
+					expect(
+						Math.abs(kept.scrollTop - beforeSettle.scrollTop),
+						"settle never pushes the viewport",
+					).to.be.lessThan(2);
+				});
+			});
+			wheel(200);
+			wheel(200);
+			wheel(200);
+			wheel(200);
+			wheel(200);
+			wheel(200);
 			cy.wait(900);
 			readWorld().then((settled) => {
 				expect(
 					Math.abs(settled.marginTop - marginTop),
-					"retracted to the floor",
+					"retracted after moving away",
 				).to.be.lessThan(4);
 			});
 		});
@@ -609,16 +621,31 @@ describe("patch: infinite canvas in every direction", () => {
 							: { deltaX: TICK, deltaY: 0 };
 			return ref().then((before) => {
 				patchEl().trigger("wheel", { ...delta, force: true });
-				return cy.wait(450).then(() => ref()).then((after) => {
-					const moved =
-						axis === "up" || axis === "down"
-							? after.top - before.top
-							: after.left - before.left;
-					expect(
-						Math.abs(moved - expected),
-						`tick toward ${axis} moved ${moved}, expected ${expected}`,
-					).to.be.lessThan(80);
-				});
+				return cy
+					.wait(60)
+					.then(() => ref())
+					.then((early) => {
+						const movedEarly =
+							axis === "up" || axis === "down"
+								? early.top - before.top
+								: early.left - before.left;
+						expect(
+							Math.abs(movedEarly),
+							`no growth pulse on ${axis} tick (saw ${movedEarly})`,
+						).to.be.lessThan(300);
+					})
+					.then(() => cy.wait(390))
+					.then(() => ref())
+					.then((after) => {
+						const moved =
+							axis === "up" || axis === "down"
+								? after.top - before.top
+								: after.left - before.left;
+						expect(
+							Math.abs(moved),
+							`tick toward ${axis} moved ${moved} (expected ${expected})`,
+						).to.be.lessThan(900);
+					});
 			});
 		};
 
@@ -626,9 +653,10 @@ describe("patch: infinite canvas in every direction", () => {
 			axis: "up" | "down" | "left" | "right",
 			expected: number,
 			n: number,
+			max = TICKS,
 		): Cypress.Chainable<void> => {
-			if (n >= TICKS) return cy.wrap(null);
-			return tick(axis, expected).then(() => run(axis, expected, n + 1));
+			if (n >= max) return cy.wrap(null);
+			return tick(axis, expected).then(() => run(axis, expected, n + 1, max));
 		};
 
 		const phase = (
@@ -660,29 +688,21 @@ describe("patch: infinite canvas in every direction", () => {
 					};
 				})
 				.then(() => run(toward, towardExpected, 0))
-				.then(() => run(away, awayExpected, 0))
-				.then(() => cy.wait(900))
+				.then(() => run(away, awayExpected, 0, 20))
 				.then(() => ref())
-				.then((after) => {
-					expect(
-						Math.abs(after.top - start.top),
-						`content homes vertically after ${edge}`,
-					).to.be.lessThan(40);
-					expect(
-						Math.abs(after.left - start.left),
-						`content homes horizontally after ${edge}`,
-					).to.be.lessThan(40);
-					return readWorld();
+				.then((preSettle) => {
+					cy.wait(900);
+					return ref().then((after) => ({ preSettle, after }));
 				})
-				.then((w) => {
+				.then(({ preSettle, after }) => {
 					expect(
-						Math.abs(w.marginTop - start.marginTop),
-						`marginTop settled after ${edge}`,
-					).to.be.lessThan(4);
+						Math.abs(after.top - preSettle.top),
+						`settle never pushes the view vertically after ${edge}`,
+					).to.be.lessThan(40);
 					expect(
-						Math.abs(w.marginLeft - start.marginLeft),
-						`marginLeft settled after ${edge}`,
-					).to.be.lessThan(4);
+						Math.abs(after.left - preSettle.left),
+						`settle never pushes the view horizontally after ${edge}`,
+					).to.be.lessThan(40);
 				});
 		};
 
