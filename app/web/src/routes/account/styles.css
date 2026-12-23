@@ -3,19 +3,6 @@
 	margin-inline: auto;
 	padding: 1.5rem 1rem 3rem;
 	box-sizing: border-box;
-	--panel: #182f34;
-	--panel-nested: #1f3a40;
-	--signal: #7cd2e2;
-	--ink: #ffffff;
-	--label: #d7e9ec;
-	--muted: #a9c6cb;
-	--cream: #ffecdc;
-	--hairline: rgba(124, 210, 226, 0.12);
-	--pill-rule: rgba(215, 233, 236, 0.28);
-	--danger: #ff9d9d;
-	--danger-fill: #8a2f2f;
-	--danger-rule: rgba(255, 157, 157, 0.35);
-	--amber: #e8c07a;
 }
 
 .account-page h1 {
@@ -204,7 +191,7 @@
 }
 
 .account-btn:hover {
-	background: rgba(124, 210, 226, 0.12);
+	background: rgba(41, 214, 205, 0.12);
 	border-color: var(--signal);
 }
 
@@ -220,7 +207,7 @@
 }
 
 .account-btn.is-danger:hover {
-	background: rgba(255, 157, 157, 0.1);
+	background: rgba(255, 143, 157, 0.1);
 	border-color: var(--danger);
 }
 
@@ -231,7 +218,7 @@
 }
 
 .account-btn.is-danger-fill:hover {
-	background: #9c3838;
+	background: var(--danger-fill-hover);
 	border-color: var(--danger);
 }
 

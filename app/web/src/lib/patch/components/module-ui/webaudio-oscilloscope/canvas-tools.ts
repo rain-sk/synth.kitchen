@@ -1,6 +1,6 @@
-const DEFAULT_FILL = '#111111';
-const DEFAULT_STROKE = '#11ff11';
-const HLINE_COLOR = '#9b62b1';
+const DEFAULT_FILL = '#14100d';
+const DEFAULT_STROKE = '#3ce87e';
+const HLINE_COLOR = '#bc85ff';
 
 export function initCvs(ctx: CanvasRenderingContext2D, _: number, __: number) {
 	ctx.fillStyle = DEFAULT_FILL;

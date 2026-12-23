@@ -40,8 +40,8 @@
 	box-sizing: border-box;
 	border: 1px solid #ffffff;
 	border-radius: 0.4rem;
-	background-color: #4f4658;
-	color: #ffecdc;
+	background-color: var(--panel-nested);
+	color: var(--cream);
 	padding: 0 0.5rem;
 	font-family: inherit;
 	font-size: 0.8rem;
@@ -62,7 +62,7 @@
 .patch-menu-button:focus-visible,
 .patch-menu-popup button:focus-visible,
 .patch-cta:focus-visible {
-	outline: 2px solid #7cd2e2;
+	outline: 2px solid var(--signal);
 	outline-offset: 2px;
 }
 
@@ -73,14 +73,14 @@
 	padding: 0 0.85rem;
 	border: 1px solid #ffffff;
 	border-radius: 0.4rem;
-	background-color: #9142a0;
+	background-color: var(--purple);
 	color: #fff;
 	font-size: 0.8rem;
 	text-decoration: none;
 }
 
 .dash-new:hover {
-	background-color: #7c3389;
+	background-color: var(--purple-deep);
 }
 
 .patch-grid {
@@ -96,7 +96,7 @@
 	position: relative;
 	display: block;
 	border-radius: 0.6rem;
-	background-color: #4f4658;
+	background-color: var(--card);
 	border: 1px solid #ffffff33;
 	transition:
 		transform 120ms ease,
@@ -107,7 +107,7 @@
 .patch-card:hover,
 .patch-card:focus-within {
 	transform: translateY(-2px);
-	border-color: #7cd2e2;
+	border-color: var(--signal);
 	box-shadow: 0 0.35rem 0.9rem #00000033;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .patch-card-name {
-	color: #ffecdc;
+	color: var(--cream);
 	font-size: 1rem;
 	line-height: 1.25;
 	word-break: break-word;
@@ -163,7 +163,7 @@
 	border: none;
 	border-radius: 50%;
 	background-color: #00000033;
-	color: #ffecdc;
+	color: var(--cream);
 	cursor: pointer;
 }
 
@@ -202,7 +202,7 @@
 	padding: 0.3rem;
 	border: 1px solid #ffffff;
 	border-radius: 0.5rem;
-	background-color: #4f4658;
+	background-color: var(--panel-nested);
 	box-shadow: 0 0.4rem 1rem #00000055;
 }
 
@@ -215,7 +215,7 @@
 	border: none;
 	border-radius: 0.3rem;
 	background-color: transparent;
-	color: #ffecdc;
+	color: var(--cream);
 	font-family: inherit;
 	font-size: 0.78rem;
 	text-align: left;
@@ -231,8 +231,8 @@
 }
 
 .patch-menu-danger.is-armed {
-	background-color: #ffb3b3;
-	color: #4f1717;
+	background-color: var(--danger-soft);
+	color: var(--danger-ink);
 	font-weight: bold;
 }
 
@@ -242,7 +242,7 @@
 	align-items: flex-start;
 	gap: 0.6rem;
 	padding: 2rem 1rem;
-	color: #ffecdc;
+	color: var(--cream);
 }
 
 .patch-state-title {
@@ -263,7 +263,7 @@
 	padding: 0 0.85rem;
 	border: 1px solid #ffffff;
 	border-radius: 0.4rem;
-	background-color: #9142a0;
+	background-color: var(--purple);
 	color: #fff;
 	font-size: 0.8rem;
 	text-decoration: none;
@@ -271,7 +271,7 @@
 }
 
 .patch-cta:hover {
-	background-color: #7c3389;
+	background-color: var(--purple-deep);
 }
 
 .patch-card.is-skeleton {
@@ -279,9 +279,9 @@
 	border-color: #ffffff22;
 	background-image: linear-gradient(
 		90deg,
-		#4f4658 0%,
-		#5d5568 45%,
-		#4f4658 90%
+		var(--card) 0%,
+		#4a4038 45%,
+		var(--card) 90%
 	);
 	background-size: 300% 100%;
 	animation: dash-shimmer 1.4s ease-in-out infinite;

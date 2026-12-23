@@ -82,5 +82,5 @@ main > section.legal {
 .legal a:visited,
 .login-legal-links a,
 .login-legal-links a:visited {
-	color: #7cd2e2;
+	color: var(--signal);
 }
