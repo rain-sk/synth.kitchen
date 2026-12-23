@@ -198,6 +198,29 @@ const Cables: React.FC<{
 		? layer.endpoints[state.activeConnectorKey]
 		: undefined;
 
+	const bandRef = useRef<SVGPathElement>(null);
+	useEffect(() => {
+		if (!activeEnd) return;
+		const node = mainRef.current;
+		const band = bandRef.current;
+		if (!node || !band) return;
+		const update = () => {
+			band.setAttribute(
+				'd',
+				line(
+					[
+						Math.floor(mouse.elX + node.scrollLeft - worldOffset.x),
+						Math.floor(mouse.elY + node.scrollTop - worldOffset.y),
+					],
+					activeEnd,
+				),
+			);
+		};
+		update();
+		node.addEventListener('scroll', update, { passive: true });
+		return () => node.removeEventListener('scroll', update);
+	}, [activeEnd, mouse.elX, mouse.elY]);
+
 	const focusedCable = useRef<string | undefined>(undefined);
 	const wasFocused = useRef(false);
 	const pointerFocus = useRef(false);
@@ -305,6 +328,7 @@ const Cables: React.FC<{
 			))}
 			{activeEnd ? (
 				<path
+					ref={bandRef}
 					data-rubber-band
 					aria-hidden="true"
 					className="cable-accent pending"

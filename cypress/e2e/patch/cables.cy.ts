@@ -488,3 +488,76 @@ context("patch: cables", () => {
 	});
 
 });
+
+context("patch: pending cable vs scroll", () => {
+	beforeEach(() => {
+		(cy as any).visitEditor("/patch/new");
+
+		cy.get("#patch").click(140, 160);
+		cy.get("#add-module").select("OSCILLATOR");
+		cy.get("#module-canvas > div").should("have.length", 2);
+	});
+
+	it("the rubber band tracks the pointer through a scroll", () => {
+		cy.get('.connector[aria-roledescription="output connector"]')
+			.first()
+			.then(($out) => {
+				const box = $out[0].getBoundingClientRect();
+				const ax = box.left + box.width / 2;
+				const ay = box.top + box.height / 2;
+
+				cy.window().then((win) => {
+					const body = win.document.body;
+					firePointer(win, $out[0], "pointerdown", ax, ay);
+					firePointer(win, body, "pointermove", ax + 40, ay + 40);
+					firePointer(win, body, "pointermove", ax + 80, ay + 80);
+				});
+
+				cy.get("[data-rubber-band]").should("exist");
+				cy.get("[data-rubber-band]").then(($band) => {
+					const d0 = $band.attr("d")!;
+
+					cy.window().then((win) => {
+					const p = win.document.getElementById("patch")!;
+					const sl0 = p.scrollLeft;
+					const st0 = p.scrollTop;
+
+					p.dispatchEvent(
+						new win.WheelEvent("wheel", {
+							deltaX: 150,
+							deltaY: 300,
+							bubbles: true,
+							cancelable: true,
+						}),
+					);
+
+					waitScrollStable(Date.now() + 3000).then(() => {
+						const sl1 = p.scrollLeft;
+						const st1 = p.scrollTop;
+						expect(sl1, "the scroll actually moved").to.not.eq(sl0);
+
+						cy.get("[data-rubber-band]").then(($band2) => {
+							const parse = (d: string): number[] =>
+								d
+									.replace(/^M /, "")
+									.split(" L ")
+									.flatMap((v) => v.split(" ").map(Number));
+							const a = parse(d0);
+							const b = parse($band2.attr("d")!);
+							expect(b[0] - a[0], "free end x follows scrollLeft").to.be.closeTo(
+								sl1 - sl0,
+								2,
+							);
+							expect(b[1] - a[1], "free end y follows scrollTop").to.be.closeTo(
+								st1 - st0,
+								2,
+							);
+							expect(b[2], "anchored end stays put").to.eq(a[2]);
+							expect(b[3]).to.eq(a[3]);
+						});
+					});
+					});
+				});
+			});
+	});
+});
