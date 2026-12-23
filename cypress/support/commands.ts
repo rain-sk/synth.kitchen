@@ -196,4 +196,8 @@ Cypress.Commands.add("visitEditor" as any, (path: string = "/patch/new", extra: 
 
   cy.get("#start").click({ force: true });
   cy.get("#patch", { timeout: 10000 }).should("exist");
+  cy.get("#module-canvas > div", { timeout: 10000 }).should(
+    "have.length.at.least",
+    1,
+  );
 });

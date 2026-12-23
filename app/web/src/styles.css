@@ -1037,6 +1037,10 @@ main.selection-drag .connector.active::before {
 	margin-top: 1rem;
 }
 
+cap-widget {
+	--cap-widget-width: 300px;
+}
+
 #auth-dialog #form-errors {
 	margin-top: 1rem;
 }
