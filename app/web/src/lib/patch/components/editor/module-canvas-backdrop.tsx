@@ -212,10 +212,6 @@ export const ModuleCanvasBackdrop: React.FC<
 
 	const onWheel = useCallback(
 		(e: WheelEvent) => {
-			const tag = (e.target as HTMLElement | null)?.tagName;
-			if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
-				return;
-			}
 			e.preventDefault();
 			userEngaged.current = true;
 			window.clearTimeout(idleTimer.current);

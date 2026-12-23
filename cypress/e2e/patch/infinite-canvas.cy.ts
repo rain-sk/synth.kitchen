@@ -752,4 +752,27 @@ describe("patch: infinite canvas in every direction", () => {
 			});
 			});
 	});
+
+	it("wheel over a module input still scrolls the canvas", () => {
+		cy.get("#module-canvas input")
+			.first()
+			.then(($input) => {
+				patchEl().then(($patch) => {
+					const before = $patch[0].scrollTop;
+					cy.wrap($input[0]).trigger("wheel", {
+						deltaX: 0,
+						deltaY: -200,
+						force: true,
+					});
+					cy.wait(450).then(() => {
+						patchEl().then(($p) => {
+							expect(
+								$p[0].scrollTop,
+								"wheel over a numbox pans the canvas",
+							).to.not.equal(before);
+						});
+					});
+				});
+			});
+	});
 });
