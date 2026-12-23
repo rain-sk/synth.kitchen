@@ -61,3 +61,38 @@ context("patch: drag select survives missing DOM", () => {
 	});
 
 });
+
+context("patch: stationary click near an edge stays a click", () => {
+	beforeEach(() => {
+		(cy as any).visitEditor("/patch/new");
+
+		cy.get("#patch").click(140, 160);
+		cy.get("#add-module").select("OSCILLATOR");
+		cy.get("#module-canvas > div").should("have.length", 2);
+	});
+
+	it("does not arm the marquee or the edge scroll until the pointer moves", () => {
+		cy.get("#patch").then(($patch) => {
+			const el = $patch[0];
+			const x = el.clientWidth - 15;
+			const y = el.clientHeight / 2;
+			const sl0 = el.scrollLeft;
+
+			cy.get("#patch")
+				.trigger("mousedown", x, y, { button: 0 })
+				.then(() => {
+					cy.wait(700);
+					cy.get("#patch").should("not.have.class", "selection-drag");
+					cy.get("#patch").then(($held) => {
+						expect(
+							$held[0].scrollLeft,
+							"no edge scroll during a stationary hold",
+						).to.eq(sl0);
+					});
+				})
+				.trigger("mouseup", x, y, { button: 0 });
+
+			cy.get("#add-module").should("exist");
+		});
+	});
+});

@@ -554,6 +554,8 @@ export const ModuleCanvasBackdrop: React.FC<
 		worldPositionFrom(e.clientX, e.clientY);
 
 	const lastMouse = useRef<{ x: number; y: number } | null>(null);
+	const dragArmed = useRef(false);
+	const downClient = useRef<[number, number] | null>(null);
 	const marqueeStep = useRef<() => void>(() => {});
 	const marqueeAutoScroll = useRef<ReturnType<
 		typeof createEdgeAutoScroll
@@ -595,6 +597,21 @@ export const ModuleCanvasBackdrop: React.FC<
 				return;
 			}
 			lastMouse.current = { x: e.clientX, y: e.clientY };
+
+			if (!dragArmed.current) {
+				const down = downClient.current;
+				if (
+					!down ||
+					(Math.abs(e.clientX - down[0]) < 5 &&
+						Math.abs(e.clientY - down[1]) < 5)
+				) {
+					return;
+				}
+				dragArmed.current = true;
+				dispatch(patchActions.selectionDragStartAction(selection.current.start));
+				startAutoScroll();
+			}
+
 			selection.current.end = worldPosition(e);
 
 			queueAnimation(drawSelection);
@@ -602,7 +619,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			setDeviceButtonPosition(INVALID_POSITION);
 			dispatch(patchActions.selectionDragContinueAction(selection.current.end));
 		},
-		[dispatch],
+		[dispatch, startAutoScroll],
 	);
 
 	const onMouseUp = useCallback(
@@ -612,7 +629,9 @@ export const ModuleCanvasBackdrop: React.FC<
 				detachBodyHandlers();
 				return;
 			}
-			dispatch(patchActions.selectionDragEndAction(worldPosition(e)));
+			if (dragArmed.current) {
+				dispatch(patchActions.selectionDragEndAction(worldPosition(e)));
+			}
 
 			if (
 				Math.abs(selection.current.start[0] - selection.current.end[0]) < 5 &&
@@ -626,6 +645,8 @@ export const ModuleCanvasBackdrop: React.FC<
 			queueAnimation(clearSelection);
 
 			stopAutoScroll();
+			dragArmed.current = false;
+			downClient.current = null;
 
 			document.body.removeEventListener('mouseup', onMouseUp);
 			document.body.removeEventListener('mouseleave', onMouseUp);
@@ -643,10 +664,11 @@ export const ModuleCanvasBackdrop: React.FC<
 			const position = worldPosition(e.nativeEvent);
 
 			selection.current.start = position;
+			selection.current.end = position;
+			downClient.current = [e.nativeEvent.clientX, e.nativeEvent.clientY];
+			dragArmed.current = false;
 
 			if ((e.target as HTMLElement).id !== 'overview') {
-				dispatch(patchActions.selectionDragStartAction(position));
-
 				document.body.addEventListener('mouseup', onMouseUp);
 				document.body.addEventListener('mouseleave', onMouseUp);
 				document.body.addEventListener('mousemove', onDrag);
@@ -655,12 +677,9 @@ export const ModuleCanvasBackdrop: React.FC<
 					x: e.nativeEvent.clientX,
 					y: e.nativeEvent.clientY,
 				};
-				startAutoScroll();
-
-				onDrag(e.nativeEvent);
 			}
 		},
-		[dispatch, startAutoScroll],
+		[dispatch],
 	);
 
 	const detachBodyHandlers = useCallback(() => {
