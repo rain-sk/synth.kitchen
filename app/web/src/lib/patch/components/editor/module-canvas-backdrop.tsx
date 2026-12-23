@@ -252,29 +252,8 @@ export const ModuleCanvasBackdrop: React.FC<
 		kickScrollAnimation();
 	}, [applyWorld, kickScrollAnimation, draggingSelection]);
 
-	const onWheel = useCallback(
-		(e: WheelEvent) => {
-			e.preventDefault();
-			userEngaged.current = true;
-			window.clearTimeout(idleTimer.current);
-			idleTimer.current = window.setTimeout(settle, 500);
-			const container = containerRef.current;
-			const spacerEl = spacer.current;
-			if (!container || !spacerEl) {
-				return;
-			}
-			const unit =
-				e.deltaMode === 1
-					? 16
-					: e.deltaMode === 2
-						? window.innerHeight
-						: 1;
-			const dy = e.deltaY * unit;
-			const dx = e.deltaX * unit;
-			const base = scrollTarget.current ?? {
-				top: container.scrollTop,
-				left: container.scrollLeft,
-			};
+	const applyGrowth = useCallback(
+		(container: HTMLElement, dx: number, dy: number) => {
 			const near = edgeProximity(container);
 			let grownTop = 0;
 			let grownBottom = 0;
@@ -309,20 +288,49 @@ export const ModuleCanvasBackdrop: React.FC<
 					st: Math.round(container.scrollTop),
 					sl: Math.round(container.scrollLeft),
 				});
-				if (grownTop) {
-					container.scrollTop += grownTop + dy;
-				}
-				if (grownLeft) {
-					container.scrollLeft += grownLeft + dx;
-				}
+			}
+			return { grownTop, grownBottom, grownLeft, grownRight };
+		},
+		[applyWorld, edgeProximity],
+	);
+
+	const onWheel = useCallback(
+		(e: WheelEvent) => {
+			e.preventDefault();
+			userEngaged.current = true;
+			window.clearTimeout(idleTimer.current);
+			idleTimer.current = window.setTimeout(settle, 500);
+			const container = containerRef.current;
+			const spacerEl = spacer.current;
+			if (!container || !spacerEl) {
+				return;
+			}
+			const unit =
+				e.deltaMode === 1
+					? 16
+					: e.deltaMode === 2
+						? window.innerHeight
+						: 1;
+			const dy = e.deltaY * unit;
+			const dx = e.deltaX * unit;
+			const base = scrollTarget.current ?? {
+				top: container.scrollTop,
+				left: container.scrollLeft,
+			};
+			const grown = applyGrowth(container, dx, dy);
+			if (grown.grownTop) {
+				container.scrollTop += grown.grownTop + dy;
+			}
+			if (grown.grownLeft) {
+				container.scrollLeft += grown.grownLeft + dx;
 			}
 			scrollTarget.current = {
-				top: base.top + grownTop + dy,
-				left: base.left + grownLeft + dx,
+				top: base.top + grown.grownTop + dy,
+				left: base.left + grown.grownLeft + dx,
 			};
 			kickScrollAnimation();
 		},
-		[applyWorld, settle, kickScrollAnimation, edgeProximity],
+		[applyWorld, settle, kickScrollAnimation, applyGrowth],
 	);
 
 	const { current: onMouseout } = useRef((/*e: MouseEvent*/) => {});
@@ -556,7 +564,7 @@ export const ModuleCanvasBackdrop: React.FC<
 	const lastMouse = useRef<{ x: number; y: number } | null>(null);
 	const dragArmed = useRef(false);
 	const downClient = useRef<[number, number] | null>(null);
-	const marqueeStep = useRef<() => void>(() => {});
+	const marqueeStep = useRef<(dx: number, dy: number) => void>(() => {});
 	const marqueeAutoScroll = useRef<ReturnType<
 		typeof createEdgeAutoScroll
 	> | null>(null);
@@ -568,13 +576,19 @@ export const ModuleCanvasBackdrop: React.FC<
 		marqueeAutoScroll.current = createEdgeAutoScroll({
 			getContainer: () => containerRef.current,
 			getMouse: () => lastMouse.current,
-			onStep: () => marqueeStep.current(),
+			onStep: (dx, dy) => marqueeStep.current(dx, dy),
 		});
 	}
-	marqueeStep.current = () => {
+	marqueeStep.current = (dx: number, dy: number) => {
 		const mouse = lastMouse.current;
 		if (!mouse || selection.current.start === INVALID_POSITION) {
 			return;
+		}
+		const container = containerRef.current;
+		if (container && (dx !== 0 || dy !== 0)) {
+			const grown = applyGrowth(container, dx, dy);
+			if (grown.grownLeft) container.scrollLeft += grown.grownLeft;
+			if (grown.grownTop) container.scrollTop += grown.grownTop;
 		}
 		selection.current.end = worldPositionFrom(mouse.x, mouse.y);
 		queueAnimation(drawSelection);

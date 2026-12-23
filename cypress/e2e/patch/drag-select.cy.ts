@@ -135,6 +135,10 @@ context("patch: stationary click near an edge stays a click", () => {
 			const el = $patch[0];
 			const x = 15;
 			const y = el.clientHeight / 2;
+			el.scrollLeft = Math.min(
+				3000,
+				el.scrollWidth - el.clientWidth,
+			);
 			const sl0 = el.scrollLeft;
 
 			cy.get("#patch")
@@ -180,6 +184,49 @@ context("patch: stationary click near an edge stays a click", () => {
 						$b[0].scrollLeft,
 						"mouse-up stops the scroll",
 					).to.eq(before);
+				});
+			});
+		});
+	});
+
+	it("a marquee dragged toward the edge grows the world", () => {
+		cy.get("#patch").then(($patch) => {
+			const el = $patch[0];
+			const y = 450;
+			el.scrollLeft = 40;
+			const world = el.querySelector("#world") as HTMLElement;
+			const ml0 = parseFloat(world.style.marginLeft) || 0;
+
+			cy.get("#patch")
+				.trigger("mousedown", 85, y, { button: 0 })
+				.trigger("mousemove", 80, y, { button: 0, force: true });
+			cy.window().then((win) => {
+				const p = win.document.getElementById("patch")!;
+				let n = 0;
+				const iv = win.setInterval(() => {
+					n += 1;
+					p.dispatchEvent(
+						new win.MouseEvent("mousemove", {
+							clientX: Math.max(2, 80 - n * 4),
+							clientY: y,
+							button: 0,
+							bubbles: true,
+						}),
+					);
+					if (n >= 45) win.clearInterval(iv);
+				}, 40);
+			});
+			cy.wait(1800);
+			cy.get("#patch").then(($el2) => {
+				const w = $el2[0].querySelector("#world") as HTMLElement;
+				const ml1 = parseFloat(w.style.marginLeft) || 0;
+				expect(
+					ml1,
+					"the world grew while the marquee was dragged toward the edge",
+				).to.be.greaterThan(ml0);
+				cy.get("#patch").trigger("mouseup", 5, y, {
+					button: 0,
+					force: true,
 				});
 			});
 		});
