@@ -653,6 +653,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			) {
 				setDeviceButtonPosition(selection.current.start);
 				dispatch(clearActiveConnectorAction());
+				dispatch(patchActions.deselectAllModulesAction());
 			}
 
 			queueAnimation(clearSelection);
