@@ -48,6 +48,7 @@ export type IPatchState = PatchInfo &
 		asyncActionQueue: IPatchAction[];
 
 		loadEpoch: number;
+		viewEpoch: number;
 	};
 
 export const cloneAndApply = (
@@ -76,6 +77,7 @@ export const cloneAndApply = (
 		parameters: state.parameters,
 
 		loadEpoch: state.loadEpoch,
+		viewEpoch: state.viewEpoch,
 
 		// mouse info
 		mouseDragStartPosition: state.mouseDragStartPosition,

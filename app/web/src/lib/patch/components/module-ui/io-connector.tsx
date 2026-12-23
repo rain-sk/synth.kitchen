@@ -60,6 +60,41 @@ export const IoConnector = <Type extends IoType>({
 		);
 	};
 
+	const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+		if (e.button !== 0) return;
+		const source = e.currentTarget;
+		const startX = e.clientX;
+		const startY = e.clientY;
+		let dragged = false;
+		const onMove = (ev: PointerEvent) => {
+			if (!dragged && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 4) {
+				dragged = true;
+				dispatch(patchActions.setActiveConnectorKeyAction(connectorKey));
+			}
+		};
+		const finish = (ev: PointerEvent | null) => {
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onCancel);
+			if (!dragged) return;
+			const el =
+				ev && document.elementFromPoint(ev.clientX, ev.clientY);
+			const target = el?.closest("button.connector") as
+				| HTMLButtonElement
+				| null;
+			if (target && target !== source) {
+				target.click();
+			} else {
+				dispatch(patchActions.clearActiveConnectorAction());
+			}
+		};
+		const onUp = (ev: PointerEvent) => finish(ev);
+		const onCancel = () => finish(null);
+		window.addEventListener("pointermove", onMove);
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onCancel);
+	};
+
 	const isInput = type === IoType.input;
 	const isActive = activeConnectorKey === connectorKey;
 
@@ -84,6 +119,7 @@ export const IoConnector = <Type extends IoType>({
 				id={connectorKey}
 				type="button"
 				onClick={onClick}
+				onPointerDown={onPointerDown}
 				data-direction={isInput ? 'input' : 'output'}
 				data-quiet={String(quiet)}
 				data-live={String(live)}

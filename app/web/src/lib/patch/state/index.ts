@@ -44,7 +44,10 @@ const outputModulePosition = (): ModulePosition => {
 	const rightOffset = convertRemToPixels(15);
 	const bottomOffset = convertRemToPixels(23);
 
-	return [width - rightOffset, height - bottomOffset];
+	return [
+		main.scrollLeft + width - rightOffset,
+		main.scrollTop + height - bottomOffset,
+	];
 };
 
 export const blankPatchToLoad = (): ISerializedPatch => ({
@@ -72,6 +75,7 @@ export const blankPatch = (): IPatchState => ({
 	creator: { id: '' },
 
 	loadEpoch: 0,
+	viewEpoch: 0,
 
 	// modules and parameters
 	modules: {},

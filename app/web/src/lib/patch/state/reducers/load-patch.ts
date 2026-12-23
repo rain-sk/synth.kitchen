@@ -20,6 +20,7 @@ export const loadPatch: React.Reducer<IPatchState, ILoadPatch> = (
 		connectionsToLoad: action.payload.state.connections,
 		heldModifiers: state.heldModifiers,
 		loadEpoch: state.loadEpoch + 1,
+		viewEpoch: state.viewEpoch + 1,
 	};
 	return cloneAndApply(blockHistory(blankPatch()), newState);
 };

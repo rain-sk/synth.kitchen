@@ -380,6 +380,7 @@ main {
 
 main#patch {
 	bottom: 2.5rem;
+	overflow-anchor: none;
 }
 
 button {
@@ -394,6 +395,11 @@ button {
 	position: absolute;
 	border: solid 1px #fffc;
 	border-radius: 3px;
+}
+
+#world {
+	position: relative;
+	overflow-anchor: none;
 }
 
 #spacer {

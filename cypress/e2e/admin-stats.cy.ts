@@ -160,7 +160,7 @@ describe("admin stats dashboard", () => {
 		cy.get("table.admin-stats-table").should("not.exist");
 	});
 
-	it("cohorts endpoint is gated, stage-validated, and matches funnel counts", () => {
+	it("cohorts endpoint is gated, stage-validated, and count rises with editor activity", () => {
 		cy.request({ url: "/api/admin/stats/cohorts?stage=editor", failOnStatusCode: false })
 			.its("status")
 			.should("eq", 401);
@@ -192,22 +192,66 @@ describe("admin stats dashboard", () => {
 					expect(e.editor).to.equal(true);
 				});
 			});
-			cy.request({
-				url: "/api/admin/stats?window=30d",
-				headers: { Authorization: `Bearer ${token}` },
-			}).then((overviewRes) => {
-				const row = (
-					overviewRes.body as {
-						rows: Array<{ key: string; counts: Record<string, number> }>;
-					}
-				).rows.find((r) => r.key === "reached_editor");
-				expect(row, "reached_editor row exists").to.exist;
-				cy.request({
-					url: "/api/admin/stats/cohorts?stage=editor&window=30d",
-					headers: { Authorization: `Bearer ${token}` },
-				}).then((cohortRes) => {
-					const n = (cohortRes.body as { cohorts: unknown[] }).cohorts.length;
-					expect(n).to.be.at.most(row!.counts["30d"]);
+			// Per-visitor liveness (Rain): global cohort totals rotate through a
+			// LIMIT-50 last_seen window and are NOT monotonic, so pin the current
+			// visitor's own amount — an anonymous editor visit must put events on
+			// their cohort row with the editor flag set.
+			const readVis = () =>
+				cy.window().then(
+					(w) =>
+						w.localStorage.getItem("synth.kitchen:visitor") as string | null,
+				);
+			const entryFor = (vis: string) =>
+				cy
+					.request({
+						url: "/api/admin/stats/cohorts?stage=editor&window=30d",
+						headers: { Authorization: `Bearer ${token}` },
+					})
+					.then((r) => {
+						const list = (
+							r.body as { cohorts: Array<Record<string, unknown>> }
+						).cohorts;
+						// ?? null: a bare undefined would leave the previous
+						// subject (the response body) in the chain
+						return (list.find((e) => e.visitorId === vis) ??
+							null) as { events: number; editor: boolean } | null;
+					});
+
+			cy.visit("/");
+			cy.wait(800);
+			readVis().then((vis0) => {
+				// baseline only when the pre-visit state is knowable; otherwise the
+				// increase is from absence (no editor-cohort row at all). Number()
+				// coerces the SQL text count.
+				const base = vis0 ? entryFor(vis0) : null;
+				(base ? base : cy.then(() => null)).then((e0) => {
+					const n0 = e0 ? Number(e0.events) : 0;
+					// anonymous existing-patch load — the editor event fires on
+					// patch_view; stats exclude admin-user events by design, so
+					// drop the file's injected admin jwt for this visit
+					cy.window().then((w2) => w2.localStorage.removeItem("jwt"));
+					(cy as any).visitEditor("/patch/agile-able-attitude-c090f09e");
+					cy.wait(1500);
+					cy.visit("/");
+					readVis().then((vis) => {
+						expect(vis, "visitor id after editor visit").to.be.a(
+							"string",
+						).and.not.empty;
+						const poll = (tries: number) => {
+							entryFor(vis as string).then((e) => {
+								if (e && e.editor === true && Number(e.events) > n0) {
+									return;
+								}
+								if (tries <= 0) {
+									throw new Error(
+										`visitor cohort did not rise after an editor visit (entry=${JSON.stringify(e)} baseline=${n0})`,
+									);
+								}
+								cy.wait(500).then(() => poll(tries - 1));
+							});
+						};
+						poll(16);
+					});
 				});
 			});
 		});

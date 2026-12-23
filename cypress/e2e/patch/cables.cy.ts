@@ -75,6 +75,74 @@ const connect = () =>
 		return cy.get(out);
 	});
 
+const centre = (sel: string) =>
+	cy.window().then((win) => {
+		const escaped = "#" + win.CSS.escape(sel.slice(1));
+		const box = win.document.querySelector(escaped)!.getBoundingClientRect();
+		return {
+			x: box.left + box.width / 2,
+			y: box.top + box.height / 2,
+		};
+	});
+
+const firePointer = (
+	win: Window & typeof globalThis,
+	target: EventTarget,
+	type: string,
+	x: number,
+	y: number,
+) => {
+	target.dispatchEvent(
+		new win.PointerEvent(type, {
+			pointerType: "mouse",
+			button: 0,
+			clientX: x,
+			clientY: y,
+			bubbles: true,
+		}),
+	);
+};
+
+const waitScrollStable = (deadline: number): Cypress.Chainable<void> =>
+	cy.window().then((win) => {
+		const p = win.document.getElementById("patch")!;
+		const key = `${p.scrollTop}:${p.scrollLeft}`;
+		const prev = (win as any).__prevScrollKey;
+		(win as any).__prevScrollKey = key;
+		if (prev === key || Date.now() > deadline) return;
+		cy.wait(150);
+		return waitScrollStable(deadline);
+	});
+
+const dragFromTo = (
+	from: string,
+	to: { x: number; y: number },
+	toSel?: string,
+) =>
+	centre(from).then((a) => {
+		cy.window().then((win) => {
+			(win as any).__prevScrollKey = null;
+			firePointer(
+				win,
+				win.document.querySelector("#" + win.CSS.escape(from.slice(1)))!,
+				"pointerdown",
+				a.x,
+				a.y,
+			);
+		});
+		const target = toSel
+			? waitScrollStable(Date.now() + 3000).then(() => centre(toSel))
+			: cy.wrap(to);
+		return target.then((b) => {
+			cy.window().then((win) => {
+				const body = win.document.body;
+				firePointer(win, body, "pointermove", (a.x + b.x) / 2, (a.y + b.y) / 2);
+				firePointer(win, body, "pointermove", b.x, b.y);
+				firePointer(win, body, "pointerup", b.x, b.y);
+			});
+		});
+	});
+
 context("patch: cables", () => {
 	beforeEach(() => {
 		(cy as any).visitEditor("/patch/new");
@@ -278,7 +346,7 @@ context("patch: cables", () => {
 	});
 
 	it("anchors the cable layer inside the scrolled content", () => {
-		cy.get("#patch > #connections").should("exist");
+		cy.get("#world > #connections").should("exist");
 
 		cy.get("#connections").should(($el) => {
 			expect(getComputedStyle($el[0]).position, "layer sits in the scroll world").to.eq(
@@ -290,21 +358,30 @@ context("patch: cables", () => {
 	it("scrolls with the canvas instead of tracking the viewport", () => {
 		connect().then(() => {
 			cy.get("#connections [data-connection-key] .cable-hit").then((hit) => {
-				const before = cablePath(hit);
-				const topBefore = hit[0].getBoundingClientRect().top;
+				cy.get("#patch").then(($p0) => {
+					// the world floor is finite (growth is wheel-driven), so park
+					// the scroll where the full 200px step fits instead of
+					// clamping at maxScroll; baseline measured after the park
+					const el = $p0[0] as HTMLElement;
+					el.scrollTop = 100;
+					const before = cablePath(hit);
+					const topBefore = hit[0].getBoundingClientRect().top;
+					el.scrollTop += 200;
 
-				cy.get("#patch").then(($patch) => {
-					($patch[0] as HTMLElement).scrollTop += 200;
+					cy.get("#connections [data-connection-key] .cable-hit").should(
+						($el) => {
+							expect(cablePath($el), "endpoints stay in world space").to.eq(
+								before,
+							);
 
-					cy.get("#connections [data-connection-key] .cable-hit").should(($el) => {
-						expect(cablePath($el), "endpoints stay in world space").to.eq(before);
-
-						const topAfter = ($el[0] as HTMLElement).getBoundingClientRect().top;
-						expect(topAfter, "cable scrolls with content").to.be.closeTo(
-							topBefore - 200,
-							1,
-						);
-					});
+							const topAfter =
+								($el[0] as HTMLElement).getBoundingClientRect().top;
+							expect(topAfter, "cable scrolls with content").to.be.closeTo(
+								topBefore - 200,
+								1,
+							);
+						},
+					);
 				});
 			});
 		});
@@ -357,6 +434,56 @@ context("patch: cables", () => {
 			cy.get("[data-connection-key][data-selected=true]").should("have.length", 1);
 
 			cy.get("body").type("{shift}");
+		});
+	});
+
+	it("connects by dragging from an output connector to an input connector", () => {
+		cable().should("have.length", 0);
+
+		oscillatorOutput().then((out) => {
+			cy.get(out)
+				.closest("#module-canvas > div")
+				.then(($m) => {
+					const before = $m[0].getAttribute("style");
+					centre(out).then((a) => {
+						centre(SPEAKER).then((b) => {
+							dragFromTo(out, b, SPEAKER);
+							cable().should("have.length", 1);
+							cy.get(out)
+								.closest("#module-canvas > div")
+								.should(($m2) => {
+									expect($m2[0].getAttribute("style")).to.equal(before);
+								});
+						});
+					});
+				});
+		});
+	});
+
+	it("dragging a connector onto nothing leaves no cable and no active connector", () => {
+		cable().should("have.length", 0);
+
+		oscillatorOutput().then((out) => {
+			centre(out).then((a) => {
+				cy.get(out).trigger("pointerdown", {
+					button: 0,
+					clientX: a.x,
+					clientY: a.y,
+					bubbles: true,
+				});
+				cy.get("body").trigger("pointermove", {
+					clientX: a.x + 40,
+					clientY: a.y + 40,
+					bubbles: true,
+				});
+				cy.get("body").trigger("pointerup", {
+					clientX: a.x + 40,
+					clientY: a.y + 40,
+					bubbles: true,
+				});
+				cable().should("have.length", 0);
+				cy.get(out).should("not.have.class", "active");
+			});
 		});
 	});
 
