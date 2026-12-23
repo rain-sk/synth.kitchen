@@ -27,6 +27,7 @@ export const ModuleCanvasBackdrop: React.FC<
 > = ({
 	state: {
 		blockHistory,
+		id,
 		modules,
 		modulePositions,
 		selectedModules,
@@ -42,6 +43,7 @@ export const ModuleCanvasBackdrop: React.FC<
 	const spacer = useRef<HTMLDivElement | undefined>(undefined);
 	const world = useRef<HTMLDivElement | undefined>(undefined);
 	const centeredEpoch = useRef(-1);
+	const centeredPatchId = useRef<string | null>(null);
 	const selection = useRef({
 		element: undefined as HTMLDivElement | undefined,
 		start: INVALID_POSITION,
@@ -526,6 +528,10 @@ export const ModuleCanvasBackdrop: React.FC<
 		if (centeredEpoch.current === viewEpoch) {
 			return;
 		}
+		if (centeredPatchId.current === id) {
+			centeredEpoch.current = viewEpoch;
+			return;
+		}
 		let minX = Infinity;
 		let minY = Infinity;
 		let maxX = -Infinity;
@@ -542,7 +548,8 @@ export const ModuleCanvasBackdrop: React.FC<
 			worldOffset.y + (minY + maxY) / 2 - container.clientHeight / 2;
 		container.scrollTo(Math.max(0, targetLeft), Math.max(0, targetTop));
 		centeredEpoch.current = viewEpoch;
-	}, [initialized, viewEpoch, modulePositions]);
+		centeredPatchId.current = id;
+	}, [initialized, viewEpoch, modulePositions, id]);
 
 	const worldPositionFrom = (
 		clientX: number,

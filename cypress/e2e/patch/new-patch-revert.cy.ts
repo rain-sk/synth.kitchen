@@ -68,6 +68,33 @@ describe("patch drafts: a fresh /patch/new", () => {
 		});
 	});
 
+	it("reset keeps the viewport where the user left it", () => {
+		let before: [number, number] = [0, 0];
+		cy.get("#0").focus().type("{downarrow}{downarrow}");
+
+		cy.get("#patch").then(($patch) => {
+			const el = $patch[0];
+			el.scrollLeft = 600;
+			el.scrollTop = 400;
+			before = [el.scrollLeft, el.scrollTop];
+		});
+
+		cy.get("#draft-reset").click();
+
+		cy.get("#draft-reset", { timeout: 8000 }).should("be.disabled");
+		cy.get("#patch").then(($patch) => {
+			const el = $patch[0];
+			expect(
+				Math.abs(el.scrollLeft - before[0]),
+				"horizontal view survives the reset",
+			).to.be.lessThan(4);
+			expect(
+				Math.abs(el.scrollTop - before[1]),
+				"vertical view survives the reset",
+			).to.be.lessThan(4);
+		});
+	});
+
 	it("revert restores every module to where it was, and keeps nothing added", () => {
 		speakerPosition().then((origin) => {
 			cy.get("#0").focus().type("{downarrow}{downarrow}");
