@@ -19,7 +19,7 @@ import { t } from '../../lang';
 
 export type CardPatch = PatchInfo & { createdAt?: string };
 
-const ACCENTS = ['#7cd2e2', '#bf82bb', '#9142a0', '#b9ffce', '#c8b6e0'];
+const ACCENTS = ['#29d6cd', '#c7708a', '#954eb2', '#00d38d', '#bc85ff'];
 
 const accentOf = (seed: string) => {
 	let h = 0;

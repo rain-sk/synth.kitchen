@@ -2,19 +2,10 @@
 	max-width: 70rem;
 	margin-inline: auto;
 	color: var(--label);
-	--panel: #182f34;
-	--panel-nested: #1f3a40;
-	--signal: #7cd2e2;
-	--ink: #ffffff;
-	--label: #d7e9ec;
-	--muted: #a9c6cb;
-	--hairline: rgba(124, 210, 226, 0.12);
-	--period-rule: rgba(124, 210, 226, 0.32);
-	--row-hover: rgba(124, 210, 226, 0.06);
 }
 
 .admin-page h1 {
-	color: var(--panel);
+	color: var(--ink);
 	text-align: left;
 	font-size: 1.6rem;
 	margin: 1rem 0 1.25rem;
@@ -262,7 +253,7 @@
 	.admin-stats-table td:first-child {
 		position: sticky;
 		left: 0;
-		background: #182f34;
+		background: var(--panel);
 		z-index: 1;
 	}
 
@@ -277,7 +268,7 @@
 	}
 
 	.admin-stats-table tbody tr:hover td:first-child {
-		background: #182f34;
+		background: var(--panel);
 	}
 }
 .admin-chart {
