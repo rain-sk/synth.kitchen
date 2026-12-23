@@ -10,7 +10,7 @@
 	justify-content: space-between;
 	gap: 0.75rem;
 	padding: 0 0.25rem 1rem;
-	border-bottom: 1px solid #ffffff22;
+	border-bottom: 1px solid var(--hairline);
 	margin-bottom: 1rem;
 }
 
@@ -24,7 +24,7 @@
 .dash-count {
 	margin: 0.15rem 0 0;
 	font-size: 0.8rem;
-	color: #ffffffaa;
+	color: var(--muted);
 }
 
 .dash-tools {
@@ -38,10 +38,10 @@
 .dash-sort {
 	height: 2rem;
 	box-sizing: border-box;
-	border: 1px solid #ffffff;
+	border: 1px solid var(--rule);
 	border-radius: 0.4rem;
 	background-color: var(--panel-nested);
-	color: var(--cream);
+	color: var(--ink);
 	padding: 0 0.5rem;
 	font-family: inherit;
 	font-size: 0.8rem;
@@ -52,7 +52,7 @@
 }
 
 .dash-search::placeholder {
-	color: #ffffff88;
+	color: var(--muted);
 }
 
 .dash-search:focus-visible,
@@ -71,7 +71,7 @@
 	align-items: center;
 	height: 2rem;
 	padding: 0 0.85rem;
-	border: 1px solid #ffffff;
+	border: 1px solid var(--rule);
 	border-radius: 0.4rem;
 	background-color: var(--purple);
 	color: #fff;
@@ -97,7 +97,7 @@
 	display: block;
 	border-radius: 0.6rem;
 	background-color: var(--card);
-	border: 1px solid #ffffff33;
+	border: 1px solid var(--hairline);
 	transition:
 		transform 120ms ease,
 		border-color 120ms ease,
@@ -133,14 +133,14 @@
 }
 
 .patch-card-name {
-	color: var(--cream);
+	color: var(--ink);
 	font-size: 1rem;
 	line-height: 1.25;
 	word-break: break-word;
 }
 
 .patch-card-by {
-	color: #ffffff88;
+	color: var(--muted);
 	font-size: 0.7rem;
 }
 
@@ -163,7 +163,7 @@
 	border: none;
 	border-radius: 50%;
 	background-color: #00000033;
-	color: var(--cream);
+	color: var(--ink);
 	cursor: pointer;
 }
 
@@ -200,7 +200,7 @@
 	list-style-type: none;
 	margin: 0;
 	padding: 0.3rem;
-	border: 1px solid #ffffff;
+	border: 1px solid var(--rule);
 	border-radius: 0.5rem;
 	background-color: var(--panel-nested);
 	box-shadow: 0 0.4rem 1rem #00000055;
@@ -215,14 +215,14 @@
 	border: none;
 	border-radius: 0.3rem;
 	background-color: transparent;
-	color: var(--cream);
+	color: var(--ink);
 	font-family: inherit;
 	font-size: 0.78rem;
 	text-align: left;
 }
 
 .patch-menu-popup button:hover:not(:disabled) {
-	background-color: #ffffff22;
+	background-color: var(--row-hover);
 }
 
 .patch-menu-popup button:disabled {
@@ -242,7 +242,7 @@
 	align-items: flex-start;
 	gap: 0.6rem;
 	padding: 2rem 1rem;
-	color: var(--cream);
+	color: var(--ink);
 }
 
 .patch-state-title {
@@ -253,7 +253,7 @@
 .patch-state-hint {
 	margin: 0;
 	font-size: 0.8rem;
-	color: #ffffff99;
+	color: var(--muted);
 }
 
 .patch-cta {
@@ -261,7 +261,7 @@
 	align-items: center;
 	height: 2rem;
 	padding: 0 0.85rem;
-	border: 1px solid #ffffff;
+	border: 1px solid var(--rule);
 	border-radius: 0.4rem;
 	background-color: var(--purple);
 	color: #fff;
@@ -276,11 +276,11 @@
 
 .patch-card.is-skeleton {
 	min-height: 9.4rem;
-	border-color: #ffffff22;
+	border-color: var(--hairline);
 	background-image: linear-gradient(
 		90deg,
 		var(--card) 0%,
-		#4a4038 45%,
+		var(--card-shine) 45%,
 		var(--card) 90%
 	);
 	background-size: 300% 100%;
