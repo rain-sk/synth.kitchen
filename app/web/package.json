@@ -17,7 +17,7 @@
 		"react-use": "17.6.1",
 		"server-name-gen": "file:../../submodules/server-name-gen",
 		"standardized-audio-context": "25.3.77",
-		"synth.kitchen-shared": "file:../shared",
+		"synth.kitchen-shared": "*",
 		"webmidi": "^3.3.1",
 		"wouter": "^3.13.0"
 	},

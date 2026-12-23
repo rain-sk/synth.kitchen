@@ -12,13 +12,13 @@
     "lint": "tsc --preserveWatchOutput --watch --noEmit",
     "start": "node ./build/index.js",
     "migrate": "npm run orm -- migration:run -d ./src/data-source.ts",
-    "orm": "node --trace-warnings --env-file=.env --import tsx node_modules/typeorm/cli.js",
+    "orm": "node --trace-warnings --env-file=.env --import tsx ../../node_modules/typeorm/cli.js",
     "migration:generate": "npm run orm -- migration:generate -d ./src/data-source.ts ./src/migration/NewMigration",
     "migration:create": "npm run orm -- migration:create ./src/migration/NewMigration",
     "build:prod": "node --import tsx build.ts",
     "postbuild:prod": "npm run migrate:prod",
     "migrate:prod": "npm run orm:prod -- migration:run -d ./src/data-source.ts",
-    "orm:prod": "node --trace-warnings --import tsx node_modules/typeorm/cli.js",
+    "orm:prod": "node --trace-warnings --import tsx ../../node_modules/typeorm/cli.js",
     "start:e2e": "node --env-file=.env ./build/index.js"
   },
   "dependencies": {
@@ -31,7 +31,7 @@
     "pg": "^8.23.1",
     "reflect-metadata": "0.2.2",
     "server-name-gen": "file:../../submodules/server-name-gen",
-    "synth.kitchen-shared": "file:../shared",
+    "synth.kitchen-shared": "*",
     "typeorm": "^1.1.4",
     "uuid": "^14.0.3"
   },
