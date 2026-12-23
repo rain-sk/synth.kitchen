@@ -609,7 +609,6 @@ export const ModuleCanvasBackdrop: React.FC<
 				}
 				dragArmed.current = true;
 				dispatch(patchActions.selectionDragStartAction(selection.current.start));
-				startAutoScroll();
 			}
 
 			selection.current.end = worldPosition(e);
@@ -677,9 +676,10 @@ export const ModuleCanvasBackdrop: React.FC<
 					x: e.nativeEvent.clientX,
 					y: e.nativeEvent.clientY,
 				};
+				startAutoScroll();
 			}
 		},
-		[dispatch],
+		[dispatch, startAutoScroll],
 	);
 
 	const detachBodyHandlers = useCallback(() => {

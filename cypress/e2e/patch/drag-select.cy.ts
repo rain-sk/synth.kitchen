@@ -95,4 +95,38 @@ context("patch: stationary click near an edge stays a click", () => {
 			cy.get("#add-module").should("exist");
 		});
 	});
+
+	it("a marquee dragged away from the edge does not scroll", () => {
+		cy.get("#patch").then(($patch) => {
+			const el = $patch[0];
+			const x = el.clientWidth - 15;
+			const y = el.clientHeight / 2;
+			const sl0 = el.scrollLeft;
+
+			cy.get("#patch")
+				.trigger("mousedown", x, y, { button: 0 })
+				.trigger("mousemove", x - 40, y, { button: 0, force: true });
+			cy.wait(150);
+			cy.get("#patch").trigger("mousemove", x - 90, y, {
+				button: 0,
+				force: true,
+			});
+			cy.wait(150);
+			cy.get("#patch").trigger("mousemove", x - 140, y, {
+				button: 0,
+				force: true,
+			});
+			cy.wait(400);
+			cy.get("#patch").then(($held) => {
+				expect(
+					$held[0].scrollLeft,
+					"dragging away from the edge never scrolls toward it",
+				).to.eq(sl0);
+			});
+			cy.get("#patch").trigger("mouseup", x - 140, y, {
+				button: 0,
+				force: true,
+			});
+		});
+	});
 });

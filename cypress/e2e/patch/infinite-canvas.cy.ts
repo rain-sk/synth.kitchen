@@ -198,8 +198,7 @@ describe("patch: infinite canvas in every direction", () => {
 			return { right: rightFree ?? [r.width - 50, 300], corner: cornerFree! };
 		});
 
-	it("held marquee near the right edge scrolls right with a ramping speed", () => {
-		// speed ramps up from the floor on a sustained hold — early ticks stay small
+	it("a marquee dragged toward the right edge scrolls right with a ramping speed", () => {
 		const readLeft = () =>
 			cy.get("#patch").then(($el) => ($el[0] as HTMLElement).scrollLeft);
 
@@ -213,31 +212,93 @@ describe("patch: infinite canvas in every direction", () => {
 			readLeft().then((v) => {
 				s0 = v;
 			});
-			cy.get("#patch")
-				.trigger("mousedown", pt[0], pt[1], { button: 0 })
-				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
+			cy.get("#patch").trigger("mousedown", pt[0], pt[1], { button: 0 });
+			cy.window().then((win) => {
+				const el = win.document.getElementById("patch")!;
+				let n = 0;
+				const iv = win.setInterval(() => {
+					n += 1;
+					el.dispatchEvent(
+						new win.MouseEvent("mousemove", {
+							clientX: pt[0] + n * 2,
+							clientY: pt[1],
+							button: 0,
+							bubbles: true,
+						}),
+					);
+					if (n >= 30) win.clearInterval(iv);
+				}, 40);
+			});
 			cy.wait(400);
 			readLeft().then((v) => {
 				s1 = v;
 			});
-			cy.wait(1100);
+			cy.wait(850);
 			readLeft().then((s2) => {
-				cy.get("#patch").trigger("mouseup", pt[0], pt[1], {
+				cy.get("#patch").trigger("mouseup", pt[0] + 60, pt[1], {
 					button: 0,
 					force: true,
 				});
 				expect(s1 - s0, "scrolling started").to.be.greaterThan(5);
-				expect(s2 - s0, "a held edge drag travels").to.be.greaterThan(50);
+				expect(s2 - s0, "a dragged edge scroll travels").to.be.greaterThan(50);
 				expect(
 					s2 - s1,
-					"speed ramps up the longer the edge is held",
+					"speed ramps up the longer the edge is pushed",
 				).to.be.greaterThan((s1 - s0) * 1.5);
 			});
 		});
 	});
 
-	it("a brief stray drag near the edge only crawls", () => {
-		// a hold shorter than the ramp's warm-up crawls instead of flying
+	it("holding still after a toward-edge push keeps scrolling", () => {
+		const readLeft = () =>
+			cy.get("#patch").then(($el) => ($el[0] as HTMLElement).scrollLeft);
+
+		let s0 = 0;
+		let sh1 = 0;
+		let pt: [number, number] = [940, 300];
+		edgeHoldPoints().then((v) => {
+			pt = v.right;
+		});
+		cy.then(() => {
+			readLeft().then((v) => {
+				s0 = v;
+			});
+			cy.get("#patch").trigger("mousedown", pt[0], pt[1], { button: 0 });
+			cy.window().then((win) => {
+				const el = win.document.getElementById("patch")!;
+				let n = 0;
+				const iv = win.setInterval(() => {
+					n += 1;
+					el.dispatchEvent(
+						new win.MouseEvent("mousemove", {
+							clientX: pt[0] + n * 2,
+							clientY: pt[1],
+							button: 0,
+							bubbles: true,
+						}),
+					);
+					if (n >= 10) win.clearInterval(iv);
+				}, 40);
+			});
+			cy.wait(500);
+			readLeft().then((v) => {
+				sh1 = v;
+			});
+			cy.wait(600);
+			readLeft().then((sh2) => {
+				cy.get("#patch").trigger("mouseup", pt[0] + 20, pt[1], {
+					button: 0,
+					force: true,
+				});
+				expect(
+					sh2 - sh1,
+					"the hold keeps scrolling after the push stops",
+				).to.be.greaterThan(10);
+			});
+		});
+	});
+
+	it("a brief drag toward the edge only crawls", () => {
 		let s0 = 0;
 		let pt: [number, number] = [950, 300];
 		edgeHoldPoints().then((v) => {
@@ -249,7 +310,7 @@ describe("patch: infinite canvas in every direction", () => {
 			});
 			cy.get("#patch")
 				.trigger("mousedown", pt[0], pt[1], { button: 0 })
-				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
+				.trigger("mousemove", pt[0] + 5, pt[1], { button: 0, force: true });
 			cy.wait(350);
 			cy.get("#patch").then(($el) => {
 				const moved = ($el[0] as HTMLElement).scrollLeft - s0;
@@ -302,7 +363,23 @@ describe("patch: infinite canvas in every direction", () => {
 			cy.get("#patch")
 				.trigger("mousedown", press[0], press[1], { button: 0 })
 				.trigger("mousemove", rp[0], rp[1], { button: 0, force: true });
-			cy.wait(700);
+			cy.window().then((win) => {
+				const el = win.document.getElementById("patch")!;
+				let n = 0;
+				const iv = win.setInterval(() => {
+					n += 1;
+					el.dispatchEvent(
+						new win.MouseEvent("mousemove", {
+							clientX: rp[0] + n * 2,
+							clientY: rp[1],
+							button: 0,
+							bubbles: true,
+						}),
+					);
+					if (n >= 18) win.clearInterval(iv);
+				}, 40);
+			});
+			cy.wait(750);
 			cy.get("#patch").then(($el) => {
 				const moved = ($el[0] as HTMLElement).scrollLeft - s0;
 				cy.get("#patch").trigger("mouseup", rp[0], rp[1], {
@@ -482,7 +559,6 @@ describe("patch: infinite canvas in every direction", () => {
 	});
 
 	it("a corner-held marquee scrolls diagonally", () => {
-		// both axes engage at once near a corner
 		let s0 = { x: 0, y: 0 };
 		let pt: [number, number] = [950, 540];
 		edgeHoldPoints().then((v) => {
@@ -496,7 +572,7 @@ describe("patch: infinite canvas in every direction", () => {
 				};
 			});
 			cy.get("#patch")
-				.trigger("mousedown", pt[0], pt[1], { button: 0 })
+				.trigger("mousedown", pt[0] - 120, pt[1] - 120, { button: 0 })
 				.trigger("mousemove", pt[0], pt[1], { button: 0, force: true });
 			cy.wait(700);
 			cy.get("#patch").then(($el) => {

@@ -20,12 +20,15 @@ const TICK_MS = 30;
 const SPEED_FLOOR = 2;
 const SPEED_MAX = 20;
 const SPEED_DECAY = 6;
+const MOVE_EPS = 0.5;
 
 export const createEdgeAutoScroll = (
 	handlers: EdgeAutoScrollHandlers,
 ): EdgeAutoScroll => {
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let speed = { x: 0, y: 0 };
+	let prev: { x: number; y: number } | null = null;
+	let dir = { x: 0, y: 0 };
 
 	const axis = (pos: number, size: number) => {
 		const dLeft = pos;
@@ -62,9 +65,23 @@ export const createEdgeAutoScroll = (
 		const ix = axis(mouse.x - rect.x, rect.width);
 		const iy = axis(mouse.y - rect.y, rect.height);
 
+		const moveX = prev ? mouse.x - prev.x : 0;
+		const moveY = prev ? mouse.y - prev.y : 0;
+		prev = { x: mouse.x, y: mouse.y };
+		if (Math.abs(moveX) > MOVE_EPS) dir.x = Math.sign(moveX);
+		if (Math.abs(moveY) > MOVE_EPS) dir.y = Math.sign(moveY);
+
 		const next = {
-			x: ramp(speed.x, ix.intensity, ix.dir),
-			y: ramp(speed.y, iy.intensity, iy.dir),
+			x: ramp(
+				speed.x,
+				ix.dir !== 0 && dir.x === ix.dir ? ix.intensity : 0,
+				ix.dir,
+			),
+			y: ramp(
+				speed.y,
+				iy.dir !== 0 && dir.y === iy.dir ? iy.intensity : 0,
+				iy.dir,
+			),
 		};
 		speed = next;
 
@@ -74,7 +91,9 @@ export const createEdgeAutoScroll = (
 		if (next.y !== 0) {
 			container.scrollTop += next.y;
 		}
-		handlers.onStep(next.x, next.y);
+		if (next.x !== 0 || next.y !== 0) {
+			handlers.onStep(next.x, next.y);
+		}
 	};
 
 	return {
@@ -83,6 +102,8 @@ export const createEdgeAutoScroll = (
 				return;
 			}
 			speed = { x: 0, y: 0 };
+			prev = handlers.getMouse();
+			dir = { x: 0, y: 0 };
 			timer = setInterval(tick, TICK_MS);
 		},
 		stop: () => {
@@ -91,6 +112,8 @@ export const createEdgeAutoScroll = (
 				timer = undefined;
 			}
 			speed = { x: 0, y: 0 };
+			prev = null;
+			dir = { x: 0, y: 0 };
 		},
 	};
 };
