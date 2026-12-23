@@ -162,31 +162,20 @@ export const ModuleCanvasBackdrop: React.FC<
 		scrollRaf.current = requestAnimationFrame(step);
 	}, []);
 
-	const edgeProximity = useCallback(
-		(container: HTMLElement, spacerEl: HTMLElement) => {
-			const mainRect = container.getBoundingClientRect();
-			const spacerRect = spacerEl.getBoundingClientRect();
-			const vh = container.clientHeight;
-			const vw = container.clientWidth;
-			const pinnedTop = container.scrollTop <= vh;
-			const pinnedBottom =
-				container.scrollHeight - container.scrollTop - container.clientHeight <=
-				vh;
-			const pinnedLeft = container.scrollLeft <= vw;
-			const pinnedRight =
-				container.scrollWidth - container.scrollLeft - container.clientWidth <=
-				vw;
-			return {
-				top: Math.abs(spacerRect.top - mainRect.top) < vh || pinnedTop,
-				bottom:
-					Math.abs(spacerRect.bottom - mainRect.bottom) < vh || pinnedBottom,
-				left: Math.abs(spacerRect.left - mainRect.left) < vw || pinnedLeft,
-				right:
-					Math.abs(spacerRect.right - mainRect.right) < vw || pinnedRight,
-			};
-		},
-		[],
-	);
+	const edgeProximity = useCallback((container: HTMLElement) => {
+		const vh = container.clientHeight;
+		const vw = container.clientWidth;
+		return {
+			top: container.scrollTop < vh,
+			bottom:
+				container.scrollHeight - container.scrollTop - container.clientHeight <
+				vh,
+			left: container.scrollLeft < vw,
+			right:
+				container.scrollWidth - container.scrollLeft - container.clientWidth <
+				vw,
+		};
+	}, []);
 
 	const settle = useCallback(() => {
 		if (draggingSelection) {
@@ -286,7 +275,7 @@ export const ModuleCanvasBackdrop: React.FC<
 				top: container.scrollTop,
 				left: container.scrollLeft,
 			};
-			const near = edgeProximity(container, spacerEl);
+			const near = edgeProximity(container);
 			let grownTop = 0;
 			let grownBottom = 0;
 			let grownLeft = 0;
@@ -369,7 +358,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			if (now - touchGrowAt.current < 120) {
 				return;
 			}
-			const near = edgeProximity(container, spacerEl);
+			const near = edgeProximity(container);
 			let grownTop = 0;
 			let grownBottom = 0;
 			let grownLeft = 0;

@@ -75,10 +75,7 @@ describe("patch: infinite canvas in every direction", () => {
 				patchEl().trigger("wheel", { deltaY: -200, force: true });
 				cy.wait(350);
 			};
-			wheelUp(1);
-			wheelUp(2);
-			wheelUp(3);
-			wheelUp(4);
+			for (let i = 1; i <= 12; i++) wheelUp(i);
 			readWorld().then((after) => {
 				expect(after.marginTop, "top margin grew").to.be.greaterThan(marginTop);
 			});
@@ -113,9 +110,7 @@ describe("patch: infinite canvas in every direction", () => {
 				patchEl().trigger("wheel", { deltaY, force: true });
 				cy.wait(350);
 			};
-			wheel(-200);
-			wheel(-200);
-			wheel(-200);
+			for (let i = 0; i < 12; i++) wheel(-200);
 			readWorld().then((grown) => {
 				expect(grown.marginTop, "grew while panning").to.be.greaterThan(
 					marginTop,
@@ -133,12 +128,7 @@ describe("patch: infinite canvas in every direction", () => {
 					).to.be.lessThan(2);
 				});
 			});
-			wheel(200);
-			wheel(200);
-			wheel(200);
-			wheel(200);
-			wheel(200);
-			wheel(200);
+			for (let i = 0; i < 20; i++) wheel(200);
 			cy.wait(900);
 			readWorld().then((settled) => {
 				expect(
