@@ -75,6 +75,7 @@ export const blankPatch = (): IPatchState => ({
 	creator: { id: '' },
 
 	loadEpoch: 0,
+	viewEpoch: 0,
 
 	// modules and parameters
 	modules: {},

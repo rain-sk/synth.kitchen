@@ -775,4 +775,32 @@ describe("patch: infinite canvas in every direction", () => {
 				});
 			});
 	});
+
+	it("pausing and resuming does not move the scroll", () => {
+		patchEl().scrollTo(300, 400);
+		cy.wait(200).then(() => {
+			patchEl().then(($p) => {
+				const before = { top: $p[0].scrollTop, left: $p[0].scrollLeft };
+				cy.get("body")
+					.trigger("keydown", { key: " ", code: "Space", keyCode: 32 })
+					.trigger("keyup", { key: " ", code: "Space", keyCode: 32 });
+				cy.wait(500);
+				cy.get("body")
+					.trigger("keydown", { key: " ", code: "Space", keyCode: 32 })
+					.trigger("keyup", { key: " ", code: "Space", keyCode: 32 });
+				cy.wait(700).then(() => {
+					patchEl().then(($p2) => {
+						expect(
+							Math.abs($p2[0].scrollTop - before.top),
+							"pause/resume keeps scrollTop",
+						).to.be.lessThan(3);
+						expect(
+							Math.abs($p2[0].scrollLeft - before.left),
+							"pause/resume keeps scrollLeft",
+						).to.be.lessThan(3);
+					});
+				});
+			});
+		});
+	});
 });

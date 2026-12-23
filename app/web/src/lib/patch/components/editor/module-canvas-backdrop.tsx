@@ -25,7 +25,14 @@ export type ModuleCanvasBackdropProps = {
 export const ModuleCanvasBackdrop: React.FC<
 	React.PropsWithChildren<ModuleCanvasBackdropProps>
 > = ({
-	state: { blockHistory, modules, modulePositions, selectedModules, loadEpoch },
+	state: {
+		blockHistory,
+		modules,
+		modulePositions,
+		selectedModules,
+		loadEpoch,
+		viewEpoch,
+	},
 	dispatch,
 	children,
 }) => {
@@ -156,6 +163,10 @@ export const ModuleCanvasBackdrop: React.FC<
 	}, []);
 
 	const settle = useCallback(() => {
+		if (draggingSelection) {
+			idleTimer.current = window.setTimeout(settle, 250);
+			return;
+		}
 		const dropped = { ...scrollExtra.current };
 		if (
 			dropped.top === 0 &&
@@ -178,7 +189,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			left: Math.max(0, base.left - dropped.left - dropped.right),
 		};
 		kickScrollAnimation();
-	}, [applyWorld, kickScrollAnimation]);
+	}, [applyWorld, kickScrollAnimation, draggingSelection]);
 
 	// Growth reads WHEEL events, not scroll events: a wheel keeps firing even
 	// when the scroll is pinned at the world edge (the only way "infinite"
@@ -419,8 +430,8 @@ export const ModuleCanvasBackdrop: React.FC<
 			maxBottom = Math.max(maxBottom, y);
 			maxRight = Math.max(maxRight, x);
 		}
-		const fresh = floorEpoch.current !== loadEpoch;
-		floorEpoch.current = loadEpoch;
+		const fresh = floorEpoch.current !== viewEpoch;
+		floorEpoch.current = viewEpoch;
 		if (fresh) {
 			scrollExtra.current = { top: 0, bottom: 0, left: 0, right: 0 };
 		}
@@ -434,14 +445,10 @@ export const ModuleCanvasBackdrop: React.FC<
 			x: maxRight + viewW,
 			y: maxBottom + viewH,
 		};
-		if (floorVal.current.y > prevFloorY) {
-			container.scrollTop += floorVal.current.y - prevFloorY;
-		}
-		if (floorVal.current.x > prevFloorX) {
-			container.scrollLeft += floorVal.current.x - prevFloorX;
-		}
+		container.scrollTop += floorVal.current.y - prevFloorY;
+		container.scrollLeft += floorVal.current.x - prevFloorX;
 		applyWorld();
-	}, [initialized, loadEpoch, modulePositions, applyWorld]);
+	}, [initialized, viewEpoch, modulePositions, applyWorld]);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -459,7 +466,7 @@ export const ModuleCanvasBackdrop: React.FC<
 			container.scrollTo(worldOffset.x, worldOffset.y);
 			return;
 		}
-		if (centeredEpoch.current === loadEpoch) {
+		if (centeredEpoch.current === viewEpoch) {
 			return;
 		}
 		let minX = Infinity;
@@ -477,8 +484,8 @@ export const ModuleCanvasBackdrop: React.FC<
 		const targetTop =
 			worldOffset.y + (minY + maxY) / 2 - container.clientHeight / 2;
 		container.scrollTo(Math.max(0, targetLeft), Math.max(0, targetTop));
-		centeredEpoch.current = loadEpoch;
-	}, [initialized, loadEpoch, modulePositions]);
+		centeredEpoch.current = viewEpoch;
+	}, [initialized, viewEpoch, modulePositions]);
 
 	const worldPositionFrom = (
 		clientX: number,
