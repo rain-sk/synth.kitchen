@@ -15,6 +15,7 @@ const readWorld = () =>
 			marginLeft: parseFloat(world.style.marginLeft) || 0,
 			scrollTop: patch.scrollTop,
 			scrollLeft: patch.scrollLeft,
+			scrollHeight: patch.scrollHeight,
 			spacerTop: world.querySelector("#spacer")!.getBoundingClientRect().top,
 			winH: window.innerHeight,
 			winW: window.innerWidth,
@@ -691,5 +692,64 @@ describe("patch: infinite canvas in every direction", () => {
 			.then(() => phase("left", "left", TICK, "right", -TICK))
 			.then(() => phase("right", "right", -TICK, "left", TICK))
 			.then(() => phase("bottom", "down", -TICK, "up", TICK));
+	});
+
+	it("touch drag toward the bottom edge grows the world (phone path)", () => {
+		readWorld().then(({ scrollHeight }) => {
+			patchEl().scrollTo("bottom");
+			cy.wait(200);
+			const dragUp = () => {
+				patchEl().trigger("pointermove", {
+					pointerType: "touch",
+					clientX: 400,
+					clientY: 320,
+					force: true,
+				});
+				patchEl().trigger("pointermove", {
+					pointerType: "touch",
+					clientX: 400,
+					clientY: 260,
+					force: true,
+				});
+				cy.wait(160);
+			};
+			dragUp();
+			dragUp();
+			dragUp();
+			readWorld().then((after) => {
+				expect(
+					after.scrollHeight,
+					"touch drag toward the bottom edge grew the world",
+				).to.be.greaterThan(scrollHeight);
+			});
+		});
+	});
+
+	it("mouse pointermove never grows the world", () => {
+		readWorld()
+			.then(() => cy.wait(600))
+			.then(() => readWorld())
+			.then(({ scrollHeight }) => {
+			patchEl().scrollTo("bottom");
+			cy.wait(200);
+			patchEl().trigger("pointermove", {
+				pointerType: "mouse",
+				clientX: 400,
+				clientY: 320,
+				force: true,
+			});
+			patchEl().trigger("pointermove", {
+				pointerType: "mouse",
+				clientX: 400,
+				clientY: 260,
+				force: true,
+			});
+			cy.wait(300);
+			readWorld().then((after) => {
+				expect(after.scrollHeight, "mouse drag did not grow").to.equal(
+					scrollHeight,
+				);
+			});
+			});
 	});
 });

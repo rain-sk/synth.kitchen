@@ -186,6 +186,30 @@ export const ModuleCanvasBackdrop: React.FC<
 	// jumps (open-centering) never produce one. Proximity is two-sided around
 	// the visual edge OR pinned at the world edge, so deep-content panning
 	// never grows anything.
+	const edgeProximity = useCallback(
+		(container: HTMLElement, spacerEl: HTMLElement) => {
+			const mainRect = container.getBoundingClientRect();
+			const spacerRect = spacerEl.getBoundingClientRect();
+			const pinnedTop = container.scrollTop <= 300;
+			const pinnedBottom =
+				container.scrollHeight - container.scrollTop - container.clientHeight <=
+				300;
+			const pinnedLeft = container.scrollLeft <= 300;
+			const pinnedRight =
+				container.scrollWidth - container.scrollLeft - container.clientWidth <=
+				300;
+			return {
+				top: Math.abs(spacerRect.top - mainRect.top) < 300 || pinnedTop,
+				bottom:
+					Math.abs(spacerRect.bottom - mainRect.bottom) < 300 || pinnedBottom,
+				left: Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft,
+				right:
+					Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight,
+			};
+		},
+		[],
+	);
+
 	const onWheel = useCallback(
 		(e: WheelEvent) => {
 			const tag = (e.target as HTMLElement | null)?.tagName;
@@ -209,32 +233,15 @@ export const ModuleCanvasBackdrop: React.FC<
 						: 1;
 			const dy = e.deltaY * unit;
 			const dx = e.deltaX * unit;
-			const mainRect = container.getBoundingClientRect();
-			const spacerRect = spacerEl.getBoundingClientRect();
-			const pinnedTop = container.scrollTop <= 300;
-			const pinnedBottom =
-				container.scrollHeight - container.scrollTop - container.clientHeight <=
-				300;
-			const pinnedLeft = container.scrollLeft <= 300;
-			const pinnedRight =
-				container.scrollWidth - container.scrollLeft - container.clientWidth <=
-				300;
-			const nearTop =
-				Math.abs(spacerRect.top - mainRect.top) < 300 || pinnedTop;
-			const nearBottom =
-				Math.abs(spacerRect.bottom - mainRect.bottom) < 300 || pinnedBottom;
-			const nearLeft =
-				Math.abs(spacerRect.left - mainRect.left) < 300 || pinnedLeft;
-			const nearRight =
-				Math.abs(spacerRect.right - mainRect.right) < 300 || pinnedRight;
+			const near = edgeProximity(container, spacerEl);
 			let grownTop = 0;
 			let grownBottom = 0;
 			let grownLeft = 0;
 			let grownRight = 0;
-			if (nearTop && dy < 0) grownTop = window.innerHeight;
-			if (nearBottom && dy > 0) grownBottom = window.innerHeight;
-			if (nearLeft && dx < 0) grownLeft = window.innerWidth;
-			if (nearRight && dx > 0) grownRight = window.innerWidth;
+			if (near.top && dy < 0) grownTop = window.innerHeight;
+			if (near.bottom && dy > 0) grownBottom = window.innerHeight;
+			if (near.left && dx < 0) grownLeft = window.innerWidth;
+			if (near.right && dx > 0) grownRight = window.innerWidth;
 			if (
 				grownTop ||
 				grownBottom ||
@@ -259,10 +266,74 @@ export const ModuleCanvasBackdrop: React.FC<
 			};
 			kickScrollAnimation();
 		},
-		[applyWorld, settle, kickScrollAnimation],
+		[applyWorld, settle, kickScrollAnimation, edgeProximity],
 	);
 
 	const { current: onMouseout } = useRef((/*e: MouseEvent*/) => {});
+
+	const touchPrev = useRef<{ x: number; y: number } | null>(null);
+	const touchGrowAt = useRef(0);
+
+	const onTouchPointer = useCallback(
+		(e: PointerEvent) => {
+			if (e.pointerType === "mouse") {
+				return;
+			}
+			if (e.type === "pointerup" || e.type === "pointercancel") {
+				touchPrev.current = null;
+				return;
+			}
+			const prev = touchPrev.current;
+			touchPrev.current = { x: e.clientX, y: e.clientY };
+			if (!prev) {
+				return;
+			}
+			const container = containerRef.current;
+			const spacerEl = spacer.current;
+			if (!container || !spacerEl) {
+				return;
+			}
+			const dy = prev.y - e.clientY;
+			const dx = prev.x - e.clientX;
+			if (Math.abs(dy) < 8 && Math.abs(dx) < 8) {
+				return;
+			}
+			const now = performance.now();
+			if (now - touchGrowAt.current < 120) {
+				return;
+			}
+			const near = edgeProximity(container, spacerEl);
+			let grownTop = 0;
+			let grownBottom = 0;
+			let grownLeft = 0;
+			let grownRight = 0;
+			if (near.top && dy < 0) grownTop = window.innerHeight;
+			if (near.bottom && dy > 0) grownBottom = window.innerHeight;
+			if (near.left && dx < 0) grownLeft = window.innerWidth;
+			if (near.right && dx > 0) grownRight = window.innerWidth;
+			if (!grownTop && !grownBottom && !grownLeft && !grownRight) {
+				return;
+			}
+			touchGrowAt.current = now;
+			userEngaged.current = true;
+			window.clearTimeout(idleTimer.current);
+			idleTimer.current = window.setTimeout(settle, 500);
+			scrollExtra.current = {
+				top: scrollExtra.current.top + grownTop,
+				bottom: scrollExtra.current.bottom + grownBottom,
+				left: scrollExtra.current.left + grownLeft,
+				right: scrollExtra.current.right + grownRight,
+			};
+			applyWorld();
+			if (grownTop) {
+				container.scrollTop += grownTop;
+			}
+			if (grownLeft) {
+				container.scrollLeft += grownLeft;
+			}
+		},
+		[applyWorld, settle, edgeProximity],
+	);
 
 	useEffect(() => {
 		if (containerRef.current) {
@@ -274,15 +345,36 @@ export const ModuleCanvasBackdrop: React.FC<
 			containerRef.current.addEventListener('wheel', onWheel, {
 				passive: false,
 			});
+			containerRef.current.addEventListener('pointermove', onTouchPointer, {
+				passive: true,
+			});
+			containerRef.current.addEventListener('pointerup', onTouchPointer, {
+				passive: true,
+			});
+			containerRef.current.addEventListener('pointercancel', onTouchPointer, {
+				passive: true,
+			});
 
 			return () => {
 				window.removeEventListener('resize', onResize, false);
 				document.removeEventListener('resize', onResize, false);
 				window.removeEventListener('mouseout', onMouseout, false);
 				containerRef.current?.removeEventListener('wheel', onWheel);
+				containerRef.current?.removeEventListener(
+					'pointermove',
+					onTouchPointer,
+				);
+				containerRef.current?.removeEventListener(
+					'pointerup',
+					onTouchPointer,
+				);
+				containerRef.current?.removeEventListener(
+					'pointercancel',
+					onTouchPointer,
+				);
 			};
 		}
-	}, [initialized, onResize, onWheel]);
+	}, [initialized, onResize, onWheel, onTouchPointer]);
 
 	// World margin init: only on (re)initialization — growth mutates the
 	// margin afterwards, so a position-driven re-run must NOT reset it.
