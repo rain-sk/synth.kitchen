@@ -53,7 +53,7 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 WORKDIR /usr/src/api
-RUN node scripts/check-externals.cjs build/index.js
+RUN node scripts/check-externals.cjs index.js
 
 EXPOSE 80
 
