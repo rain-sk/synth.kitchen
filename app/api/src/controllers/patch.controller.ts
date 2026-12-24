@@ -109,7 +109,7 @@ export class PatchController {
         return;
       }
       const userId = req.auth.id;
-      const patchId: string = req.params.id;
+      const patchId = req.params.id as string;
       const patchData: Partial<Patch> = req.body;
 
       // Find the existing patch
@@ -146,7 +146,7 @@ export class PatchController {
         return;
       }
       const userId = req.auth.id;
-      const patchId: string = req.params.id;
+      const patchId = req.params.id as string;
       await PatchService.deletePatch(userId, patchId);
       res.sendStatus(200);
     } catch (error) {
@@ -157,7 +157,7 @@ export class PatchController {
 
   static forkPatch = async (req: JwtRequest, res: Response) => {
     try {
-      const patchId: string = req.params.id;
+      const patchId = req.params.id as string;
       if (!req.auth?.id) {
         res.sendStatus(401);
         return;

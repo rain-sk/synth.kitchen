@@ -1,0 +1,15 @@
+# Synth Kitchen
+
+> Synth Kitchen is a modular synthesizer that runs entirely in the browser: build patches from oscillators, filters, envelopes, and sequencers, wire them together with virtual patch cables, play them live, and record the result. No install and no account required to play.
+
+## Key pages
+
+- [Dashboard](https://synth.kitchen/dashboard) — browse, preview, and manage patches (sign-in required).
+- [About](https://synth.kitchen/about) — what Synth Kitchen is and how the editor works.
+- [Privacy policy](https://synth.kitchen/datenschutz) — GDPR privacy notice.
+- [Impressum](https://synth.kitchen/impressum) — legal disclosure.
+
+## Notes for agents
+
+- Any patch is playable and viewable at `https://synth.kitchen/patch/<slug>` without an account; `https://synth.kitchen/patch/new` opens a blank patch.
+- Everything runs client-side. Saving, forking, and the dashboard require a signed-in account; there is no public write API.

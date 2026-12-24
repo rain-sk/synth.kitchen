@@ -1,14 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useEffect, useRef } from 'react';
 import { Redirect, Route, Switch, useRoute, useLocation } from 'wouter';
 
 import { AccountRoute } from './routes/account';
-import { AdminRoute } from './routes/admin';
 import { DashboardRoute } from './routes/dashboard';
 import { IndexRoute } from './routes/index';
 import { LoginRoute } from './routes/login';
 import { LogoutRoute } from './routes/logout';
 import { AboutRoute, DatenschutzRoute, ImpressumRoute } from './routes/legal';
-import { PatchRoute } from './routes/patch';
 import { Nav } from './lib/shared/components/nav';
 import { AuthModal } from './lib/shared/components/auth-modal';
 import { crashHooksEnabled, crashKind } from './crash-hooks';
@@ -19,6 +17,13 @@ import {
 } from './lib/shared/components/error-boundary';
 import { ToastsProvider } from './lib/shared/components/toasts';
 // import { LearnRoute } from './routes/learn';
+
+const AdminRoute = lazy(() =>
+	import('./routes/admin').then((m) => ({ default: m.AdminRoute })),
+);
+const PatchRoute = lazy(() =>
+	import('./routes/patch').then((m) => ({ default: m.PatchRoute })),
+);
 
 const RedirectToPatch = () => {
 	const [match, params] = useRoute('/p/:slug');
@@ -56,7 +61,8 @@ export const SynthKitchen: React.FC = () => {
 				{crashHooksEnabled && crashKind() === 'app' ? (
 					<ThrowOnPurpose />
 				) : (
-					<Switch>
+					<Suspense fallback={null}>
+						<Switch>
 						<Route path="/" component={IndexRoute} />
 						<Route path="/dashboard" component={DashboardRoute} />
 						<Route path="/admin" component={AdminRoute} />
@@ -77,7 +83,8 @@ export const SynthKitchen: React.FC = () => {
 						<Route path="/impressum" component={ImpressumRoute} />
 						<Route path="/datenschutz" component={DatenschutzRoute} />
 						<Route path="/about" component={AboutRoute} />
-					</Switch>
+						</Switch>
+					</Suspense>
 				)}
 			</ErrorBoundary>
 			<ErrorBoundary region="auth">

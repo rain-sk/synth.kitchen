@@ -55,7 +55,7 @@
 }
 
 .account-email {
-	color: var(--cream);
+	color: var(--ink);
 	user-select: text;
 	-webkit-user-select: text;
 	overflow-wrap: anywhere;
@@ -191,7 +191,7 @@
 }
 
 .account-btn:hover {
-	background: rgba(41, 214, 205, 0.12);
+	background: var(--signal-wash);
 	border-color: var(--signal);
 }
 

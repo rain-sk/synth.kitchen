@@ -1,4 +1,3 @@
-import { domToDataUrl } from 'modern-screenshot';
 import { Module, ModulePosition } from 'synth.kitchen-shared';
 import { convertRemToPixels } from '../../../../shared/utils';
 
@@ -31,6 +30,7 @@ export const recomputeOverview = async (
 
 	const width = maxX + rems20;
 	const height = maxY + rems20;
+	const { domToDataUrl } = await import('modern-screenshot');
 	const dataUrl = await domToDataUrl(main, {
 		quality: 0.01,
 		width,

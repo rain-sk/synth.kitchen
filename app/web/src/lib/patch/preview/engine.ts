@@ -11,9 +11,13 @@ import {
 	paramKey,
 } from 'synth.kitchen-shared';
 
-import { audioContext, initAudio } from '../audio';
-import { getModuleGraphBuilder } from '../components/module/module-graph-builders';
 import { connectorLayout } from './connector-layout';
+
+type AudioModule = typeof import('../audio');
+type GetModuleGraphBuilder =
+	typeof import('../components/module/module-graph-builders').getModuleGraphBuilder;
+
+let audioModule: AudioModule | undefined;
 
 const FADE_SECONDS = 0.08;
 
@@ -36,14 +40,19 @@ const connectionsOf = (state: PatchState): SerializedConnection[] => {
 	return (Object.values(raw) as SerializedConnection[]) ?? [];
 };
 
-const buildPreview = (state: PatchState): (() => Promise<void>) => {
+const buildPreview = (
+	state: PatchState,
+	audio: AudioModule,
+	getBuilder: GetModuleGraphBuilder,
+): (() => Promise<void>) => {
+	const { audioContext } = audio;
 	const nodes: Array<{ disconnect?: () => void }> = [];
 	const byId = new Map<string, Object>();
 	const outputGains: IAudioParam[] = [];
 	const outputTaps: Array<() => IAudioNode<IAudioContext>> = [];
 
 	for (const module of Object.values(state.modules)) {
-		const builder = getModuleGraphBuilder(module.type);
+		const builder = getBuilder(module.type);
 		if (!builder) {
 			continue;
 		}
@@ -232,6 +241,10 @@ export const patchPreview = {
 		return !!active || !!lastPlayed;
 	},
 
+	get isActive(): boolean {
+		return !!active;
+	},
+
 	toggleActive(): Promise<void> {
 		if (active) {
 			return this.stop();
@@ -279,9 +292,14 @@ export const patchPreview = {
 		if (!state || token !== requestToken) {
 			return;
 		}
+		audioModule ??= await import('../audio');
+		const audio = audioModule;
+		const { getModuleGraphBuilder } = await import(
+			'../components/module/module-graph-builders'
+		);
 		try {
-			await initAudio();
-			await audioContext.current.resume();
+			await audio.initAudio();
+			await audio.audioContext.current.resume();
 		} catch (e) {
 			console.error(e);
 			return;
@@ -290,7 +308,10 @@ export const patchPreview = {
 			return;
 		}
 		try {
-			active = { patchId, stop: buildPreview(state) };
+			active = {
+				patchId,
+				stop: buildPreview(state, audio, getModuleGraphBuilder),
+			};
 			lastPlayed = { patchId, loadState };
 			notify();
 		} catch (e) {
