@@ -31,7 +31,7 @@ describe("nav profile menu", () => {
 	});
 
 	it("the Admin item only appears for admin accounts", () => {
-		(cy as any).apiSignIn(["skci-admin", "synth.kitchen"].join("@"));
+		(cy as any).apiSignIn(`skci-admin-${Number(Cypress.expose("shardIndex")) || 1}@synth.kitchen`);
 		cy.visit("/");
 		cy.get("#nav-profile").click();
 		cy.get(".nav-profile-menu").contains("Admin").should("exist");

@@ -27,6 +27,7 @@ export const AuthForm: React.FC<{
 	const [formSubmitted, setFormSubmitted] = useState(false);
 
 	const captchaRef = useRef<HTMLElementTagNameMap['cap-widget'] | null>(null);
+	const pendingRef = useRef(false);
 
 	const handleChangeEmail = useCallback((e: ChangeEvent<HTMLInputElement>) => {
 		setEmail(e.target.value);
@@ -39,6 +40,8 @@ export const AuthForm: React.FC<{
 	const handleSendCode = useCallback(
 		async (e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
+			if (pendingRef.current) return;
+			pendingRef.current = true;
 			setError(null);
 			setFormSubmitted(true);
 			try {
@@ -57,6 +60,7 @@ export const AuthForm: React.FC<{
 				setError('Could not send the code.');
 				captchaRef.current?.reset();
 			} finally {
+				pendingRef.current = false;
 				setFormSubmitted(false);
 			}
 		},
@@ -66,6 +70,8 @@ export const AuthForm: React.FC<{
 	const handleVerifyCode = useCallback(
 		async (e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
+			if (pendingRef.current) return;
+			pendingRef.current = true;
 			setError(null);
 			setFormSubmitted(true);
 			try {
@@ -81,6 +87,7 @@ export const AuthForm: React.FC<{
 				setError('Something went wrong, try again.');
 				setCode('');
 			} finally {
+				pendingRef.current = false;
 				setFormSubmitted(false);
 			}
 		},

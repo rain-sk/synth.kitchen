@@ -46,8 +46,8 @@ export class UserService {
   };
 
   static createUser = async (email: string): Promise<User | void> => {
+    const userRepo = AppDataSource.getRepository(User);
     try {
-      const userRepo = AppDataSource.getRepository(User);
       const existing = await userRepo.findOne({ where: { email } });
       if (existing) {
         return existing;
@@ -58,6 +58,10 @@ export class UserService {
       user.verified = false;
       return await userRepo.save(user);
     } catch (e) {
+      if ((e as { code?: string }).code === "23505") {
+        const existing = await userRepo.findOne({ where: { email } });
+        if (existing) return existing;
+      }
       console.error(e);
     }
   };
