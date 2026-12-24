@@ -1,0 +1,31 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "Synth Kitchen"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:synth.kitchen:patch-editor",
+      "displayName": "Synth Kitchen patch editor",
+      "type": "text/html",
+      "url": "https://synth.kitchen/dashboard",
+      "description": "A browser-based modular synthesizer editor: build patches from oscillators, filters, envelopes and sequencers, wire them with virtual cables, play and record.",
+      "representativeQueries": [
+        "make a synth patch in the browser",
+        "open a modular synthesizer without installing anything",
+        "build and record an oscillator patch online"
+      ]
+    },
+    {
+      "identifier": "urn:air:synth.kitchen:site-summary",
+      "displayName": "Synth Kitchen site summary for agents",
+      "type": "text/markdown",
+      "url": "https://synth.kitchen/llms.txt",
+      "description": "Markdown summary of Synth Kitchen: what it is, the key pages, and how agents can reach playable patches.",
+      "representativeQueries": [
+        "what is synth.kitchen",
+        "can agents use synth kitchen without an account"
+      ]
+    }
+  ]
+}
