@@ -533,9 +533,11 @@ export const ImpressumRoute: React.FC = () => {
 	);
 };
 
-export const DatenschutzRoute: React.FC = () => {
-	useTitle('synth.kitchen | Datenschutz');
-	const [lang, setLang] = useState<Lang>('de');
+const DatenschutzPage: React.FC<{ defaultLang: Lang }> = ({ defaultLang }) => {
+	const [lang, setLang] = useState<Lang>(defaultLang);
+	useTitle(
+		`synth.kitchen | ${lang === 'de' ? 'Datenschutzerklärung' : 'Privacy Policy'}`,
+	);
 	return (
 		<Shell
 			title={lang === 'de' ? 'Datenschutzerklärung' : 'Privacy Policy'}
@@ -547,6 +549,10 @@ export const DatenschutzRoute: React.FC = () => {
 	);
 };
 
+export const DatenschutzRoute: React.FC = () => <DatenschutzPage defaultLang="de" />;
+
+export const PrivacyRoute: React.FC = () => <DatenschutzPage defaultLang="en" />;
+
 export const AboutRoute: React.FC = () => {
 	useTitle('synth.kitchen | About');
 	return (
@@ -555,7 +561,7 @@ export const AboutRoute: React.FC = () => {
 				<h1>About</h1>
 				<div className="legal-body">
 					<p>
-						<Link to="/datenschutz">Datenschutzerklärung / Privacy Policy</Link>
+						<Link to="/privacy">Privacy Policy / Datenschutzerklärung</Link>
 					</p>
 					<p>
 						<Link to="/impressum">Impressum / Imprint</Link>

@@ -172,7 +172,7 @@ export const AccountRoute: React.FC = () => {
 					</label>
 					<p className="account-hint">{t('account.trackingHint')}</p>
 					<div className="account-actions">
-						<Link className="account-btn" to="/datenschutz">
+						<Link className="account-btn" to="/privacy">
 							{t('account.trackingPolicy')}
 						</Link>
 					</div>

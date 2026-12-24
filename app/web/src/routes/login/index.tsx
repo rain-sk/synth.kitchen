@@ -33,7 +33,7 @@ export const LoginRoute = () => {
 				<h2>sign in</h2>
 				<AuthForm />
 				<p className="login-legal-links">
-					<Link to="/datenschutz">Datenschutz / Privacy</Link>
+					<Link to="/privacy">Privacy / Datenschutz</Link>
 					{' · '}
 					<Link to="/impressum">Impressum</Link>
 				</p>
