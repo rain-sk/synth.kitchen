@@ -49,6 +49,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 export E2E_SEED_ADMIN="1"
+export E2E_ADMIN_COUNT="3"
 export REQUEST_CODE_MIN_LATENCY_MS="0"
 DB_RESET_PID=""
 
@@ -173,11 +174,11 @@ SHARD_3="cypress/e2e/patch/toasts.cy.ts,cypress/e2e/auth.cy.ts,cypress/e2e/auth-
 
 phase "cypress-start"
 shard_logs=$(mktemp -d)
-npx cypress run -q --spec "$SHARD_1" >"$shard_logs/1" 2>&1 &
+npx cypress run -q --spec "$SHARD_1" --env shardIndex=1 >"$shard_logs/1" 2>&1 &
 shard1_pid=$!
-npx cypress run -q --spec "$SHARD_2" >"$shard_logs/2" 2>&1 &
+npx cypress run -q --spec "$SHARD_2" --env shardIndex=2 >"$shard_logs/2" 2>&1 &
 shard2_pid=$!
-npx cypress run -q --spec "$SHARD_3" >"$shard_logs/3" 2>&1 &
+npx cypress run -q --spec "$SHARD_3" --env shardIndex=3 >"$shard_logs/3" 2>&1 &
 shard3_pid=$!
 wait "$shard1_pid"
 rc1=$?

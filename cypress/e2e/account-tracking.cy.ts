@@ -1,5 +1,5 @@
 describe("account tracking opt-out", () => {
-	const ADMIN_EMAIL = ["skci-admin", "synth.kitchen"].join("@");
+	const ADMIN_EMAIL = `skci-admin-${Number(Cypress.expose("shardIndex")) || 1}@synth.kitchen`;
 	const EMAIL = `e2e-tracking-${Date.now()}@synth.kitchen`;
 	const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 	let jwt = "";

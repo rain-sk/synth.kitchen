@@ -1,5 +1,5 @@
 describe("admin stats dashboard", () => {
-	const ADMIN_EMAIL = ["skci-admin", "synth.kitchen"].join("@");
+	const ADMIN_EMAIL = `skci-admin-${Number(Cypress.expose("shardIndex")) || 1}@synth.kitchen`;
 	const PERIODS = ["24h", "7d", "30d"];
 	let adminJwt = "";
 
