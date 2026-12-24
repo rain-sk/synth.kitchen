@@ -18,18 +18,26 @@ export const useJwt = () => {
 		if (jwt !== undefined) {
 			syncing.current = true;
 			try {
-				const response = await fetchWithJwt(`${apiBase}/token/refresh`).then(
-					(res) => res.json(),
-				);
-				if (response.jwt && typeof response.jwt === 'string') {
-					setJwt(response.jwt);
+				const response = await fetchWithJwt(`${apiBase}/token/refresh`);
+				if (response.status === 401) {
+					removeJwt();
+					return;
+				}
+				if (response.ok) {
+					const body = (await response.json().catch(
+						() => undefined,
+					)) as { jwt?: string } | undefined;
+					if (body?.jwt && typeof body.jwt === 'string') {
+						setJwt(body.jwt);
+					}
 				}
 			} catch (error) {
 				console.error(error);
+			} finally {
+				syncing.current = false;
 			}
-			syncing.current = false;
 		}
-	}, [jwt, setJwt]);
+	}, [jwt, setJwt, removeJwt]);
 
 	const checkToken = useCallback(async () => {
 		if (!syncing.current && jwt) {

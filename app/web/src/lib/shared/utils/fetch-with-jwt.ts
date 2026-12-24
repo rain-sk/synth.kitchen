@@ -4,16 +4,13 @@ export const fetchWithJwt = async (
 ): Promise<Response> => {
 	const localJwt = localStorage.getItem('jwt')?.slice(1, -1);
 
-	const authorization = localJwt ? `Bearer ${localJwt}` : undefined;
-	const headers =
-		'headers' in init
-			? {
-					...init.headers,
-					authorization,
-				}
-			: authorization
-				? { authorization }
-				: {};
+	const headers: Record<string, string> =
+		'headers' in init && init.headers
+			? { ...(init.headers as Record<string, string>) }
+			: {};
+	if (localJwt) {
+		headers.authorization = `Bearer ${localJwt}`;
+	}
 
 	return await fetch(path, {
 		...init,

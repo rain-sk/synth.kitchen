@@ -93,5 +93,31 @@
         (cy as any).delete("e2e-invalidate@synth.kitchen");
       });
     });
+
+    it("clears a stale session on a public page without parsing error bodies", () => {
+      cy.intercept("GET", "**/api/token", {
+        statusCode: 401,
+        body: { error: "Unauthorized" },
+      }).as("tokenProbe");
+      cy.intercept("GET", "**/api/token/refresh", {
+        statusCode: 401,
+        body: "Token Invalid.",
+      }).as("tokenRefresh");
+      cy.visit("/patch/new", {
+        onBeforeLoad: (win) =>
+          win.localStorage.setItem(
+            "jwt",
+            JSON.stringify("stale-expired-token"),
+          ),
+      });
+      cy.wait("@tokenProbe");
+      cy.wait("@tokenRefresh");
+      cy.window().should((win) =>
+        expect(
+          win.localStorage.getItem("jwt"),
+          "stale jwt cleared after 401 refresh",
+        ).to.equal(null),
+      );
+    });
   });
 }
