@@ -181,7 +181,7 @@ export const AuthForm: React.FC<{
 			</form>
 			<p className="auth-consent">
 				By logging in to synth.kitchen, you are agreeing to our{' '}
-				<Link to="/datenschutz">privacy policy</Link>.
+				<Link to="/privacy">privacy policy</Link>.
 			</p>
 		</>
 	);

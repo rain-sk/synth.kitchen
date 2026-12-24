@@ -6,7 +6,7 @@
 
 - [Dashboard](https://synth.kitchen/dashboard) — browse, preview, and manage patches (sign-in required).
 - [About](https://synth.kitchen/about) — what Synth Kitchen is and how the editor works.
-- [Privacy policy](https://synth.kitchen/datenschutz) — GDPR privacy notice.
+- [Privacy policy](https://synth.kitchen/privacy) — GDPR privacy notice.
 - [Impressum](https://synth.kitchen/impressum) — legal disclosure.
 
 ## Notes for agents
