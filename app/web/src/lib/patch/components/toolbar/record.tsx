@@ -5,10 +5,14 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { IMediaRecorder, MediaRecorder } from 'extendable-media-recorder';
+import type { IMediaRecorder } from 'extendable-media-recorder';
 import hhmmss from 'hhmmss';
 
-import { audioContext, resampling } from '../../audio';
+import {
+	audioContext,
+	ensureEncoderRegistered,
+	resampling,
+} from '../../audio';
 import { PatchContext } from '../../contexts/patch';
 import { PausedContext } from '../../contexts/paused';
 import { useRefBackedState } from '../../../shared/utils';
@@ -33,6 +37,10 @@ export const Record: React.FC = () => {
 	);
 
 	const [recordingRef, recording, setRecording] = useRefBackedState(false);
+	const pausedRef = useRef(paused);
+	useEffect(() => {
+		pausedRef.current = paused;
+	}, [paused]);
 
 	const recordingStartTimeRef = useRef(0);
 	const [recordingTime, setRecordingTime] = useState(0);
@@ -80,14 +88,14 @@ export const Record: React.FC = () => {
 	}, []);
 
 	const handleStop = useCallback(() => {
-		if (mediaRecorder.current) {
-			recordingStartTimeRef.current = 0;
-			pausedAtRef.current = 0;
-			pausedTotalRef.current = 0;
-			window.removeEventListener('beforeunload', handleUnload);
-			setRecording(false);
-			setRecordingTime(0);
-			const recorder = mediaRecorder.current;
+		recordingStartTimeRef.current = 0;
+		pausedAtRef.current = 0;
+		pausedTotalRef.current = 0;
+		window.removeEventListener('beforeunload', handleUnload);
+		setRecording(false);
+		setRecordingTime(0);
+		const recorder = mediaRecorder.current;
+		if (recorder) {
 			recorder.onstop = () => {
 				const blob = new Blob(chunks.current, {
 					type: 'audio/wav',
@@ -111,7 +119,7 @@ export const Record: React.FC = () => {
 		}
 	}, []);
 
-	const handleRecord = useCallback(() => {
+	const handleRecord = useCallback(async () => {
 		setRecording(true);
 		pausedAtRef.current = 0;
 		pausedTotalRef.current = 0;
@@ -120,16 +128,37 @@ export const Record: React.FC = () => {
 		const streamDestination =
 			audioContext.current.createMediaStreamDestination();
 		streamDestinationRef.current = streamDestination;
-		mediaRecorder.current = new MediaRecorder(streamDestination.stream, {
-			mimeType: 'audio/wav',
-		});
-		chunks.current = [];
-		mediaRecorder.current.ondataavailable = (chunk: BlobEvent) => {
-			chunks.current?.push(chunk.data);
-			setRecordingTime(elapsed());
-		};
-		resampling.current.connect(streamDestination);
-		mediaRecorder.current.start();
+		try {
+			const [{ MediaRecorder }] = await Promise.all([
+				import('extendable-media-recorder'),
+				ensureEncoderRegistered(),
+			]);
+			if (!recordingRef.current) {
+				return;
+			}
+			mediaRecorder.current = new MediaRecorder(streamDestination.stream, {
+				mimeType: 'audio/wav',
+			});
+			chunks.current = [];
+			mediaRecorder.current.ondataavailable = (chunk: BlobEvent) => {
+				chunks.current?.push(chunk.data);
+				setRecordingTime(elapsed());
+			};
+			resampling.current.connect(streamDestination);
+			mediaRecorder.current.start();
+			if (pausedRef.current) {
+				pausedAtRef.current = audioContext.currentTime;
+				mediaRecorder.current.pause();
+			}
+		} catch (error) {
+			console.error(error);
+			if (resampling.current && streamDestinationRef.current) {
+				resampling.current.disconnect(streamDestinationRef.current);
+				streamDestinationRef.current = undefined;
+			}
+			window.removeEventListener('beforeunload', handleUnload);
+			setRecording(false);
+		}
 	}, []);
 
 	return (

@@ -1,5 +1,3 @@
-import { connect } from 'extendable-media-recorder-wav-encoder';
-import { register } from 'extendable-media-recorder';
 import { AudioContext } from 'standardized-audio-context';
 
 import { initAudioProcessors } from './processors';
@@ -25,9 +23,13 @@ export const resetAudioContext = async () => {
 
 let encoderRegistration: Promise<void> | undefined;
 
-const registerEncoder = (): Promise<void> => {
+export const ensureEncoderRegistered = (): Promise<void> => {
 	if (!encoderRegistration) {
 		encoderRegistration = (async () => {
+			const [{ connect }, { register }] = await Promise.all([
+				import('extendable-media-recorder-wav-encoder'),
+				import('extendable-media-recorder'),
+			]);
 			await register(await connect());
 		})().catch((e) => {
 			encoderRegistration = undefined;
@@ -38,6 +40,5 @@ const registerEncoder = (): Promise<void> => {
 };
 
 export const initAudio = async () => {
-	await registerEncoder();
 	await resetAudioContext();
 };

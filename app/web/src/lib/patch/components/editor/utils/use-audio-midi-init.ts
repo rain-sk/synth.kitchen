@@ -5,7 +5,8 @@ import { audioContext, initAudio } from '../../../audio';
 import { initMidi } from '../../../midi';
 import { patchPreview } from '../../../preview/engine';
 
-const audioInitialized = () => audioContext.current.state === 'running';
+const audioInitialized = () =>
+	audioContext.current.state === 'running' && !patchPreview.isActive;
 
 const useAudioInitialized = createGlobalState(audioInitialized);
 const useAudioInitializedStatus = createGlobalState('');
