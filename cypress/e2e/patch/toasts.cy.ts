@@ -146,7 +146,7 @@ describe("patch: toasts", () => {
 		stubCreate({ body: { patch: { id: "t1", slug: "toast-click" } } });
 
 		cy.get("#save-to-cloud").click();
-		cy.get('[data-toast-key^="save:"]').should("exist");
+		cy.get(".toast.success", { timeout: 8000 }).should("exist");
 
 		cy.get(".toast .toast-dismiss").first().click();
 

@@ -1104,6 +1104,17 @@ main.selection-drag .connector.active::before {
 	width: 100%;
 }
 
+.auth-consent {
+	margin-top: 1rem;
+	font-size: 0.85rem;
+	opacity: 0.75;
+}
+
+.auth-consent a,
+.auth-consent a:visited {
+	color: var(--signal);
+}
+
 #auth-dialog .auth-form label,
 #auth-dialog .auth-form button,
 #auth-dialog .auth-form p,

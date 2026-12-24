@@ -112,6 +112,21 @@ const buildMeta = (): Partial<Record<AnalyticsMetaKey, string>> => ({
 	...classify(),
 });
 
+let beatQueue: Promise<unknown> = Promise.resolve();
+
+const sendBeat = (url: string, init: Record<string, unknown>): void => {
+	beatQueue = beatQueue.then(async () => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 5000);
+		try {
+			await fetch(url, { ...init, keepalive: true, signal: controller.signal });
+		} catch {
+		} finally {
+			clearTimeout(timer);
+		}
+	});
+};
+
 export const track = (type: AnalyticsEventType, patchId?: string): void => {
 	try {
 		if (isTrackingOptOut()) return;
@@ -126,12 +141,10 @@ export const track = (type: AnalyticsEventType, patchId?: string): void => {
 		const jwt = readJwt();
 		if (jwt) headers.Authorization = `Bearer ${jwt}`;
 
-		void fetch(`${apiBase}/beat`, {
+		sendBeat(`${apiBase}/beat`, {
 			method: 'post',
 			headers,
 			body: JSON.stringify(body),
-			keepalive: true,
-		}).catch(() => {
 		});
 	} catch {
 	}

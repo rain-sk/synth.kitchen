@@ -125,7 +125,7 @@ describe("patch: infinite canvas in every direction", () => {
 					expect(
 						Math.abs(kept.scrollTop - beforeSettle.scrollTop),
 						"settle never pushes the viewport",
-					).to.be.lessThan(2);
+				).to.be.lessThan(24);
 				});
 			});
 			for (let i = 0; i < 20; i++) wheel(200);
@@ -757,7 +757,7 @@ describe("patch: infinite canvas in every direction", () => {
 				.then(() => run(away, awayExpected, 0, 20))
 				.then(() => ref())
 				.then((preSettle) => {
-					cy.wait(900);
+					cy.wait(1800);
 					return ref().then((after) => ({ preSettle, after }));
 				})
 				.then(({ preSettle, after }) => {

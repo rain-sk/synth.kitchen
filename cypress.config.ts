@@ -7,6 +7,7 @@ export default defineConfig({
     baseUrl,
     expose: {
       API_URL: process.env.CYPRESS_API_URL ?? `${baseUrl}/api`,
+      shardIndex: process.env.CYPRESS_shardIndex ?? "1",
     },
     video: false,
     screenshotOnRunFailure: true,

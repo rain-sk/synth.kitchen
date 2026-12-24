@@ -10,6 +10,7 @@ import {
 
 import { AuthContext } from '../../../api/auth/context';
 import { capEndpoint } from '../../../api/cap';
+import { Link } from 'wouter';
 
 import 'cap-widget';
 
@@ -177,7 +178,11 @@ export const AuthForm: React.FC<{
 							use a different email
 						</button>
 					)}
-				</form>
+			</form>
+			<p className="auth-consent">
+				By logging in to synth.kitchen, you are agreeing to our{' '}
+				<Link to="/datenschutz">privacy policy</Link>.
+			</p>
 		</>
 	);
 };

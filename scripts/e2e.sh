@@ -174,11 +174,11 @@ SHARD_3="cypress/e2e/admin-stats.cy.ts,cypress/e2e/auth-form-focus.cy.ts,cypress
 
 phase "cypress-start"
 shard_logs=$(mktemp -d)
-npx cypress run -q --spec "$SHARD_1" --env shardIndex=1 >"$shard_logs/1" 2>&1 &
+CYPRESS_shardIndex=1 npx cypress run -q --spec "$SHARD_1" --env shardIndex=1 >"$shard_logs/1" 2>&1 &
 shard1_pid=$!
-npx cypress run -q --spec "$SHARD_2" --env shardIndex=2 >"$shard_logs/2" 2>&1 &
+CYPRESS_shardIndex=2 npx cypress run -q --spec "$SHARD_2" --env shardIndex=2 >"$shard_logs/2" 2>&1 &
 shard2_pid=$!
-npx cypress run -q --spec "$SHARD_3" --env shardIndex=3 >"$shard_logs/3" 2>&1 &
+CYPRESS_shardIndex=3 npx cypress run -q --spec "$SHARD_3" --env shardIndex=3 >"$shard_logs/3" 2>&1 &
 shard3_pid=$!
 wait "$shard1_pid"
 rc1=$?
