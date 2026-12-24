@@ -38,7 +38,7 @@ export const ModuleCanvas: React.FC<{
 		<>
 			<ModuleCanvasBackdrop state={state} dispatch={dispatch}>
 				<KeyHandler />
-				<section
+				<div
 					id="module-canvas"
 					role="tree"
 					aria-multiselectable
@@ -53,7 +53,7 @@ export const ModuleCanvas: React.FC<{
 							dispatch={dispatch}
 						/>
 					))}
-				</section>
+				</div>
 				<ConnectionsWrapper state={state} dispatch={dispatch} />
 			</ModuleCanvasBackdrop>
 			<Toolbar
