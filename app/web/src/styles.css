@@ -5,20 +5,20 @@
 	--card: #352d26;
 	--ink: #fdf4e8;
 	--label: #e6d9c8;
-	--muted: #a3937f;
+	--muted: #c5bbaf;
 	--cream: #ffecdc;
 	--ink-on-light: #453229;
 	--signal: #29d6cd;
-	--purple: #954eb2;
+	--purple: #6d3982;
 	--purple-deep: #7a3d90;
 	--mint: #b9ffce;
 	--gold: #e0aa2a;
-	--danger: #ff8f9d;
+	--danger: #ffa3af;
 	--danger-soft: #ffb3c1;
 	--danger-ink: #571f2a;
 	--danger-fill: #a03c4c;
 	--danger-fill-hover: #b8505c;
-	--danger-rule: rgba(255, 143, 157, 0.35);
+	--danger-rule: rgba(255, 163, 175, 0.35);
 	--amber: #eec27e;
 	--hairline: rgba(230, 217, 200, 0.12);
 	--period-rule: rgba(230, 217, 200, 0.32);
@@ -26,7 +26,7 @@
 	--pill-rule: rgba(230, 217, 200, 0.28);
 	--rule: rgba(253, 244, 232, 0.55);
 	--signal-wash: rgba(41, 214, 205, 0.12);
-	--btn-on-signal: #1b7d76;
+	--btn-on-signal: #145c57;
 	--btn-disabled: #6fa39f;
 	--card-shine: #4a4038;
 	--overview-bg: #4a3c30;
@@ -35,43 +35,40 @@
 	--connector-live: 255, 95, 128;
 }
 
-@media (prefers-color-scheme: light) {
-	:root {
+:root[data-scheme="light"] {
 		--bg: #e6d5f0;
 		--panel: #f5ecfa;
 		--panel-nested: #fbf6fe;
 		--card: #fffaff;
 		--ink: #2a2433;
 		--label: #443d52;
-		--muted: #776f85;
+		--muted: #45414e;
 		--cream: #ffecdc;
 		--ink-on-light: #3d2f4a;
-		--signal: #0e8a80;
-		--purple: #a34fbf;
+		--signal: #084b46;
+		--purple: #743289;
 		--purple-deep: #8a3ea3;
 		--mint: #b9ffce;
-		--gold: #c78f12;
-		--danger: #d64560;
+		--gold: #af7e10;
+		--danger: #7f1c2f;
 		--danger-soft: #ffd1dc;
 		--danger-ink: #6e2438;
 		--danger-fill: #c94a63;
 		--danger-fill-hover: #b03a52;
-		--danger-rule: rgba(214, 69, 96, 0.35);
+		--danger-rule: rgba(127, 28, 47, 0.35);
 		--amber: #9a6b12;
 		--hairline: rgba(61, 47, 74, 0.12);
 		--period-rule: rgba(61, 47, 74, 0.32);
 		--row-hover: rgba(61, 47, 74, 0.06);
 		--pill-rule: rgba(61, 47, 74, 0.28);
 		--rule: rgba(61, 47, 74, 0.3);
-		--signal-wash: rgba(14, 138, 128, 0.1);
+		--signal-wash: rgba(8, 75, 70, 0.1);
 		--btn-on-signal: #f3fffd;
 		--btn-disabled: #9fd8d2;
 		--card-shine: #f0e4f6;
 		--overview-bg: #d9c3e6;
 		--overview-hover: #c4a3d8;
 	}
-}
-
 
 html,
 body {
@@ -222,6 +219,10 @@ nav {
 
 nav section {
 	display: flex;
+}
+
+.logo svg text {
+	fill: var(--ink);
 }
 
 nav ul.nav-links {
@@ -414,6 +415,7 @@ nav .nav-right {
 
 .toolbar button {
 	background-color: var(--btn-on-signal);
+	color: var(--ink);
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -1088,7 +1090,7 @@ main.selection-drag .connector.active::before {
 	font-size: 1.5rem;
 	line-height: 1;
 	color: var(--cream);
-	background-color: #1b7d76;
+	background-color: #135853;
 	border: none;
 	cursor: pointer;
 }
@@ -1126,6 +1128,12 @@ cap-widget {
 	--cap-widget-width: 300px;
 }
 
+#form-errors,
+#form-errors p,
+#form-errors li {
+	color: var(--ink);
+}
+
 #auth-dialog #form-errors {
 	margin-top: 1rem;
 }
@@ -1146,7 +1154,8 @@ body.auth-modal-open {
 #draft-reset {
 	padding: 0 0.5rem;
 	font-size: 0.75rem;
-	background-color: #e0616b;
+	color: var(--cream);
+	background-color: #821d30;
 	border: none;
 	cursor: pointer;
 }

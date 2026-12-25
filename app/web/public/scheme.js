@@ -1,0 +1,1 @@
+document.documentElement.dataset.scheme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";

@@ -46,6 +46,13 @@ main > section.legal {
 	margin: 0.75rem 0 1.25rem;
 }
 
+main > section.legal,
+main > section.legal .legal-body,
+main > section.legal .legal-body :is(h2, h3, p, li, code, strong, blockquote, address),
+.legal-toggle button {
+	color: var(--ink);
+}
+
 .legal-toggle button {
 	padding: 0.25rem 0.9rem;
 	border: 1px solid currentColor;
