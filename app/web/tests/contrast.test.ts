@@ -70,7 +70,7 @@ const tokens = (src: string): Record<string, string> => {
 };
 
 const dark = tokens(ruleBlock(':root'));
-const light = tokens(ruleBlock('prefers-color-scheme: light'));
+const light = tokens(ruleBlock(':root[data-scheme="light"]'));
 
 const TEXT_PAIRS: Array<[string, string, string]> = [
 	['--ink', '--bg', 'body text on bg'],
