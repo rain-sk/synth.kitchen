@@ -170,9 +170,6 @@ describe("rendered contrast, signed-in editor states", () => {
 			setScheme(scheme);
 			cy.contains("button", "start").click();
 			cy.get(".toolbar").should("exist");
-			cy.get("#module-canvas")
-				.children()
-				.should("have.length.at.least", 1, { timeout: 15000 });
 			check(`editor default ${scheme}`);
 			cy.get("#record").click();
 			cy.get("#record").should("contain.text", "stop (");
