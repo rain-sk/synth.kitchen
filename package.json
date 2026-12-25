@@ -31,7 +31,7 @@
     "migrate": "npm run tunnel & tunnel=$!; trap \"kill $tunnel\" EXIT INT TERM; npm run migrate -w app/api",
     "pre-push": "npm ci && npm run build && npm run test:unit && ./scripts/e2e.sh",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "npm run test -w app/shared",
+    "test:unit": "npm run test -w app/shared && npm run test -w app/web",
     "test:coverage": "npm run coverage -w app/shared",
     "test:e2e": "./scripts/e2e.sh",
     "test:cypress": "npx cypress run -q",
