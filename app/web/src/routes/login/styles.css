@@ -1,5 +1,5 @@
 main > section > h2 {
-	color: #000 !important;
+	color: var(--ink);
 	text-align: left;
 	width: 20rem;
 	max-width: calc(100vw - 1.5rem);
@@ -18,6 +18,17 @@ main > section > form {
 	width: 20rem;
 	max-width: calc(100vw - 1.5rem);
 }
+main > section > h2,
+main > section > p,
+main > section > form label,
+main > section > form p,
+main > section > form cap-widget,
+#form-errors,
+#form-errors p,
+#form-errors li {
+	color: var(--ink);
+}
+
 main > section > h2,
 main > section > p,
 main > section > form label,

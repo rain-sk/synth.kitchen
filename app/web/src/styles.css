@@ -35,8 +35,7 @@
 	--connector-live: 255, 95, 128;
 }
 
-@media (prefers-color-scheme: light) {
-	:root {
+:root[data-scheme="light"] {
 		--bg: #e6d5f0;
 		--panel: #f5ecfa;
 		--panel-nested: #fbf6fe;
@@ -70,8 +69,6 @@
 		--overview-bg: #d9c3e6;
 		--overview-hover: #c4a3d8;
 	}
-}
-
 
 html,
 body {
@@ -1129,6 +1126,12 @@ main.selection-drag .connector.active::before {
 
 cap-widget {
 	--cap-widget-width: 300px;
+}
+
+#form-errors,
+#form-errors p,
+#form-errors li {
+	color: var(--ink);
 }
 
 #auth-dialog #form-errors {

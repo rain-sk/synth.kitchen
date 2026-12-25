@@ -168,7 +168,7 @@ if [ "${DEV_E2E:-0}" = "1" ]; then
 	wait_shared_build_quiet
 fi
 
-SHARD_1="cypress/e2e/account-tracking.cy.ts,cypress/e2e/analytics.cy.ts,cypress/e2e/nav.cy.ts,cypress/e2e/patch/escape-focus-scroll.cy.ts,cypress/e2e/patch/infinite-canvas.cy.ts,cypress/e2e/patch/init.cy.ts,cypress/e2e/patch/insert-in-place-geometry.cy.ts,cypress/e2e/patch/overview.cy.ts,cypress/e2e/patch/toolbar.cy.ts"
+SHARD_1="cypress/e2e/a11y-contrast.cy.ts,cypress/e2e/account-tracking.cy.ts,cypress/e2e/analytics.cy.ts,cypress/e2e/nav.cy.ts,cypress/e2e/patch/escape-focus-scroll.cy.ts,cypress/e2e/patch/infinite-canvas.cy.ts,cypress/e2e/patch/init.cy.ts,cypress/e2e/patch/insert-in-place-geometry.cy.ts,cypress/e2e/patch/overview.cy.ts,cypress/e2e/patch/toolbar.cy.ts"
 SHARD_2="cypress/e2e/account.cy.ts,cypress/e2e/auth-modal.cy.ts,cypress/e2e/auth.cy.ts,cypress/e2e/dashboard-preview.cy.ts,cypress/e2e/dashboard.cy.ts,cypress/e2e/index.cy.ts,cypress/e2e/patch/cloud.cy.ts,cypress/e2e/patch/draft-revert-feedback.cy.ts,cypress/e2e/patch/drafts.cy.ts,cypress/e2e/patch/epoch-reactive-modules.cy.ts,cypress/e2e/patch/modules.cy.ts,cypress/e2e/patch/reorder-stability.cy.ts,cypress/e2e/spacebar-playback.cy.ts"
 SHARD_3="cypress/e2e/admin-stats.cy.ts,cypress/e2e/auth-form-focus.cy.ts,cypress/e2e/patch/add-module.cy.ts,cypress/e2e/patch/cables.cy.ts,cypress/e2e/patch/connector-affordance.cy.ts,cypress/e2e/patch/drag-select.cy.ts,cypress/e2e/patch/error-boundary.cy.ts,cypress/e2e/patch/fork-deletion.cy.ts,cypress/e2e/patch/insert-undo-save.cy.ts,cypress/e2e/patch/new-patch-revert.cy.ts,cypress/e2e/patch/random.cy.ts,cypress/e2e/patch/seeded-upgrade.cy.ts,cypress/e2e/patch/toasts.cy.ts,cypress/e2e/patch/undo-redo.cy.ts"
 
