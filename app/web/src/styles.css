@@ -418,6 +418,7 @@ nav .nav-right {
 
 .toolbar button {
 	background-color: var(--btn-on-signal);
+	color: var(--ink);
 	display: flex;
 	justify-content: center;
 	align-items: center;

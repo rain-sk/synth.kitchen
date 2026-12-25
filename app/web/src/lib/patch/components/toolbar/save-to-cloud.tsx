@@ -15,7 +15,6 @@ import {
 import { useToasts } from '../../../shared/components/toasts';
 import { track } from '../../../analytics';
 import { Patch } from 'synth.kitchen-shared';
-import { SaveToCloudSvg } from './svg/save-to-cloud';
 
 export const SaveToCloud = () => {
 	const { id, name, modules, modulePositions, connections } =
@@ -122,8 +121,7 @@ export const SaveToCloud = () => {
 				onSave();
 			}}
 		>
-			<span className="visually-hidden">save to cloud</span>
-			<SaveToCloudSvg />
+			save
 		</button>
 	);
 };
