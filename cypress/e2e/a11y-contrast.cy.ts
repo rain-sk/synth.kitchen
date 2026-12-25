@@ -170,7 +170,15 @@ describe("rendered contrast, signed-in editor states", () => {
 			setScheme(scheme);
 			cy.contains("button", "start").click();
 			cy.get(".toolbar").should("exist");
+			cy.get("#module-canvas")
+				.children()
+				.should("have.length.at.least", 1, { timeout: 15000 });
 			check(`editor default ${scheme}`);
+			cy.get("#record").click();
+			cy.get("#record").should("contain.text", "stop (");
+			check(`editor recording ${scheme}`);
+			cy.get("#record").click();
+			cy.get("#record").should("contain.text", "record");
 			cy.document().then((d) => {
 				const els = [...d.querySelectorAll("button:not([disabled]), input, a[href], [tabindex]")].filter((el) => el.getClientRects().length > 0).slice(0, 10);
 				els.forEach((el, i) => {
@@ -181,11 +189,6 @@ describe("rendered contrast, signed-in editor states", () => {
 			cy.get("#save-to-cloud").click();
 			cy.get(".toast").first().should("exist");
 			check(`editor toast ${scheme}`);
-			cy.get("#record").click();
-			cy.get("#record").should("contain.text", "stop (");
-			check(`editor recording ${scheme}`);
-			cy.get("#record").click();
-			cy.get("#record").should("contain.text", "record");
 			cy.delete(`contrast-editor-${scheme}@synth.kitchen`);
 		});
 	}
