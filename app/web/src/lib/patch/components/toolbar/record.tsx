@@ -113,7 +113,11 @@ export const Record: React.FC = () => {
 			};
 			recorder.stop();
 		}
-		if (resampling.current && streamDestinationRef.current) {
+		if (
+			resampling.current &&
+			streamDestinationRef.current &&
+			resampling.current.context === streamDestinationRef.current.context
+		) {
 			resampling.current.disconnect(streamDestinationRef.current);
 			streamDestinationRef.current = undefined;
 		}
@@ -124,9 +128,10 @@ export const Record: React.FC = () => {
 		pausedAtRef.current = 0;
 		pausedTotalRef.current = 0;
 		window.addEventListener('beforeunload', handleUnload);
-		recordingStartTimeRef.current = audioContext.currentTime;
+		const ctx = audioContext.current;
+		recordingStartTimeRef.current = ctx.currentTime;
 		const streamDestination =
-			audioContext.current.createMediaStreamDestination();
+			ctx.createMediaStreamDestination();
 		streamDestinationRef.current = streamDestination;
 		try {
 			const [{ MediaRecorder }] = await Promise.all([
@@ -134,6 +139,12 @@ export const Record: React.FC = () => {
 				ensureEncoderRegistered(),
 			]);
 			if (!recordingRef.current) {
+				return;
+			}
+			if (audioContext.current !== ctx) {
+				window.removeEventListener('beforeunload', handleUnload);
+				streamDestinationRef.current = undefined;
+				setRecording(false);
 				return;
 			}
 			mediaRecorder.current = new MediaRecorder(streamDestination.stream, {
