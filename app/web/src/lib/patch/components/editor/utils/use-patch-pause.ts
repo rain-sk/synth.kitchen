@@ -54,6 +54,7 @@ export const usePatchPause = (dispatch: React.Dispatch<IPatchAction>) => {
 		window.clearTimeout(fadeTimer.current);
 		pausedRef.current = false;
 		setPaused(false);
+		audioContext.current.resume().catch(() => {});
 		dispatch(patchActions.restartPatchAction());
 	}, [dispatch]);
 

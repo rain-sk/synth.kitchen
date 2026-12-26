@@ -109,13 +109,22 @@ export const PatchEditor: React.FC<{
 		if (!initialized) {
 			return;
 		}
+		const onHidden = () => {
+			pause();
+		};
 		const onVisibility = () => {
 			if (document.visibilityState === 'hidden') {
 				pause();
 			}
 		};
 		document.addEventListener('visibilitychange', onVisibility);
-		return () => document.removeEventListener('visibilitychange', onVisibility);
+		document.addEventListener('pagehide', onHidden);
+		document.addEventListener('freeze', onHidden);
+		return () => {
+			document.removeEventListener('visibilitychange', onVisibility);
+			document.removeEventListener('pagehide', onHidden);
+			document.removeEventListener('freeze', onHidden);
+		};
 	}, [initialized, pause]);
 
 	const minimal = !!preset;

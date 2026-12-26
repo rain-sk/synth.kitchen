@@ -179,6 +179,24 @@ describe("spacebar playback", () => {
 		cy.get("#paused-overlay").should("not.exist");
 	});
 
+	it("editor pauses on pagehide even while the document reports visible", () => {
+		(cy as any).visitEditor(`/patch/${slug}`, {
+			onBeforeLoad: (win: Window) =>
+				win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+		});
+		cy.get("#module-canvas")
+			.children()
+			.should("have.length.at.least", 1, { timeout: 15000 });
+
+		cy.document().then((doc: Document) => {
+			doc.dispatchEvent(new Event("pagehide"));
+		});
+		cy.get("#paused-overlay").should(
+			"exist",
+			"pagehide pauses without a visibility change (iOS app switch)",
+		);
+	});
+
 	it("editor spacebar toggles playback while an input is focused", () => {
 		(cy as any).visitEditor(`/patch/${slug}`, {
 			onBeforeLoad: (win: Window) =>
