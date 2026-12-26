@@ -9,6 +9,9 @@ import { KeyHandler } from './key-handler';
 import { ConnectionsWrapper } from './connections';
 import { useNodeRegistrySync } from './utils/use-node-registry-sync';
 import { Toolbar } from '../toolbar';
+import { PatchNameField } from '../toolbar/patch-name-field';
+import { SaveToCloud } from '../toolbar/save-to-cloud';
+import { Overview } from './overview';
 
 export const ModuleCanvas: React.FC<{
 	state: IPatchState;
@@ -56,12 +59,20 @@ export const ModuleCanvas: React.FC<{
 				</div>
 				<ConnectionsWrapper state={state} dispatch={dispatch} />
 			</ModuleCanvasBackdrop>
-			<Toolbar
-				sortedModules={sortedModules}
-				modulesCount={modulesCount}
-				connectionsCount={connectionsCount}
-				minimal={minimal}
-			/>
+			{!minimal && (
+				<div className="canvas-float-top">
+					<PatchNameField />
+					<SaveToCloud />
+				</div>
+			)}
+			{!minimal && (
+				<Overview
+					sortedModules={sortedModules}
+					modulesCount={modulesCount}
+					connectionsCount={connectionsCount}
+				/>
+			)}
+			<Toolbar minimal={minimal} />
 		</>
 	);
 };

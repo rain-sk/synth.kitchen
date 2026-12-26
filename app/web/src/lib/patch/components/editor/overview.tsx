@@ -62,8 +62,6 @@ const hasSnapshot = !!snapshot && snapshot.width > 1 && snapshot.height > 1;
 	};
 };
 
-const noop = () => {};
-
 export const Overview: React.FC<{
 	connectionsCount: number;
 	modulesCount: number;
@@ -163,6 +161,40 @@ export const Overview: React.FC<{
 		setMinimized(!minimized);
 	}, [minimized]);
 
+	const handleNavigate = useCallback(
+		(e: React.MouseEvent<HTMLDivElement>) => {
+			const patch = mainRef.current;
+			const scrub = scrubRef.current;
+			if (!patch || !scrub || !visibleBounds) {
+				return;
+			}
+			const rect = scrub.getBoundingClientRect();
+			const contentX =
+				(e.clientX - rect.left - visibleBounds.offsetX) /
+				visibleBounds.scale;
+			const contentY =
+				(e.clientY - rect.top - visibleBounds.offsetY) /
+				visibleBounds.scale;
+			patch.scrollLeft = Math.max(
+				0,
+				worldOffset.x + contentX - patch.clientWidth / 2,
+			);
+			patch.scrollTop = Math.max(
+				0,
+				worldOffset.y + contentY - patch.clientHeight / 2,
+			);
+		},
+		[visibleBounds],
+	);
+
+	const handleMinimize = useCallback(
+		(e: React.MouseEvent<HTMLButtonElement>) => {
+			e.stopPropagation();
+			setMinimized(true);
+		},
+		[],
+	);
+
 	const classNames = [];
 	if (minimized) {
 		classNames.push('minimized');
@@ -179,12 +211,12 @@ export const Overview: React.FC<{
 			id="overview"
 			tabIndex={0}
 			onMouseDown={onMouseDown}
-			onClick={minimized ? handleClick : noop}
+			onClick={minimized ? handleClick : handleNavigate}
 			className={classNames.join(' ')}
 		>
 			<span>
 				{!minimized && (
-					<button type="button" onClick={handleClick}>
+					<button type="button" onClick={handleMinimize}>
 						<span className="visually-hidden">minimize</span>
 						<span role="presentation">-</span>
 					</button>

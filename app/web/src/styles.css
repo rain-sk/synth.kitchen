@@ -103,22 +103,22 @@ h1 {
 }
 
 #overview {
-	position: relative;
-	bottom: 12.5rem;
-	right: 0;
+	position: absolute;
+	right: 0.5rem;
+	bottom: 3rem;
 	width: 24rem;
 	height: 14rem;
 	border: 0.1rem solid rgba(255, 252, 245, 0.9);
 	border-radius: 0.25rem;
 	animation: all 1s linear;
 	background-color: var(--overview-bg);
-	z-index: 11;
+	z-index: 15;
 }
 
 #overview.minimized {
 	height: 1.5rem;
 	width: 2.667rem;
-	bottom: 0;
+	cursor: pointer;
 }
 
 #overview.minimized #scrub-outline {
@@ -312,7 +312,7 @@ nav .nav-right {
 .toasts {
 	position: fixed;
 	right: 0.5rem;
-	bottom: 2.5rem;
+	top: 3rem;
 	z-index: 1300;
 	display: flex;
 	flex-direction: column;
@@ -413,7 +413,8 @@ nav .nav-right {
 	z-index: 999;
 }
 
-.toolbar button {
+.toolbar button,
+.canvas-float-top button {
 	background-color: var(--btn-on-signal);
 	color: var(--ink);
 	display: flex;
@@ -422,12 +423,14 @@ nav .nav-right {
 	height: 1.5rem;
 }
 
-.toolbar button[disabled] {
+.toolbar button[disabled],
+.canvas-float-top button[disabled] {
 	background-color: var(--btn-disabled);
 	cursor: not-allowed;
 }
 
-.toolbar img {
+.toolbar img,
+.canvas-float-top img {
 	height: 100%;
 }
 
@@ -436,6 +439,17 @@ nav .nav-right {
 	flex-direction: row;
 	gap: 0.5rem;
 	padding: 0 0.5rem;
+}
+
+.canvas-float-top {
+	position: absolute;
+	top: 3rem;
+	left: 0.5rem;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	z-index: 15;
 }
 
 main#init {

@@ -114,6 +114,32 @@ const waitScrollStable = (deadline: number): Cypress.Chainable<void> =>
 		return waitScrollStable(deadline);
 	});
 
+const fitModulesInView = (): Cypress.Chainable<void> =>
+	waitScrollStable(Date.now() + 4000).then(() =>
+		cy.get("#patch").then(($patch) => {
+			const patch = $patch[0] as HTMLElement;
+			const mods = Array.from(
+				patch.querySelectorAll<HTMLElement>("#module-canvas > div"),
+			);
+			if (!mods.length) return;
+			let minX = Infinity,
+				minY = Infinity,
+				maxX = -Infinity,
+				maxY = -Infinity;
+			for (const m of mods) {
+				const r = m.getBoundingClientRect();
+				minX = Math.min(minX, r.left + patch.scrollLeft);
+				minY = Math.min(minY, r.top + patch.scrollTop);
+				maxX = Math.max(maxX, r.right + patch.scrollLeft);
+				maxY = Math.max(maxY, r.bottom + patch.scrollTop);
+			}
+			patch.scrollTo(
+				(minX + maxX) / 2 - patch.clientWidth / 2,
+				(minY + maxY) / 2 - patch.clientHeight / 2,
+			);
+		}),
+	);
+
 const dragFromTo = (
 	from: string,
 	to: { x: number; y: number },
@@ -404,9 +430,11 @@ context("patch: cables", () => {
 	});
 
 	it("selects exactly one cable when the keyboard moves focus between cables", () => {
+		fitModulesInView();
 		cy.get("#patch").click(40, 240);
 		cy.get("#add-module").select("DELAY");
 		cy.get("#module-canvas > div").should("have.length", 3);
+		fitModulesInView();
 
 		cy.get('.connector[aria-roledescription="output connector"]').then(($outputs) => {
 			cy.get(`#${$outputs[0].id}`).click({ force: true });
@@ -439,6 +467,7 @@ context("patch: cables", () => {
 
 	it("connects by dragging from an output connector to an input connector", () => {
 		cable().should("have.length", 0);
+		fitModulesInView();
 
 		oscillatorOutput().then((out) => {
 			cy.get(out)

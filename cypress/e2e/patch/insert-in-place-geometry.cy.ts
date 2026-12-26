@@ -156,7 +156,10 @@ describe("patch: insert-in-place geometry", () => {
 		cy.clearAllLocalStorage();
 		(cy as any).visitEditor("/patch/new");
 
-		cy.get("#patch").click(140, 160);
+		cy.get("#0").then(($spk) => {
+			const r = $spk[0].getBoundingClientRect();
+			cy.get("#patch").click(r.left + r.width / 2, r.bottom + 120);
+		});
 		cy.get("#add-module").select("OSCILLATOR");
 		modules().should("have.length", 2);
 

@@ -29,7 +29,7 @@ describe("patch: toasts", () => {
 		cy.get('[role="alert"][aria-live="assertive"]').should("exist");
 	});
 
-	it("sits above the toolbar without covering it", () => {
+	it("sits top-right below the nav, clear of the minimap float", () => {
 		stubCreate({ body: { patch: { id: "t1", slug: "toast-anchor" } } });
 
 		cy.get("#save-to-cloud").click();
@@ -39,12 +39,16 @@ describe("patch: toasts", () => {
 			const toast = win.document
 				.querySelector(".toast")!
 				.getBoundingClientRect();
-			const toolbar = win.document
-				.querySelector(".toolbar")!
+			const nav = win.document.querySelector("nav")!.getBoundingClientRect();
+			const overview = win.document
+				.querySelector("#overview")!
 				.getBoundingClientRect();
 
-			expect(toast.bottom, "toast clears the toolbar").to.be.at.most(
-				toolbar.top + 1,
+			expect(toast.top, "toast sits below the nav").to.be.at.least(
+				nav.bottom,
+			);
+			expect(toast.bottom, "toast clears the minimap float").to.be.at.most(
+				overview.top,
 			);
 			expect(toast.right, "toast hugs the right edge").to.be.closeTo(
 				win.innerWidth - 8,
