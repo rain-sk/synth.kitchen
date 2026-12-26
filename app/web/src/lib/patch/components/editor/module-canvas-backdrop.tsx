@@ -447,15 +447,24 @@ export const ModuleCanvasBackdrop: React.FC<
 			centeredEpoch.current = viewEpoch;
 			return;
 		}
+		const output = container.querySelector<HTMLElement>(
+			"#world .module.OUTPUT",
+		);
+		const outputPos = output ? modulePositions[output.id] : undefined;
 		let minX = Infinity;
 		let minY = Infinity;
 		let maxX = -Infinity;
 		let maxY = -Infinity;
-		for (const [x, y] of positions) {
-			minX = Math.min(minX, x);
-			minY = Math.min(minY, y);
-			maxX = Math.max(maxX, x);
-			maxY = Math.max(maxY, y);
+		if (outputPos) {
+			minX = maxX = outputPos[0];
+			minY = maxY = outputPos[1];
+		} else {
+			for (const [x, y] of positions) {
+				minX = Math.min(minX, x);
+				minY = Math.min(minY, y);
+				maxX = Math.max(maxX, x);
+				maxY = Math.max(maxY, y);
+			}
 		}
 		const targetLeft =
 			worldOffset.x + (minX + maxX) / 2 - container.clientWidth / 2;

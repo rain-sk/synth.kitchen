@@ -36,8 +36,7 @@ describe("patch: infinite canvas in every direction", () => {
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	it("opens centered on the patch's modules", () => {
-		// a patch greets you looking at its content: scroll centered on the modules' bbox
+	it("opens centered on the patch's OUTPUT module", () => {
 		patchEl().then(($el) => {
 			const world = $el[0].querySelector("#world") as HTMLElement;
 			const offX = parseFloat(world.style.marginLeft) || 0;
@@ -45,30 +44,24 @@ describe("patch: infinite canvas in every direction", () => {
 			expect(offX, "world carries a left margin").to.be.greaterThan(0);
 			expect(offY, "world carries a top margin").to.be.greaterThan(0);
 
-			let minX = Infinity;
-			let minY = Infinity;
-			let maxX = -Infinity;
-			let maxY = -Infinity;
-			world.querySelectorAll(".module").forEach((m) => {
-				minX = Math.min(minX, m.offsetLeft);
-				minY = Math.min(minY, m.offsetTop);
-				maxX = Math.max(maxX, m.offsetLeft);
-				maxY = Math.max(maxY, m.offsetTop);
-			});
-			const wantLeft = offX + (minX + maxX) / 2 - $el[0].clientWidth / 2;
-			const wantTop = offY + (minY + maxY) / 2 - $el[0].clientHeight / 2;
-			expect($el[0].scrollLeft, "centered on content X").to.be.closeTo(
+			const out = $el[0].querySelector(".module.OUTPUT") as HTMLElement;
+			expect(out, "the seeded patch has an OUTPUT module").to.exist;
+			const wantLeft =
+				offX + parseFloat(out.style.left) - $el[0].clientWidth / 2;
+			const wantTop =
+				offY + parseFloat(out.style.top) - $el[0].clientHeight / 2;
+			expect($el[0].scrollLeft, "centered on OUTPUT X").to.be.closeTo(
 				Math.max(0, wantLeft),
 				40,
 			);
-			expect($el[0].scrollTop, "centered on content Y").to.be.closeTo(
+			expect($el[0].scrollTop, "centered on OUTPUT Y").to.be.closeTo(
 				Math.max(0, wantTop),
 				40,
 			);
 		});
 	});
 
-	it("panning toward the top edge extends the world upward", () => {
+it("panning toward the top edge extends the world upward", () => {
 		// Read inside the settle window (< 500ms after the last wheel).
 		readWorld().then(({ marginTop }) => {
 			const wheelUp = (n: number) => {
@@ -88,14 +81,7 @@ describe("patch: infinite canvas in every direction", () => {
 				patchEl().trigger("wheel", { deltaX: -200, force: true });
 				cy.wait(350);
 			};
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
+			for (let i = 1; i <= 12; i++) wheelLeft();
 			readWorld().then((after) => {
 				expect(after.marginLeft, "left margin grew").to.be.greaterThan(
 					marginLeft,
@@ -459,16 +445,40 @@ describe("patch: infinite canvas in every direction", () => {
 			const mods = Array.from(
 				p.querySelectorAll("#module-canvas .module"),
 			) as HTMLElement[];
-			const visible = mods.filter((m) => {
-				const mr = m.getBoundingClientRect();
-				return (
-					mr.left > r.left + 40 &&
-					mr.right < r.right - 40 &&
-					mr.top > r.top + 40 &&
-					mr.bottom < r.bottom - 40
+			const visibleNow = () =>
+				mods.filter((m) => {
+					const mr = m.getBoundingClientRect();
+					return (
+						mr.left > r.left + 40 &&
+						mr.right < r.right - 40 &&
+						mr.top > r.top + 40 &&
+						mr.bottom < r.bottom - 40
+					);
+				});
+			let visible = visibleNow();
+			if (visible.length < 2) {
+				const xs = mods.map((m) => parseFloat(m.style.left));
+				const ys = mods.map((m) => parseFloat(m.style.top));
+				const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+				const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+				const world = p.querySelector("#world") as HTMLElement;
+				p.scrollLeft = Math.max(
+					0,
+					(parseFloat(world.style.marginLeft) || 0) +
+						cx -
+						p.clientWidth / 2,
 				);
-			});
+				p.scrollTop = Math.max(
+					0,
+					(parseFloat(world.style.marginTop) || 0) +
+						cy -
+						p.clientHeight / 2,
+				);
+				visible = visibleNow();
+			}
 			const [a, b] = visible;
+			expect(a, "two modules fully visible after navigating to the cluster").to.exist;
+			expect(b, "two modules fully visible after navigating to the cluster").to.exist;
 
 			// marquee-select both modules (the mapping test proves marquee
 			// selection commits on mouseup)
