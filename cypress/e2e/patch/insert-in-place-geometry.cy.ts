@@ -195,7 +195,7 @@ describe("patch: insert-in-place geometry", () => {
 		});
 
 		cy.get("#patch").then(($el) => {
-			$el[0].scrollTop = 0;
+			$el[0].scrollTop = 1400;
 		});
 
 		cy.get("body").type("f");

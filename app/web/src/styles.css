@@ -482,7 +482,6 @@ button {
 	position: relative;
 	min-width: calc(100vw + 300px);
 	min-height: calc(100vh + 300px - 2.5rem);
-	transition: all linear 10ms;
 }
 
 #connections {

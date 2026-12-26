@@ -74,8 +74,8 @@ describe("patch drafts: a fresh /patch/new", () => {
 
 		cy.get("#patch").then(($patch) => {
 			const el = $patch[0];
-			el.scrollLeft = 600;
-			el.scrollTop = 400;
+			el.scrollLeft = 1400;
+			el.scrollTop = 1200;
 			before = [el.scrollLeft, el.scrollTop];
 		});
 

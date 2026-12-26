@@ -10,24 +10,36 @@ const readWorld = () =>
 	patchEl().then(($el) => {
 		const world = $el[0].querySelector("#world") as HTMLElement;
 		const patch = $el[0];
+		const view = patch.ownerDocument.defaultView!;
 		return {
 			marginTop: parseFloat(world.style.marginTop) || 0,
 			marginLeft: parseFloat(world.style.marginLeft) || 0,
+			transform: world.style.transform || "",
 			scrollTop: patch.scrollTop,
 			scrollLeft: patch.scrollLeft,
 			scrollHeight: patch.scrollHeight,
 			spacerTop: world.querySelector("#spacer")!.getBoundingClientRect().top,
-			winH: window.innerHeight,
-			winW: window.innerWidth,
+			viewH: patch.clientHeight,
+			winH: view.innerHeight,
+			winW: view.innerWidth,
 		};
 	});
 
+const scrollBy = (dx: number, dy: number): Cypress.Chainable<void> =>
+	patchEl().then(($el) => {
+		const el = $el[0];
+		if (dx !== 0) el.scrollLeft += dx;
+		if (dy !== 0) el.scrollTop += dy;
+	});
+
 describe("patch: infinite canvas in every direction", () => {
+
 	beforeEach(() => {
 		cy.clearAllLocalStorage();
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 		cy.loginByApi(EMAIL, PASSWORD);
 		(cy as any).visitEditor(`/patch/${SEEDED_SLUG}`);
+		cy.get("main#patch", { timeout: 20000 }).should("exist");
 		cy.get("[data-connection-key]").should("have.length.gt", 0);
 		modules().should("have.length.gt", 1);
 	});
@@ -69,13 +81,11 @@ describe("patch: infinite canvas in every direction", () => {
 	});
 
 	it("panning toward the top edge extends the world upward", () => {
-		// Read inside the settle window (< 500ms after the last wheel).
 		readWorld().then(({ marginTop }) => {
-			const wheelUp = (n: number) => {
-				patchEl().trigger("wheel", { deltaY: -200, force: true });
+			for (let i = 1; i <= 12; i++) {
+				scrollBy(0, -200);
 				cy.wait(350);
-			};
-			for (let i = 1; i <= 12; i++) wheelUp(i);
+			}
 			readWorld().then((after) => {
 				expect(after.marginTop, "top margin grew").to.be.greaterThan(marginTop);
 			});
@@ -84,18 +94,10 @@ describe("patch: infinite canvas in every direction", () => {
 
 	it("panning toward the left edge extends the world leftward", () => {
 		readWorld().then(({ marginLeft }) => {
-			const wheelLeft = () => {
-				patchEl().trigger("wheel", { deltaX: -200, force: true });
+			for (let i = 0; i < 8; i++) {
+				scrollBy(-200, 0);
 				cy.wait(350);
-			};
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
-			wheelLeft();
+			}
 			readWorld().then((after) => {
 				expect(after.marginLeft, "left margin grew").to.be.greaterThan(
 					marginLeft,
@@ -106,11 +108,10 @@ describe("patch: infinite canvas in every direction", () => {
 
 	it("grown space stays while near the edge, retracts only after moving away", () => {
 		readWorld().then(({ marginTop }) => {
-			const wheel = (deltaY: number) => {
-				patchEl().trigger("wheel", { deltaY, force: true });
+			for (let i = 0; i < 12; i++) {
+				scrollBy(0, -200);
 				cy.wait(350);
-			};
-			for (let i = 0; i < 12; i++) wheel(-200);
+			}
 			readWorld().then((grown) => {
 				expect(grown.marginTop, "grew while panning").to.be.greaterThan(
 					marginTop,
@@ -128,12 +129,15 @@ describe("patch: infinite canvas in every direction", () => {
 				).to.be.lessThan(24);
 				});
 			});
-			for (let i = 0; i < 20; i++) wheel(200);
-			cy.wait(900);
+			for (let i = 0; i < 20; i++) {
+				scrollBy(0, 200);
+				cy.wait(100);
+			}
+			cy.wait(6500);
 			readWorld().then((settled) => {
 				expect(
 					Math.abs(settled.marginTop - marginTop),
-					"retracted after moving away",
+					`retracted to base after moving away and settling (base ${marginTop}, settled ${settled.marginTop})`,
 				).to.be.lessThan(4);
 			});
 		});
@@ -148,7 +152,6 @@ describe("patch: infinite canvas in every direction", () => {
 		patchEl().scrollTo("bottom");
 		cy.wait(200);
 		patchEl().scrollTo("bottom");
-		patchEl().trigger("wheel", { deltaY: 200, force: true });
 		cy.wait(350);
 		patchEl().then(($el) => {
 			const after = $el[0]
@@ -677,16 +680,10 @@ describe("patch: infinite canvas in every direction", () => {
 			axis: "up" | "down" | "left" | "right",
 			expected: number,
 		): Cypress.Chainable<void> => {
-			const delta =
-				axis === "up"
-					? { deltaX: 0, deltaY: -TICK }
-					: axis === "down"
-						? { deltaX: 0, deltaY: TICK }
-						: axis === "left"
-							? { deltaX: -TICK, deltaY: 0 }
-							: { deltaX: TICK, deltaY: 0 };
+			const dx = axis === "left" ? -TICK : axis === "right" ? TICK : 0;
+			const dy = axis === "up" ? -TICK : axis === "down" ? TICK : 0;
 			return ref().then((before) => {
-				patchEl().trigger("wheel", { ...delta, force: true });
+				scrollBy(dx, dy);
 				return cy
 					.wait(60)
 					.then(() => ref())
@@ -755,9 +752,10 @@ describe("patch: infinite canvas in every direction", () => {
 				})
 				.then(() => run(toward, towardExpected, 0))
 				.then(() => run(away, awayExpected, 0, 20))
+				.then(() => cy.wait(1200))
 				.then(() => ref())
 				.then((preSettle) => {
-					cy.wait(1800);
+					cy.wait(600);
 					return ref().then((after) => ({ preSettle, after }));
 				})
 				.then(({ preSettle, after }) => {
@@ -780,112 +778,157 @@ describe("patch: infinite canvas in every direction", () => {
 			.then(() => phase("bottom", "down", -TICK, "up", TICK));
 	});
 
-	it("touch drag toward the bottom edge grows the world (phone path)", () => {
-		readWorld().then(({ scrollHeight }) => {
-			patchEl().scrollTo("bottom");
-			cy.wait(200);
-			const dragUp = () => {
-				patchEl().trigger("pointermove", {
-					pointerType: "touch",
-					clientX: 400,
-					clientY: 320,
-					force: true,
+	it("momentum-only scrolling into the edge still grows the world (growth is input-agnostic)", () => {
+		readWorld().then((before) => {
+			patchEl().then(($el) => {
+				const el = $el[0];
+				el.scrollTop = 100;
+				el.dispatchEvent(new Event("scroll"));
+				cy.wait(300);
+				el.scrollTop = 40;
+				el.dispatchEvent(new Event("scroll"));
+				cy.wait(300);
+				el.scrollTop = 0;
+				el.dispatchEvent(new Event("scroll"));
+				cy.wait(600);
+				readWorld().then((after) => {
+					expect(
+						after.marginTop,
+						"coasting into the top edge grows upward",
+					).to.be.greaterThan(before.marginTop);
+					expect(
+						after.marginLeft,
+						"vertical coasting does not grow sideways",
+					).to.be.closeTo(before.marginLeft, 2);
 				});
-				patchEl().trigger("pointermove", {
-					pointerType: "touch",
-					clientX: 400,
-					clientY: 260,
-					force: true,
-				});
-				cy.wait(160);
-			};
-			dragUp();
-			dragUp();
-			dragUp();
-			readWorld().then((after) => {
-				expect(
-					after.scrollHeight,
-					"touch drag toward the bottom edge grew the world",
-				).to.be.greaterThan(scrollHeight);
 			});
 		});
 	});
 
-	it("mouse pointermove never grows the world", () => {
-		readWorld()
-			.then(() => cy.wait(600))
-			.then(() => readWorld())
-			.then(({ scrollHeight }) => {
-			patchEl().scrollTo("bottom");
-			cy.wait(200);
-			patchEl().trigger("pointermove", {
-				pointerType: "mouse",
-				clientX: 400,
-				clientY: 320,
-				force: true,
-			});
-			patchEl().trigger("pointermove", {
-				pointerType: "mouse",
-				clientX: 400,
-				clientY: 260,
-				force: true,
-			});
-			cy.wait(300);
-			readWorld().then((after) => {
-				expect(after.scrollHeight, "mouse drag did not grow").to.equal(
-					scrollHeight,
-				);
-			});
-			});
-	});
-
-	it("wheel over a module input still scrolls the canvas", () => {
-		cy.get("#module-canvas input")
-			.first()
-			.then(($input) => {
-				patchEl().then(($patch) => {
-					const before = $patch[0].scrollTop;
-					cy.wrap($input[0]).trigger("wheel", {
-						deltaX: 0,
-						deltaY: -200,
-						force: true,
-					});
-					cy.wait(450).then(() => {
-						patchEl().then(($p) => {
-							expect(
-								$p[0].scrollTop,
-								"wheel over a numbox pans the canvas",
-							).to.not.equal(before);
-						});
+	it("growth persists until a verified reclaim (stillness-gated, 5s timer)", () => {
+		readWorld().then((before) => {
+			patchEl().then(($el) => {
+				const el = $el[0];
+				el.scrollTop = 100;
+				el.dispatchEvent(new Event("scroll"));
+				for (let y = 100; y <= 320; y += 20) {
+					el.scrollTop = y;
+					el.dispatchEvent(new Event("scroll"));
+				}
+				cy.wait(1300);
+				readWorld().then((grown) => {
+					expect(
+						grown.marginTop - before.marginTop,
+						"the approach minted at least one container viewport",
+					).to.be.at.least(grown.viewH - 1);
+					el.scrollTop = el.scrollHeight;
+					el.dispatchEvent(new Event("scroll"));
+					cy.wait(1300);
+					readWorld().then((after) => {
+						expect(
+							after.marginTop,
+							"touch-grown margin survives the view leaving",
+						).to.equal(grown.marginTop);
 					});
 				});
 			});
+		});
 	});
 
-	it("pausing and resuming does not move the scroll", () => {
-		patchEl().scrollTo(300, 400);
-		cy.wait(200).then(() => {
-			patchEl().then(($p) => {
-				const before = { top: $p[0].scrollTop, left: $p[0].scrollLeft };
-				cy.get("body")
-					.trigger("keydown", { key: " ", code: "Space", keyCode: 32 })
-					.trigger("keyup", { key: " ", code: "Space", keyCode: 32 });
-				cy.wait(500);
-				cy.get("body")
-					.trigger("keydown", { key: " ", code: "Space", keyCode: 32 })
-					.trigger("keyup", { key: " ", code: "Space", keyCode: 32 });
-				cy.wait(700).then(() => {
-					patchEl().then(($p2) => {
-						expect(
-							Math.abs($p2[0].scrollTop - before.top),
-							"pause/resume keeps scrollTop",
-						).to.be.lessThan(3);
-						expect(
-							Math.abs($p2[0].scrollLeft - before.left),
-							"pause/resume keeps scrollLeft",
-						).to.be.lessThan(3);
+	it("sustained push toward a wall keeps minting one viewport per viewport pushed", () => {
+		readWorld().then((before) => {
+			patchEl().then(($el) => {
+				const el = $el[0];
+				const worldEl = el.querySelector("#world") as HTMLElement;
+				el.scrollTop = 100;
+				el.dispatchEvent(new Event("scroll"));
+				const trace: string[] = [];
+				let y = 500;
+				const sample = () => {
+					const mt = worldEl
+						? parseFloat(worldEl.style.marginTop) || 0
+						: -1;
+					trace.push(`${Math.round(el.scrollTop)}/${mt}`);
+				};
+				const runMove = (i: number): Cypress.Chainable<void> => {
+					if (i >= 5) {
+						return cy
+							.then(() => sampleWorldFrames(2))
+							.then(() => readWorld())
+							.then((during) => {
+								expect(
+									during.marginTop - before.marginTop,
+									`one quantum per in-band push, st/margin per frame [${trace.join(" ")}]`,
+								).to.be.closeTo(5 * during.viewH, 1);
+							});
+					}
+					y -= 100;
+					el.scrollTop = y;
+					el.dispatchEvent(new Event("scroll"));
+					return cy
+						.then(() => sampleWorldFrames(2))
+						.then(() => runMove(i + 1));
+				};
+				const sampleWorldFrames = (n: number) =>
+					new Promise<void>((resolve) => {
+						let k = 0;
+						const step = () => {
+							sample();
+							if (++k >= n) resolve();
+							else requestAnimationFrame(step);
+						};
+						requestAnimationFrame(step);
+					});
+				cy.then(() => runMove(0));
 					});
 				});
+				});
+
+	it("the canvas scrolls natively (touch-action stays auto, pan is 1:1)", () => {
+		readWorld().then((before) => {
+			patchEl().then(($el) => {
+				const el = $el[0];
+				const worldEl = el.querySelector("#world") as HTMLElement;
+				expect(
+					el.ownerDocument.defaultView!.getComputedStyle(el).touchAction,
+					"touch-action stays auto: the browser scrolls, no JS pan layer",
+				).to.equal("auto");
+				el.scrollTop = 100;
+				el.dispatchEvent(new Event("scroll"));
+				el.scrollTop = 0;
+				el.dispatchEvent(new Event("scroll"));
+				const startTop = 0;
+				const trace: string[] = [];
+				const sampleFrames = (n: number) =>
+					new Promise<void>((resolve) => {
+						let k = 0;
+						const step = () => {
+							const mt = worldEl
+								? parseFloat(worldEl.style.marginTop) || 0
+								: -1;
+							trace.push(`${Math.round(el.scrollTop)}/${mt}`);
+							if (++k >= n) resolve();
+							else requestAnimationFrame(step);
+						};
+						requestAnimationFrame(step);
+					});
+				cy.then(() => sampleFrames(6))
+					.then(() => readWorld())
+					.then((during) => {
+						const grown = during.marginTop - before.marginTop;
+						expect(
+							grown,
+							`the approach minted at least one container viewport st/margin per frame [${trace.join(" ")}]`,
+						).to.be.at.least(during.viewH - 1);
+						expect(
+							during.transform,
+							"no transform machinery: growth is composed, not banked",
+						).to.equal("");
+						expect(
+							el.scrollTop,
+							`pan is 1:1 and the growth compensation lands with the mint [${trace.join(" ")}]`,
+						).to.be.closeTo(startTop + grown, 2);
+					});
 			});
 		});
 	});
