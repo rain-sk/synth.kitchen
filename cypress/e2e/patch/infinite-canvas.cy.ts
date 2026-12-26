@@ -780,8 +780,11 @@ describe("patch: infinite canvas in every direction", () => {
 			.then(() => phase("bottom", "down", -TICK, "up", TICK));
 	});
 
-	it("touch drag toward the bottom edge grows the world (phone path)", () => {
-		readWorld().then(({ scrollHeight }) => {
+	it("touch drag toward the bottom edge never grows the world (phone path)", () => {
+		readWorld()
+			.then(() => cy.wait(600))
+			.then(() => readWorld())
+			.then(({ scrollHeight }) => {
 			patchEl().scrollTo("bottom");
 			cy.wait(200);
 			const dragUp = () => {
@@ -802,13 +805,13 @@ describe("patch: infinite canvas in every direction", () => {
 			dragUp();
 			dragUp();
 			dragUp();
-			readWorld().then((after) => {
-				expect(
-					after.scrollHeight,
-					"touch drag toward the bottom edge grew the world",
-				).to.be.greaterThan(scrollHeight);
+				readWorld().then((after) => {
+					expect(
+						after.scrollHeight,
+						"touch drag never grows the world (mobile is bounded)",
+					).to.equal(scrollHeight);
+				});
 			});
-		});
 	});
 
 	it("mouse pointermove never grows the world", () => {

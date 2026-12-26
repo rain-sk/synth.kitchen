@@ -337,70 +337,6 @@ export const ModuleCanvasBackdrop: React.FC<
 
 	const { current: onMouseout } = useRef((/*e: MouseEvent*/) => {});
 
-	const touchPrev = useRef<{ x: number; y: number } | null>(null);
-	const touchGrowAt = useRef(0);
-
-	const onTouchPointer = useCallback(
-		(e: PointerEvent) => {
-			if (e.pointerType === "mouse") {
-				return;
-			}
-			if (e.type === "pointerup" || e.type === "pointercancel") {
-				touchPrev.current = null;
-				return;
-			}
-			const prev = touchPrev.current;
-			touchPrev.current = { x: e.clientX, y: e.clientY };
-			if (!prev) {
-				return;
-			}
-			const container = containerRef.current;
-			const spacerEl = spacer.current;
-			if (!container || !spacerEl) {
-				return;
-			}
-			const dy = prev.y - e.clientY;
-			const dx = prev.x - e.clientX;
-			if (Math.abs(dy) < 8 && Math.abs(dx) < 8) {
-				return;
-			}
-			const now = performance.now();
-			if (now - touchGrowAt.current < 120) {
-				return;
-			}
-			const near = edgeProximity(container);
-			let grownTop = 0;
-			let grownBottom = 0;
-			let grownLeft = 0;
-			let grownRight = 0;
-			if (near.top && dy < 0) grownTop = window.innerHeight;
-			if (near.bottom && dy > 0) grownBottom = window.innerHeight;
-			if (near.left && dx < 0) grownLeft = window.innerWidth;
-			if (near.right && dx > 0) grownRight = window.innerWidth;
-			if (!grownTop && !grownBottom && !grownLeft && !grownRight) {
-				return;
-			}
-			touchGrowAt.current = now;
-			userEngaged.current = true;
-			window.clearTimeout(idleTimer.current);
-			idleTimer.current = window.setTimeout(settle, 500);
-			scrollExtra.current = {
-				top: scrollExtra.current.top + grownTop,
-				bottom: scrollExtra.current.bottom + grownBottom,
-				left: scrollExtra.current.left + grownLeft,
-				right: scrollExtra.current.right + grownRight,
-			};
-			applyWorld();
-			if (grownTop) {
-				container.scrollTop += grownTop + dy;
-			}
-			if (grownLeft) {
-				container.scrollLeft += grownLeft + dx;
-			}
-		},
-		[applyWorld, settle, edgeProximity],
-	);
-
 	useEffect(() => {
 		if (containerRef.current) {
 			onResize();
@@ -411,36 +347,15 @@ export const ModuleCanvasBackdrop: React.FC<
 			containerRef.current.addEventListener('wheel', onWheel, {
 				passive: false,
 			});
-			containerRef.current.addEventListener('pointermove', onTouchPointer, {
-				passive: true,
-			});
-			containerRef.current.addEventListener('pointerup', onTouchPointer, {
-				passive: true,
-			});
-			containerRef.current.addEventListener('pointercancel', onTouchPointer, {
-				passive: true,
-			});
 
 			return () => {
 				window.removeEventListener('resize', onResize, false);
 				document.removeEventListener('resize', onResize, false);
 				window.removeEventListener('mouseout', onMouseout, false);
 				containerRef.current?.removeEventListener('wheel', onWheel);
-				containerRef.current?.removeEventListener(
-					'pointermove',
-					onTouchPointer,
-				);
-				containerRef.current?.removeEventListener(
-					'pointerup',
-					onTouchPointer,
-				);
-				containerRef.current?.removeEventListener(
-					'pointercancel',
-					onTouchPointer,
-				);
 			};
 		}
-	}, [initialized, onResize, onWheel, onTouchPointer]);
+	}, [initialized, onResize, onWheel]);
 
 	// World margin init: only on (re)initialization — growth mutates the
 	// margin afterwards, so a position-driven re-run must NOT reset it.
