@@ -66,16 +66,20 @@ export const Record: React.FC = () => {
 	useEffect(() => {
 		const recorder = mediaRecorder.current;
 		if (!recorder) return;
-		if (paused && recorder.state === 'recording') {
-			pausedAtRef.current = audioContext.currentTime;
-			recorder.pause();
-		} else if (!paused && recorder.state === 'paused') {
-			if (pausedAtRef.current) {
-				pausedTotalRef.current +=
-					audioContext.currentTime - pausedAtRef.current;
-				pausedAtRef.current = 0;
+		try {
+			if (paused && recorder.state === 'recording') {
+				pausedAtRef.current = audioContext.currentTime;
+				recorder.pause();
+			} else if (!paused && recorder.state === 'paused') {
+				if (pausedAtRef.current) {
+					pausedTotalRef.current +=
+						audioContext.currentTime - pausedAtRef.current;
+					pausedAtRef.current = 0;
+				}
+				recorder.resume();
 			}
-			recorder.resume();
+		} catch {
+			// recorder or context already torn down
 		}
 	}, [paused]);
 
@@ -111,29 +115,37 @@ export const Record: React.FC = () => {
 
 				mediaRecorder.current = undefined;
 			};
-			recorder.stop();
-		}
-		if (
-			resampling.current &&
-			streamDestinationRef.current &&
-			resampling.current.context === streamDestinationRef.current.context
-		) {
+			try {
+				recorder.stop();
+			} catch {
+				// recorder may already be stopped
+			}
+	}
+	if (
+		resampling.current &&
+		streamDestinationRef.current &&
+		resampling.current.context === streamDestinationRef.current.context
+	) {
+		try {
 			resampling.current.disconnect(streamDestinationRef.current);
-			streamDestinationRef.current = undefined;
+		} catch {
+			// context may already be closed at unmount
 		}
-	}, []);
+		streamDestinationRef.current = undefined;
+	}
+}, []);
 
 	const handleRecord = useCallback(async () => {
 		setRecording(true);
 		pausedAtRef.current = 0;
 		pausedTotalRef.current = 0;
 		window.addEventListener('beforeunload', handleUnload);
-		const ctx = audioContext.current;
-		recordingStartTimeRef.current = ctx.currentTime;
-		const streamDestination =
-			ctx.createMediaStreamDestination();
-		streamDestinationRef.current = streamDestination;
 		try {
+			const ctx = audioContext.current;
+			recordingStartTimeRef.current = ctx.currentTime;
+			const streamDestination =
+				ctx.createMediaStreamDestination();
+			streamDestinationRef.current = streamDestination;
 			const [{ MediaRecorder }] = await Promise.all([
 				import('extendable-media-recorder'),
 				ensureEncoderRegistered(),

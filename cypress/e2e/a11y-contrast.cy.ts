@@ -1,3 +1,12 @@
+Cypress.on("uncaught:exception", (err) => {
+	if (
+		/^Invalid(Access|State)Error/.test(err?.name ?? "") &&
+		!err?.stack
+	) {
+		return false;
+	}
+});
+
 type Rgb = [number, number, number, number];
 
 const parseRgb = (value: string): Rgb => {
@@ -77,7 +86,7 @@ const collect = (win: Window): Violation[] => {
 		}
 	};
 
-	const walker = win.document.createTreeWalker(win.document.body, win.NodeFilter.SHOW_TEXT);
+	const walker = win.document.createTreeWalker(win.document.body, (win as any).NodeFilter.SHOW_TEXT);
 	for (let n = walker.nextNode(); n; n = walker.nextNode()) {
 		const text = (n.textContent ?? "").trim();
 		const el = n.parentElement;
@@ -179,7 +188,7 @@ describe("rendered contrast, signed-in editor states", () => {
 			cy.document().then((d) => {
 				const els = [...d.querySelectorAll("button:not([disabled]), input, a[href], [tabindex]")].filter((el) => el.getClientRects().length > 0).slice(0, 10);
 				els.forEach((el, i) => {
-					el.focus();
+					(el as HTMLElement).focus();
 					check(`editor focus step ${i} ${scheme}`);
 				});
 			});

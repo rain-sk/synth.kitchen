@@ -53,24 +53,55 @@ context("module reordering", () => {
 			oscText = $el.text();
 		});
 
-		cy.get(OSC).click(20, 8).type("{rightarrow}".repeat(30));
+		const settle = (): Cypress.Chainable<void> =>
+			cy.window().then((win) => {
+				const p = win.document.getElementById("patch")!;
+				const key = `${p.scrollTop}:${p.scrollLeft}`;
+				const prev = (win as any).__reorderPrevScroll;
+				(win as any).__reorderPrevScroll = key;
+				if (prev === key) return;
+				cy.wait(150);
+				return settle();
+			});
+		settle();
 
-		renderOrder().should(($order) => {
-			expect($order[0], "output moves ahead in the sort").to.equal("0");
-			expect($order[1], "oscillator reorders behind").to.equal(
-				oscElement.id,
-			);
+		positionOf(OSC).then((start) => {
+			const away = start[0] < 0 ? "{leftarrow}" : "{rightarrow}";
+			const expected = start[0] < 0 ? -900 : 900;
+			return cy
+				.get(OSC)
+				.click(20, 8)
+				.should("have.class", "selected")
+				.type(away.repeat(60))
+				.then(() => positionOf(OSC))
+				.then((end) => {
+					expect(
+						end[0] - start[0],
+						`arrow steps moved the oscillator away from the origin (dx=${end[0] - start[0]}, dy=${end[1] - start[1]})`,
+					).to.be.closeTo(expected, 15);
+					return renderOrder();
+				})
+				.then(($order) => {
+					expect($order[0], "output moves ahead in the sort").to.equal("0");
+					expect($order[1], "oscillator reorders behind").to.equal(
+						oscElement.id,
+					);
+					return cy.get(OSC);
+				})
+				.then(($el) => {
+					expect(
+						$el[0],
+						"reordering must not remount the oscillator",
+					).to.equal(oscElement);
+					expect($el.text(), "internal text survives reorder").to.equal(
+						oscText,
+					);
+					return cy
+						.get("#connections [data-connection-key]")
+						.should("have.length", 1);
+				});
 		});
-
-		cy.get(OSC).should(($el) => {
-			expect(
-				$el[0],
-				"reordering must not remount the oscillator",
-			).to.equal(oscElement);
-		});
-		cy.get(OSC).should(($el) => {
-			expect($el.text(), "internal text survives reorder").to.equal(oscText);
-		});
-		cy.get("#connections [data-connection-key]").should("have.length", 1);
 	});
 });
+
+export {};

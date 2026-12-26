@@ -14,11 +14,11 @@ export const resampling = { current: audioContext.current.createDelay() };
 export const resetAudioContext = async () => {
 	const oldContext = audioContext.current;
 	audioContext.current = new AudioContext();
-	audioContext.current.resume();
+	audioContext.current.resume().catch(() => {});
 	resampling.current = audioContext.current.createDelay();
 	resampling.current.delayTime.value = 256 / audioContext.current.sampleRate;
 	await initAudioProcessors();
-	oldContext.close();
+	oldContext.close().catch(() => {});
 };
 
 let encoderRegistration: Promise<void> | undefined;
