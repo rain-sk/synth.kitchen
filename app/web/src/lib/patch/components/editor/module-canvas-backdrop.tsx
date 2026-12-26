@@ -134,8 +134,8 @@ export const ModuleCanvasBackdrop: React.FC<
 			},
 			{
 				onGeometry: (g) => {
-					worldOffset.x = g.marginLeft;
-					worldOffset.y = g.marginTop;
+					worldOffset.x = g.marginLeft - g.bankLeft;
+					worldOffset.y = g.marginTop - g.bankTop;
 				},
 			},
 		);

@@ -30,6 +30,8 @@ export type MachineHooks = {
 		marginLeft: number;
 		spacerW: number;
 		spacerH: number;
+		bankTop: number;
+		bankLeft: number;
 	}) => void;
 };
 
@@ -55,13 +57,12 @@ export class CanvasScrollMachine {
 	private readonly hooks: MachineHooks;
 
 	private extra: Extra = { top: 0, bottom: 0, left: 0, right: 0 };
+	private bank: { top: number; left: number } = { top: 0, left: 0 };
 
 	private mintRaf = 0;
 	private shrinkRunning = false;
 
 	private reclaimTimer = 0;
-	private reclaimFailures = 0;
-	reclaimDisabled = false;
 	private busy = false;
 
 	constructor(deps: MachineDeps, hooks: MachineHooks = {}) {
@@ -107,36 +108,15 @@ export class CanvasScrollMachine {
 
 	private mintFrame(): void {
 		if (this.shrinkRunning) return;
-		const c = this.container;
 		const grown = this.proximityGrowth();
 		if (!grown.any) return;
-		if (grown.top) {
-			this.extra.top += grown.top;
-			this.applyWorld();
-			void c.scrollHeight;
-			const want = c.scrollTop + grown.top;
-			c.scrollTop = want;
-			if (Math.abs(c.scrollTop - want) > 1) {
-				this.extra.top -= grown.top;
-				this.applyWorld();
-					}
-		}
-		if (grown.left) {
-			this.extra.left += grown.left;
-			this.applyWorld();
-			void c.scrollWidth;
-			const want = c.scrollLeft + grown.left;
-			c.scrollLeft = want;
-			if (Math.abs(c.scrollLeft - want) > 1) {
-				this.extra.left -= grown.left;
-				this.applyWorld();
-					}
-		}
-		if (grown.bottom) this.extra.bottom += grown.bottom;
-		if (grown.right) this.extra.right += grown.right;
-		if (grown.any) {
-			this.applyWorld();
-			}
+		this.extra.top += grown.top;
+		this.extra.left += grown.left;
+		this.extra.bottom += grown.bottom;
+		this.extra.right += grown.right;
+		this.bank.top += grown.top;
+		this.bank.left += grown.left;
+		this.applyWorld();
 	}
 
 	private proximityGrowth(): {
@@ -148,8 +128,8 @@ export class CanvasScrollMachine {
 	} {
 		const c = this.container;
 		const g = growthNeeded({
-			scrollTop: c.scrollTop,
-			scrollLeft: c.scrollLeft,
+			scrollTop: c.scrollTop + this.bank.top,
+			scrollLeft: c.scrollLeft + this.bank.left,
 			clientWidth: c.clientWidth,
 			clientHeight: c.clientHeight,
 			scrollWidth: c.scrollWidth,
@@ -174,6 +154,7 @@ export class CanvasScrollMachine {
 
 	resetExtra(): void {
 		this.extra = { top: 0, bottom: 0, left: 0, right: 0 };
+		this.bank = { top: 0, left: 0 };
 		this.applyWorld();
 	}
 
@@ -191,7 +172,6 @@ export class CanvasScrollMachine {
 	}
 
 	private settle(): void {
-		if (this.reclaimDisabled) return;
 		if (this.busy) {
 			this.reclaimTimer = window.setTimeout(() => this.settle(), 250);
 			return;
@@ -211,76 +191,76 @@ export class CanvasScrollMachine {
 				requestAnimationFrame(() => still(1));
 				return;
 			}
+			if (this.bank.top || this.bank.left) {
+				this.releaseFrame();
+				return;
+			}
 			this.shrinkFrame();
 		};
 		requestAnimationFrame(() => still(0));
+	}
+
+	private releaseFrame(): void {
+		const c = this.container;
+		const base = { top: c.scrollTop, left: c.scrollLeft };
+		const want = {
+			top: base.top + this.bank.top,
+			left: base.left + this.bank.left,
+		};
+		const bankBefore = { ...this.bank };
+		this.bank = { top: 0, left: 0 };
+		c.scrollTop = want.top;
+		c.scrollLeft = want.left;
+		this.applyWorld();
+		requestAnimationFrame(() => {
+			const reverted =
+				Math.abs(c.scrollTop - want.top) > 1 ||
+				Math.abs(c.scrollLeft - want.left) > 1;
+			if (reverted) {
+				this.bank = bankBefore;
+				c.scrollTop = base.top;
+				c.scrollLeft = base.left;
+				this.applyWorld();
+				this.reclaimTimer = window.setTimeout(
+					() => this.settle(),
+					250,
+				);
+				return;
+			}
+			this.shrinkFrame();
+		});
 	}
 
 	private shrinkFrame(): void {
 		const c = this.container;
 		if (this.shrinkRunning) return;
 		const extra = this.extra;
-		if (!extra.top && !extra.bottom && !extra.left && !extra.right) return;
+		if (!extra.bottom && !extra.right) return;
 		this.shrinkRunning = true;
 
-		const ml = parseFloat(this.world.style.marginLeft) || 0;
-		const mt = parseFloat(this.world.style.marginTop) || 0;
 		const contentRight = c.scrollWidth - this.spacer.offsetWidth;
 		const contentBottom = c.scrollHeight - this.spacer.offsetHeight;
-		const dropped = {
-			top: c.scrollTop > mt ? extra.top : 0,
-			bottom:
-				c.scrollTop + c.clientHeight < contentBottom - c.clientHeight
-					? extra.bottom
-					: 0,
-			left: c.scrollLeft > ml ? extra.left : 0,
-			right:
-				c.scrollLeft + c.clientWidth < contentRight - c.clientWidth
-					? extra.right
-					: 0,
-		};
-		if (!dropped.top && !dropped.bottom && !dropped.left && !dropped.right) {
+		const droppedBottom =
+			c.scrollTop + c.clientHeight < contentBottom - c.clientHeight
+				? extra.bottom
+				: 0;
+		const droppedRight =
+			c.scrollLeft + c.clientWidth < contentRight - c.clientWidth
+				? extra.right
+				: 0;
+		if (!droppedBottom && !droppedRight) {
 			this.shrinkRunning = false;
 			return;
 		}
-		const base = {
-			top: c.scrollTop,
-			left: c.scrollLeft,
-		};
-		const next = {
-			top: Math.max(0, base.top - dropped.top),
-			left: Math.max(0, base.left - dropped.left),
-		};
-		const extraBefore = { ...this.extra };
 		this.extra = {
-			top: Math.max(0, extra.top - dropped.top),
-			bottom: Math.max(0, extra.bottom - dropped.bottom),
-			left: Math.max(0, extra.left - dropped.left),
-			right: Math.max(0, extra.right - dropped.right),
+			...this.extra,
+			bottom: Math.max(0, extra.bottom - droppedBottom),
+			right: Math.max(0, extra.right - droppedRight),
 		};
 		this.applyWorld();
 		void c.scrollHeight;
-		c.scrollTop = next.top;
-		c.scrollLeft = next.left;
 		requestAnimationFrame(() => {
 			this.shrinkRunning = false;
-			const reverted =
-				Math.abs(c.scrollTop - next.top) > 16 ||
-				Math.abs(c.scrollLeft - next.left) > 16;
-			if (!reverted) return;
-			this.extra = extraBefore;
-			this.applyWorld();
-			c.scrollTop = base.top;
-			c.scrollLeft = base.left;
-			this.reclaimFailures += 1;
-			if (this.reclaimFailures >= 3) {
-				this.reclaimDisabled = true;
-				return;
-			}
-			this.reclaimTimer = window.setTimeout(
-				() => this.settle(),
-				250,
-			);
 		});
 	}
 
@@ -291,15 +271,25 @@ export class CanvasScrollMachine {
 		this.world.style.marginLeft = `${left}px`;
 		this.spacer.style.height = `${this.floors.sy + this.extra.bottom}px`;
 		this.spacer.style.width = `${this.floors.sx + this.extra.right}px`;
+		this.world.style.transform =
+			this.bank.top || this.bank.left
+				? `translate(${-this.bank.left}px, ${-this.bank.top}px)`
+				: "";
 		this.hooks.onGeometry?.({
 			marginTop: top,
 			marginLeft: left,
 			spacerW: this.floors.sx + this.extra.right,
 			spacerH: this.floors.sy + this.extra.bottom,
+			bankTop: this.bank.top,
+			bankLeft: this.bank.left,
 		});
 	}
 
 	getExtra(): Extra {
 		return { ...this.extra };
+	}
+
+	getBank(): { top: number; left: number } {
+		return { ...this.bank };
 	}
 }

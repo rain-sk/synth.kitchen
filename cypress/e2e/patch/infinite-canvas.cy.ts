@@ -106,39 +106,41 @@ describe("patch: infinite canvas in every direction", () => {
 		});
 	});
 
-	it("grown space stays while near the edge, retracts only after moving away", () => {
+	it("grown space persists; settle releases the bank without moving the view", () => {
 		readWorld().then(({ marginTop }) => {
 			for (let i = 0; i < 12; i++) {
 				scrollBy(0, -200);
 				cy.wait(350);
 			}
+			let screenBefore = 0;
 			readWorld().then((grown) => {
 				expect(grown.marginTop, "grew while panning").to.be.greaterThan(
 					marginTop,
 				);
-			});
-			readWorld().then((beforeSettle) => {
-				cy.wait(900);
-				readWorld().then((kept) => {
-					expect(kept.marginTop, "kept while near the edge").to.be.greaterThan(
-						marginTop,
-					);
-					expect(
-						Math.abs(kept.scrollTop - beforeSettle.scrollTop),
-						"settle never pushes the viewport",
-				).to.be.lessThan(24);
-				});
+				expect(grown.transform, "growth is banked behind a transform").to.not.equal(
+					"",
+				);
 			});
 			for (let i = 0; i < 20; i++) {
 				scrollBy(0, 200);
 				cy.wait(100);
 			}
+			modules().first().then(($m) => {
+				screenBefore = $m[0].getBoundingClientRect().top;
+			});
 			cy.wait(6500);
 			readWorld().then((settled) => {
 				expect(
-					Math.abs(settled.marginTop - marginTop),
-					`retracted to base after moving away and settling (base ${marginTop}, settled ${settled.marginTop})`,
-				).to.be.lessThan(4);
+					settled.marginTop,
+					"top growth persists — margins are never reclaimed",
+				).to.be.greaterThan(marginTop);
+				expect(settled.transform, "settle released the bank").to.equal("");
+			});
+			modules().first().then(($m) => {
+				expect(
+					$m[0].getBoundingClientRect().top,
+					"the release never moves the view",
+				).to.be.closeTo(screenBefore, 24);
 			});
 		});
 	});
@@ -835,7 +837,7 @@ describe("patch: infinite canvas in every direction", () => {
 		});
 	});
 
-	it("sustained push toward a wall keeps minting one viewport per viewport pushed", () => {
+	it("one episode mints one viewport; the release re-arms the next approach", () => {
 		readWorld().then((before) => {
 			patchEl().then(($el) => {
 				const el = $el[0];
@@ -858,8 +860,10 @@ describe("patch: infinite canvas in every direction", () => {
 							.then((during) => {
 								expect(
 									during.marginTop - before.marginTop,
-									`one quantum per in-band push, st/margin per frame [${trace.join(" ")}]`,
-								).to.be.closeTo(5 * during.viewH, 1);
+									`one episode mints exactly one quantum, st/margin per frame [${trace.join(" ")}]`,
+								).to.be.closeTo(during.viewH, 1);
+								expect(during.transform, "the mint is banked").to.not.equal("");
+								expect(el.scrollTop, "the mint wrote no position").to.equal(0);
 							});
 					}
 					y -= 100;
@@ -879,11 +883,31 @@ describe("patch: infinite canvas in every direction", () => {
 						};
 						requestAnimationFrame(step);
 					});
-				cy.then(() => runMove(0));
+			cy.then(() => runMove(0))
+				.then(() => cy.wait(6500))
+				.then(() => readWorld())
+				.then((released) => {
+					expect(released.transform, "settle released the bank").to.equal("");
+					expect(
+						el.scrollTop,
+						"the release is one compensated write",
+					).to.be.closeTo(released.viewH, 2);
+				})
+				.then(() => {
+					el.scrollTop = 300;
+					el.dispatchEvent(new Event("scroll"));
+				})
+				.then(() => cy.wait(400))
+				.then(() => readWorld())
+				.then((again) => {
+					expect(
+						again.marginTop - before.marginTop,
+							"the next approach mints again",
+						).to.be.closeTo(2 * again.viewH, 1);
 					});
 				});
 				});
-
+				});
 	it("the canvas scrolls natively (touch-action stays auto, pan is 1:1)", () => {
 		readWorld().then((before) => {
 			patchEl().then(($el) => {
@@ -912,22 +936,32 @@ describe("patch: infinite canvas in every direction", () => {
 						};
 						requestAnimationFrame(step);
 					});
+				let grown = 0;
 				cy.then(() => sampleFrames(6))
 					.then(() => readWorld())
 					.then((during) => {
-						const grown = during.marginTop - before.marginTop;
+						grown = during.marginTop - before.marginTop;
 						expect(
 							grown,
 							`the approach minted at least one container viewport st/margin per frame [${trace.join(" ")}]`,
 						).to.be.at.least(during.viewH - 1);
 						expect(
 							during.transform,
-							"no transform machinery: growth is composed, not banked",
-						).to.equal("");
+							`growth is banked behind the transform [${trace.join(" ")}]`,
+						).to.not.equal("");
 						expect(
 							el.scrollTop,
-							`pan is 1:1 and the growth compensation lands with the mint [${trace.join(" ")}]`,
-						).to.be.closeTo(startTop + grown, 2);
+							"pan is 1:1: the mint wrote no position",
+						).to.equal(startTop);
+					})
+					.then(() => cy.wait(6500))
+					.then(() => readWorld())
+					.then((released) => {
+						expect(released.transform, "settle released the bank").to.equal("");
+						expect(
+							el.scrollTop,
+							"the release lands as one compensated write",
+						).to.be.closeTo(grown, 2);
 					});
 			});
 		});

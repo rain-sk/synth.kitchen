@@ -175,14 +175,33 @@ describe("CanvasScrollMachine", () => {
 			},
 		);
 
-	it("grows one viewport toward the top edge and compensates in the same operation", () => {
+	it("top growth writes no scroll position: the transform cancels the shift", () => {
 		const m = make();
+		container.scrollLeft = 1500;
 		container.scrollTop = 100;
 		m.scroll();
 		flushFrames();
 		expect(m.getExtra().top).toBe(600);
 		expect(parseInt(world.style.marginTop)).toBe(600);
-		expect(container.scrollTop).toBe(700);
+		expect(container.scrollTop).toBe(100);
+		expect(m.getBank().top).toBe(600);
+		expect(world.style.transform).toBe("translate(0px, -600px)");
+		m.destroy();
+	});
+
+	it("the bank holds the growth band: further approaches mint only after release", () => {
+		const m = make();
+		container.scrollTop = 100;
+		m.scroll();
+		flushFrames();
+		container.scrollTop = 50;
+		m.scroll();
+		flushFrames();
+		expect(m.getExtra().top).toBe(600);
+		container.scrollTop = 2000;
+		m.scroll();
+		flushFrames();
+		expect(m.getExtra().top).toBe(600);
 		m.destroy();
 	});
 
@@ -204,7 +223,7 @@ describe("CanvasScrollMachine", () => {
 		m.destroy();
 	});
 
-	it("reclaims to the floor after stillness, compensating the position", async () => {
+	it("settle releases the bank with one compensated write; top margin is never reclaimed", async () => {
 		const m = make();
 		container.scrollTop = 100;
 		m.scroll();
@@ -216,9 +235,48 @@ describe("CanvasScrollMachine", () => {
 		flushFrames(4);
 		await sleep(20);
 		flushFrames(2);
-		expect(m.getExtra().top).toBe(0);
-		expect(parseInt(world.style.marginTop)).toBe(0);
-		expect(container.scrollTop).toBe(2400);
+		expect(m.getExtra().top).toBe(600);
+		expect(parseInt(world.style.marginTop)).toBe(600);
+		expect(m.getBank().top).toBe(0);
+		expect(world.style.transform).toBe("");
+		expect(container.scrollTop).toBe(3600);
+		m.destroy();
+	});
+
+	it("after release the next approach mints again", async () => {
+		const m = make();
+		container.scrollTop = 100;
+		m.scroll();
+		flushFrames();
+		container.scrollTop = 2000;
+		m.scroll();
+		await sleep(120);
+		flushFrames(4);
+		await sleep(20);
+		flushFrames(2);
+		container.scrollTop = 300;
+		m.scroll();
+		flushFrames();
+		expect(m.getExtra().top).toBe(1200);
+		m.destroy();
+	});
+
+	it("reclaim drops bottom growth with clearance and writes no position", async () => {
+		const m = make();
+		container.scrollLeft = 1500;
+		container.scrollTop = container.scrollHeight - 600 - 50;
+		m.scroll();
+		flushFrames();
+		expect(m.getExtra().bottom).toBe(600);
+		container.scrollTop = 1500;
+		m.scroll();
+		await sleep(120);
+		flushFrames(4);
+		await sleep(20);
+		flushFrames(2);
+		expect(m.getExtra().bottom).toBe(0);
+		expect(parseInt(spacer.style.height)).toBe(600);
+		expect(container.scrollTop).toBe(1500);
 		m.destroy();
 	});
 
