@@ -105,6 +105,19 @@ export const PatchEditor: React.FC<{
 		return () => document.removeEventListener('keydown', onKeyDown);
 	}, [initialized, paused, pause, resume]);
 
+	useEffect(() => {
+		if (!initialized) {
+			return;
+		}
+		const onVisibility = () => {
+			if (document.visibilityState === 'hidden') {
+				pause();
+			}
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => document.removeEventListener('visibilitychange', onVisibility);
+	}, [initialized, pause]);
+
 	const minimal = !!preset;
 
 	return (

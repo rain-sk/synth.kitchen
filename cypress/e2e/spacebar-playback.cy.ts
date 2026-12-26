@@ -145,6 +145,40 @@ describe("spacebar playback", () => {
 		cy.get("#paused-overlay").should("not.exist");
 	});
 
+	it("editor pauses when the tab is hidden and stays paused on return", () => {
+		(cy as any).visitEditor(`/patch/${slug}`, {
+			onBeforeLoad: (win: Window) =>
+				win.localStorage.setItem("jwt", JSON.stringify(jwt)),
+		});
+		cy.get("#module-canvas")
+			.children()
+			.should("have.length.at.least", 1, { timeout: 15000 });
+
+		cy.document().then((doc: Document) => {
+			Object.defineProperty(doc, "visibilityState", {
+				configurable: true,
+				get: () => "hidden",
+			});
+			doc.dispatchEvent(new Event("visibilitychange"));
+		});
+		cy.get("#paused-overlay").should("exist", "hidden tab pauses the patch");
+
+		cy.document().then((doc: Document) => {
+			Object.defineProperty(doc, "visibilityState", {
+				configurable: true,
+				get: () => "visible",
+			});
+			doc.dispatchEvent(new Event("visibilitychange"));
+		});
+		cy.get("#paused-overlay").should(
+			"exist",
+			"returning to the tab does not auto-resume",
+		);
+
+		cy.get("#paused-toggle").trigger("mouseover", { bubbles: true }).click();
+		cy.get("#paused-overlay").should("not.exist");
+	});
+
 	it("editor spacebar toggles playback while an input is focused", () => {
 		(cy as any).visitEditor(`/patch/${slug}`, {
 			onBeforeLoad: (win: Window) =>
