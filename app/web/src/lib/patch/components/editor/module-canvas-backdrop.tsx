@@ -284,11 +284,6 @@ export const ModuleCanvasBackdrop: React.FC<
 			return;
 		}
 
-		// Open centered on the patch's modules (Rain): a patch should greet you
-		// looking at its content, not at the world origin. The initial load
-		// does NOT bump loadEpoch, so positions arriving async must be able to
-		// trigger this again; drags change positions, never the epoch, and the
-		// guard makes each epoch center exactly once.
 		const positions = Object.values(modulePositions);
 		if (positions.length === 0) {
 			container.scrollTo(worldOffset.x, worldOffset.y);
@@ -301,15 +296,25 @@ export const ModuleCanvasBackdrop: React.FC<
 			centeredEpoch.current = viewEpoch;
 			return;
 		}
+		const output = container.querySelector<HTMLElement>(
+			"#world .module.OUTPUT",
+		);
 		let minX = Infinity;
 		let minY = Infinity;
 		let maxX = -Infinity;
 		let maxY = -Infinity;
-		for (const [x, y] of positions) {
-			minX = Math.min(minX, x);
-			minY = Math.min(minY, y);
-			maxX = Math.max(maxX, x);
-			maxY = Math.max(maxY, y);
+		if (output) {
+			minX = output.offsetLeft;
+			maxX = minX + output.offsetWidth;
+			minY = output.offsetTop;
+			maxY = minY + output.offsetHeight;
+		} else {
+			for (const [x, y] of positions) {
+				minX = Math.min(minX, x);
+				minY = Math.min(minY, y);
+				maxX = Math.max(maxX, x);
+				maxY = Math.max(maxY, y);
+			}
 		}
 		const targetLeft =
 			worldOffset.x + (minX + maxX) / 2 - container.clientWidth / 2;

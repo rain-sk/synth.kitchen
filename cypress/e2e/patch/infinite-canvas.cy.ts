@@ -48,37 +48,30 @@ describe("patch: infinite canvas in every direction", () => {
 		cy.deleteUserByApi(EMAIL, PASSWORD);
 	});
 
-	it("opens centered on the patch's modules", () => {
-		// a patch greets you looking at its content: scroll centered on the modules' bbox
-		patchEl().then(($el) => {
-			const world = $el[0].querySelector("#world") as HTMLElement;
-			const offX = parseFloat(world.style.marginLeft) || 0;
-			const offY = parseFloat(world.style.marginTop) || 0;
-			expect(offX, "world carries a left margin").to.be.greaterThan(0);
-			expect(offY, "world carries a top margin").to.be.greaterThan(0);
+	it("opens centered on the patch's OUTPUT module", () => {
+	patchEl().then(($el) => {
+		const world = $el[0].querySelector("#world") as HTMLElement;
+		const offX = parseFloat(world.style.marginLeft) || 0;
+		const offY = parseFloat(world.style.marginTop) || 0;
+		expect(offX, "world carries a left margin").to.be.greaterThan(0);
+		expect(offY, "world carries a top margin").to.be.greaterThan(0);
 
-			let minX = Infinity;
-			let minY = Infinity;
-			let maxX = -Infinity;
-			let maxY = -Infinity;
-			world.querySelectorAll(".module").forEach((m) => {
-				minX = Math.min(minX, m.offsetLeft);
-				minY = Math.min(minY, m.offsetTop);
-				maxX = Math.max(maxX, m.offsetLeft);
-				maxY = Math.max(maxY, m.offsetTop);
-			});
-			const wantLeft = offX + (minX + maxX) / 2 - $el[0].clientWidth / 2;
-			const wantTop = offY + (minY + maxY) / 2 - $el[0].clientHeight / 2;
-			expect($el[0].scrollLeft, "centered on content X").to.be.closeTo(
-				Math.max(0, wantLeft),
-				40,
-			);
-			expect($el[0].scrollTop, "centered on content Y").to.be.closeTo(
-				Math.max(0, wantTop),
-				40,
-			);
-		});
+		const out = $el[0].querySelector(".module.OUTPUT") as HTMLElement;
+		expect(out, "the seeded patch has an OUTPUT module").to.exist;
+		const wantLeft =
+			offX + out.offsetLeft + out.offsetWidth / 2 - $el[0].clientWidth / 2;
+		const wantTop =
+			offY + out.offsetTop + out.offsetHeight / 2 - $el[0].clientHeight / 2;
+		expect($el[0].scrollLeft, "centered on OUTPUT X").to.be.closeTo(
+			Math.max(0, wantLeft),
+			40,
+		);
+		expect($el[0].scrollTop, "centered on OUTPUT Y").to.be.closeTo(
+			Math.max(0, wantTop),
+			40,
+		);
 	});
+});
 
 	it("panning toward the top edge extends the world upward", () => {
 		readWorld().then(({ marginTop }) => {

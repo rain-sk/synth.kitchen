@@ -169,6 +169,17 @@ describe("patch: insert-in-place geometry", () => {
 						expect(extra.length, "oscillator output").to.be.greaterThan(
 							0,
 						);
+						cy.get(`#${extra[0].id}`).then(($c) => {
+							const cr = $c[0].getBoundingClientRect();
+							cy.get("#patch").then(($p) => {
+								const patch = $p[0] as HTMLElement;
+								const pr = patch.getBoundingClientRect();
+								patch.scrollTop +=
+									cr.top + cr.height / 2 - (pr.top + pr.height / 2);
+								patch.scrollLeft +=
+									cr.left + cr.width / 2 - (pr.left + pr.width / 2);
+							});
+						});
 						cy.get(`#${extra[0].id}`).click();
 						cy.get(SPEAKER).click();
 					});
