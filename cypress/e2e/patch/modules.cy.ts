@@ -76,3 +76,5 @@ context("modules", () => {
 		cy.get("#module-canvas > div").should("have.length", 1);
 	});
 });
+
+export {};

@@ -177,3 +177,5 @@ describe("dashboard", () => {
 		cy.url().should("include", "/login");
 	});
 });
+
+export {};

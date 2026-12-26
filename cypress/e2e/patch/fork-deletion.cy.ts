@@ -57,3 +57,4 @@ describe("forked-from patch deletion", () => {
 		});
 	});
 });
+export {};

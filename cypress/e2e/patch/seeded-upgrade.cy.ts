@@ -57,3 +57,5 @@ describe("patch: boot-time upgrade of seeded patches", () => {
       .then((count) => expect(count, "module ports").to.be.greaterThan(10));
   });
 });
+
+export {};

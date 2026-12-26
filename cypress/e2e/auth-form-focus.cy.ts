@@ -44,3 +44,5 @@ describe("auth form focus", () => {
 		});
 	});
 });
+
+export {};

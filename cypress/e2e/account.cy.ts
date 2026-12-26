@@ -66,3 +66,4 @@ describe("/account", () => {
 		cy.get("#account-email").should("not.exist");
 	});
 });
+export {};

@@ -1,5 +1,11 @@
 
-const stubCreate = (response: Partial<Cypress.ResponseOptions<any>>) =>
+type StubCreateResponse = {
+	delay?: number;
+	body?: unknown;
+	[k: string]: unknown;
+};
+
+const stubCreate = (response: Partial<StubCreateResponse>) =>
 	cy.intercept("POST", "**/api/patch/", response).as("create");
 
 const EMAIL = "e2e-toasts@synth.kitchen";
@@ -157,3 +163,5 @@ describe("patch: toasts", () => {
 		cy.get('[data-toast-key^="save:"]').should("not.exist");
 	});
 });
+
+export {};

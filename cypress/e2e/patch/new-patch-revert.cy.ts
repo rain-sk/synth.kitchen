@@ -115,3 +115,5 @@ describe("patch drafts: a fresh /patch/new", () => {
 		});
 	});
 });
+
+export {};

@@ -86,3 +86,4 @@ describe("patch: programmatic focus never scrolls the canvas", () => {
 			});
 	});
 });
+export {};

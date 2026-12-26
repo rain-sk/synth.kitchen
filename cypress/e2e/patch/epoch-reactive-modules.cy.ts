@@ -100,3 +100,4 @@ describe("patch: epoch-reactive modules", () => {
 		});
 	});
 });
+export {};

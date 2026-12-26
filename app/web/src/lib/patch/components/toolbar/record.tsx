@@ -79,7 +79,6 @@ export const Record: React.FC = () => {
 				recorder.resume();
 			}
 		} catch {
-			// recorder or context already torn down
 		}
 	}, [paused]);
 
@@ -118,7 +117,6 @@ export const Record: React.FC = () => {
 			try {
 				recorder.stop();
 			} catch {
-				// recorder may already be stopped
 			}
 	}
 	if (
@@ -129,7 +127,6 @@ export const Record: React.FC = () => {
 		try {
 			resampling.current.disconnect(streamDestinationRef.current);
 		} catch {
-			// context may already be closed at unmount
 		}
 		streamDestinationRef.current = undefined;
 	}

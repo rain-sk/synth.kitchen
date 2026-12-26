@@ -180,3 +180,5 @@ describe("patch: undo / redo", () => {
     cy.get("#module-canvas > div").should("have.length", 2);
   });
 });
+
+export {};

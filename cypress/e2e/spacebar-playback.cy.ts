@@ -198,3 +198,4 @@ describe("spacebar playback", () => {
 		});
 	});
 });
+export {};

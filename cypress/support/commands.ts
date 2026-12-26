@@ -139,7 +139,7 @@ Cypress.Commands.add("deletePatchByApi" as any, (id: string, jwt: string) => {
   });
 });
 
-Cypress.Commands.add("waitSettled" as any, (selector: string, timeout = 8000) => {
+Cypress.Commands.add("waitSettled" as any, (selector: string, timeout: number = 8000) => {
   const start = Date.now();
   let lastKey = "";
   const poll = (): Cypress.Chainable<void> =>
@@ -201,3 +201,5 @@ Cypress.Commands.add("visitEditor" as any, (path: string = "/patch/new", extra: 
     1,
   );
 });
+
+export {};

@@ -572,7 +572,7 @@ it("panning toward the top edge extends the world upward", () => {
 		let s0 = { x: 0, y: 0 };
 		let pt: [number, number] = [950, 540];
 		edgeHoldPoints().then((v) => {
-			pt = v.corner;
+			pt = v.corner as [number, number];
 		});
 		cy.then(() => {
 			cy.get("#patch").then(($el) => {
@@ -686,7 +686,7 @@ it("panning toward the top edge extends the world upward", () => {
 		const tick = (
 			axis: "up" | "down" | "left" | "right",
 			expected: number,
-		): Cypress.Chainable<void> => {
+		): Cypress.Chainable<any> => {
 			const delta =
 				axis === "up"
 					? { deltaX: 0, deltaY: -TICK }
@@ -730,7 +730,7 @@ it("panning toward the top edge extends the world upward", () => {
 			expected: number,
 			n: number,
 			max = TICKS,
-		): Cypress.Chainable<void> => {
+		): Cypress.Chainable<any> => {
 			if (n >= max) return cy.wrap(null);
 			return tick(axis, expected).then(() => run(axis, expected, n + 1, max));
 		};
@@ -753,7 +753,7 @@ it("panning toward the top edge extends the world upward", () => {
 				.then(() => cy.wait(400))
 				.then(() => ref())
 				.then((r) => {
-					start = { ...r };
+					start = { ...start, ...r };
 					return readWorld();
 				})
 				.then((w) => {
@@ -903,3 +903,5 @@ it("panning toward the top edge extends the world upward", () => {
 		});
 	});
 });
+
+export {};

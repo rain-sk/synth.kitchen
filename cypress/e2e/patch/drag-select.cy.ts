@@ -232,3 +232,5 @@ context("patch: stationary click near an edge stays a click", () => {
 		});
 	});
 });
+
+export {};

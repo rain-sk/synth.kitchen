@@ -4,7 +4,7 @@ const SPEAKER = "#0_0_0";
 const cable = () => cy.get("#connections [data-connection-key]");
 
 const cablePath = ($el: JQuery<HTMLElement>) =>
-	($el[0] as SVGPathElement).getAttribute("d");
+	($el[0] as unknown as SVGPathElement).getAttribute("d");
 
 const clickCable = (options: Partial<Cypress.ClickOptions> = {}) =>
 	cy.window().then((win) => {
@@ -114,7 +114,7 @@ const waitScrollStable = (deadline: number): Cypress.Chainable<void> =>
 		return waitScrollStable(deadline);
 	});
 
-const fitModulesInView = (): Cypress.Chainable<void> =>
+const fitModulesInView = (): Cypress.Chainable<any> =>
 	waitScrollStable(Date.now() + 4000).then(() =>
 		cy.get("#patch").then(($patch) => {
 			const patch = $patch[0] as HTMLElement;
@@ -280,7 +280,7 @@ context("patch: cables", () => {
 		connect().then((out) => {
 			cy.get("body").type("{esc}");
 
-			cy.get(out).click();
+			cy.wrap(out).click();
 
 			cy.get(SPEAKER).should("have.class", "connected");
 		});
@@ -357,7 +357,7 @@ context("patch: cables", () => {
 			cy.document().then((doc) => {
 				const rules = Array.from(doc.styleSheets)
 					.flatMap((sheet) => Array.from(sheet.cssRules))
-					.map((rule) => rule.selectorText ?? "")
+					.map((rule) => (rule as CSSStyleRule).selectorText ?? "")
 					.filter(Boolean);
 
 				const touchingHit = rules.filter((sel) => /\.cable:(hover|focus-visible|selected) \.cable-hit/.test(sel));
@@ -590,3 +590,5 @@ context("patch: pending cable vs scroll", () => {
 			});
 	});
 });
+
+export {};

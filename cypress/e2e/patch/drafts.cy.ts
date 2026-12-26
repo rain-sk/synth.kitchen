@@ -54,7 +54,7 @@ describe("patch drafts", () => {
 	it("survives a fresh document, and says so", () => {
 		storage().then((store) => {
 			expect(store[draftKey()], "draft written").to.be.a("string");
-			expect(JSON.parse(store[draftKey()]).version, "version stamped").to.be.a("string");
+			expect(JSON.parse(store[draftKey()] as string).version, "version stamped").to.be.a("string");
 		});
 
 		reopen("/patch/new", 2);
@@ -120,7 +120,7 @@ describe("patch drafts", () => {
 		storage().then((store) => {
 			expect(store, "nothing left to protect").to.not.have.key(draftKey());
 
-			const jwt = JSON.parse(store.jwt);
+			const jwt = JSON.parse(store.jwt as string);
 			cy.request({
 				url: api("/auth/user"),
 				headers: { authorization: `Bearer ${jwt}` },
@@ -229,7 +229,7 @@ describe("patch drafts", () => {
 			cy.get("#draft-reset", { timeout: 8000 }).should("be.disabled");
 
 			storage().then((store) => {
-				const jwt = JSON.parse(store.jwt);
+				const jwt = JSON.parse(store.jwt as string);
 				cy.request({
 					url: api("/auth/user"),
 					headers: { authorization: `Bearer ${jwt}` },
@@ -267,3 +267,5 @@ describe("patch drafts", () => {
 		});
 	});
 });
+
+export {};

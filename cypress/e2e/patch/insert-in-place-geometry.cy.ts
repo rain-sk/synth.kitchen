@@ -15,6 +15,8 @@ type ModuleFrame = {
 type CableFrame = { key: string; d: string };
 
 type Frame = {
+	worldMargin: string;
+	vpY: number;
 	modules: ModuleFrame[];
 	cables: CableFrame[];
 	scrollTop: number;
@@ -24,7 +26,7 @@ type Frame = {
 const startFrameSampler = () =>
 	cy.window().then((win) => {
 		const w = win as unknown as { __frames: Frame[] };
-		w.__frames = [];
+		w.__frames = [] as any[];
 		const tick = () => {
 			const main = win.document.getElementById("patch");
 			const spacer = win.document.getElementById("spacer");
@@ -422,3 +424,5 @@ describe("patch: insert-in-place geometry", () => {
 		});
 	});
 });
+
+export {};

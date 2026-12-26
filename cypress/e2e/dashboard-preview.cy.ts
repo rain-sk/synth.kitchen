@@ -170,3 +170,4 @@ describe("dashboard patch preview", () => {
 		});
 	});
 });
+export {};

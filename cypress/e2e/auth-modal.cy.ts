@@ -141,7 +141,7 @@ describe("auth modal: interrupted save", () => {
 		cy.get(".toast.success").should("contain.text", "saved");
 
 		cy.getAllLocalStorage().then((result) => {
-			const jwt = JSON.parse(result[Cypress.config("baseUrl") as string].jwt);
+			const jwt = JSON.parse(result[Cypress.config("baseUrl") as string].jwt as string);
 			expect(jwt, "session from the code flow").to.be.a("string").and.not.empty;
 			cy.request({
 				url: api("/auth/user"),
@@ -171,3 +171,5 @@ describe("auth modal: interrupted save", () => {
 		cy.focused().should("have.id", "save-to-cloud");
 	});
 });
+
+export {};
