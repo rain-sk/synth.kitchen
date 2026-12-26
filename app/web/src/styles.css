@@ -106,8 +106,8 @@ h1 {
 	position: absolute;
 	right: 0.5rem;
 	bottom: 3rem;
-	width: 24rem;
-	height: 14rem;
+	width: min(24rem, 50vw);
+	aspect-ratio: 12 / 7;
 	border: 0.1rem solid rgba(255, 252, 245, 0.9);
 	border-radius: 0.25rem;
 	animation: all 1s linear;
@@ -333,7 +333,7 @@ nav .nav-right {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	max-width: min(20rem, calc(100vw - 1rem));
+	max-width: min(20rem, 50vw);
 	padding: 0.25rem 0.5rem;
 	border-radius: 0.5rem;
 	border: 1px solid var(--ink-on-light);
